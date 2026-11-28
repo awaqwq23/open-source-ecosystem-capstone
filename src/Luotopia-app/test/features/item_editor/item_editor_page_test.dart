@@ -5,10 +5,49 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luotopia/core/localization/generated/app_localizations.dart';
 import 'package:luotopia/core/localization/shadcn_localizations_fallback_delegate.dart';
 import 'package:luotopia/features/pages/item_editor/presentation/pages/item_editor_page.dart';
+import 'package:luotopia/features/pages/item_editor/domain/models/item_editor_args.dart';
+import 'package:luotopia/features/pages/item_editor/domain/models/item_editor_prefill.dart';
+import 'package:luotopia/shared/data/repositories/in_memory_course_timetable_repository.dart';
+import 'package:luotopia/shared/domain/entities/course_timetable.dart';
+import 'package:luotopia/shared/enums/item_type.dart';
 import 'package:responsive_framework/responsive_framework.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
 void main() {
+  testWidgets('课程基本信息在时间和可多选方格前，支持不连续选择', (tester) async {
+    await tester.pumpWidget(
+      _TestApp(
+        child: ItemEditorPage(
+          args: ItemEditorArgs(
+            prefill: ItemEditorPrefill(
+              type: ItemType.course,
+              startAt: DateTime(2026, 9, 7, 8),
+              endAt: DateTime(2026, 9, 7, 9, 35),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final notes = find.byKey(const ValueKey('item-editor-field-details'));
+    final start = find.byKey(const ValueKey('item-editor-row-start'));
+    expect(tester.getTopLeft(notes).dy, lessThan(tester.getTopLeft(start).dy));
+    expect(
+      find.byKey(const ValueKey('item-editor-row-end-time')),
+      findsOneWidget,
+    );
+    final week1 = find.byKey(const ValueKey('course-week-1'));
+    final week3 = find.byKey(const ValueKey('course-week-3'));
+    await tester.ensureVisible(week1);
+    await tester.tap(week1);
+    await tester.tap(week3);
+    await tester.pump();
+    expect(tester.getSize(week1).width, tester.getSize(week1).height);
+    expect(find.byKey(const ValueKey('course-period-13')), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-period-14')), findsNothing);
+    expect(find.byKey(const ValueKey('course-day-7')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('从任务切换到备忘时移除截止时间并保留重复和提醒', (tester) async {
     await tester.pumpWidget(const _TestApp(child: ItemEditorPage()));
     await tester.pumpAndSettle();
@@ -92,6 +131,11 @@ class _TestApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ProviderScope(
+      overrides: [
+        courseTimetableRepositoryProvider.overrideWith(
+          _EmptyTimetableRepository.new,
+        ),
+      ],
       child: ui.ShadcnApp(
         locale: const Locale('zh'),
         supportedLocales: AppLocalizations.supportedLocales,
@@ -115,4 +159,9 @@ class _TestApp extends StatelessWidget {
       ),
     );
   }
+}
+
+class _EmptyTimetableRepository extends InMemoryCourseTimetableRepository {
+  @override
+  CourseTimetableStore build() => const CourseTimetableStore(timetables: []);
 }

@@ -1,14 +1,8 @@
 import 'package:flutter/material.dart';
 
-enum HomeWideLayoutScope {
-  week,
-  month,
-}
+enum HomeWideLayoutScope { week, month }
 
-enum HomeGridMode {
-  timeGrid,
-  courseGrid,
-}
+enum HomeGridMode { timeGrid, courseGrid }
 
 enum FirstDayOfWeek {
   monday,
@@ -37,6 +31,7 @@ extension FirstDayOfWeekX on FirstDayOfWeek {
 @immutable
 class HomeSettings {
   const HomeSettings({
+    this.timelineRows = const {},
     required this.dayStartTime,
     required this.blockDurationMinutes,
     required this.blockGapMinutes,
@@ -48,15 +43,17 @@ class HomeSettings {
   });
 
   const HomeSettings.defaults()
-      : dayStartTime = const TimeOfDay(hour: 8, minute: 0),
-        blockDurationMinutes = 60,
-        blockGapMinutes = 0,
-        blockCount = 12,
-        wideLayoutScope = HomeWideLayoutScope.month,
-        gridMode = HomeGridMode.courseGrid,
-        itemOpacityPercent = 25,
-        firstDayOfWeek = FirstDayOfWeek.monday;
+    : timelineRows = const {},
+      dayStartTime = const TimeOfDay(hour: 8, minute: 0),
+      blockDurationMinutes = 60,
+      blockGapMinutes = 0,
+      blockCount = 12,
+      wideLayoutScope = HomeWideLayoutScope.month,
+      gridMode = HomeGridMode.courseGrid,
+      itemOpacityPercent = 25,
+      firstDayOfWeek = FirstDayOfWeek.monday;
 
+  final Map<String, HomeTimelineRow> timelineRows;
   final TimeOfDay dayStartTime;
   final int blockDurationMinutes;
   final int blockGapMinutes;
@@ -67,6 +64,7 @@ class HomeSettings {
   final FirstDayOfWeek firstDayOfWeek;
 
   HomeSettings copyWith({
+    Map<String, HomeTimelineRow>? timelineRows,
     TimeOfDay? dayStartTime,
     int? blockDurationMinutes,
     int? blockGapMinutes,
@@ -77,6 +75,7 @@ class HomeSettings {
     FirstDayOfWeek? firstDayOfWeek,
   }) {
     return HomeSettings(
+      timelineRows: timelineRows ?? this.timelineRows,
       dayStartTime: dayStartTime ?? this.dayStartTime,
       blockDurationMinutes: blockDurationMinutes ?? this.blockDurationMinutes,
       blockGapMinutes: blockGapMinutes ?? this.blockGapMinutes,
@@ -87,4 +86,28 @@ class HomeSettings {
       firstDayOfWeek: firstDayOfWeek ?? this.firstDayOfWeek,
     );
   }
+}
+
+@immutable
+class HomeTimelineRow {
+  const HomeTimelineRow({
+    required this.label,
+    required this.alternateLabel,
+    this.hidden = false,
+  });
+  final String label;
+  final String alternateLabel;
+  final bool hidden;
+
+  Map<String, Object> toJson() => {
+    'label': label,
+    'alternateLabel': alternateLabel,
+    'hidden': hidden,
+  };
+  factory HomeTimelineRow.fromJson(Map<String, dynamic> json) =>
+      HomeTimelineRow(
+        label: json['label'] as String? ?? '',
+        alternateLabel: json['alternateLabel'] as String? ?? '',
+        hidden: json['hidden'] as bool? ?? false,
+      );
 }

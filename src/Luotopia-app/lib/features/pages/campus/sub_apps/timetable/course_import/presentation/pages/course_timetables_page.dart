@@ -1,3 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:file_selector/file_selector.dart' as files;
+import 'package:share_plus/share_plus.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/timetable/course_import/data/whu_course_import_service.dart';
+import 'package:luotopia/shared/data/repositories/timetable_week_one.dart';
+import 'package:luotopia/shared/data/repositories/in_memory_agenda_item_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/app/router/app_navigator.dart';
@@ -7,11 +14,19 @@ import 'package:luotopia/shared/data/repositories/in_memory_course_timetable_rep
 import 'package:luotopia/shared/domain/entities/course_timetable.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
-class CourseTimetablesPage extends ConsumerWidget {
+class CourseTimetablesPage extends ConsumerStatefulWidget {
   const CourseTimetablesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CourseTimetablesPage> createState() =>
+      _CourseTimetablesPageState();
+}
+
+class _CourseTimetablesPageState extends ConsumerState<CourseTimetablesPage> {
+  bool _fileBusy = false;
+
+  @override
+  Widget build(BuildContext context) {
     final store = ref.watch(courseTimetableRepositoryProvider);
     final isZh = _isChinese(context);
 
@@ -58,6 +73,12 @@ class CourseTimetablesPage extends ConsumerWidget {
               AppRoutePaths.campusTimetableImportWakeup,
             ),
           ),
+          ListTile(
+            leading: const Icon(Icons.file_open_outlined),
+            title: Text(isZh ? '导入教务课表文件' : 'Import WHU timetable file'),
+            subtitle: const Text('JSON · kbList'),
+            onTap: _fileBusy ? null : () => _withFile(_importFile),
+          ),
           const SizedBox(height: 12),
           _SectionTitle(text: isZh ? '课程表列表' : 'Timetables'),
           if (store.timetables.isEmpty)
@@ -94,6 +115,13 @@ class CourseTimetablesPage extends ConsumerWidget {
                                 )
                                 .setSelectedTimetables({timetable.id}),
                     ),
+                    IconButton(
+                      tooltip: isZh ? '导出教务 JSON' : 'Export WHU JSON',
+                      icon: const Icon(Icons.ios_share),
+                      onPressed: _fileBusy
+                          ? null
+                          : () => _withFile(() => _exportFile(timetable)),
+                    ),
                     ui.IconButton.ghost(
                       icon: const Icon(AppIcons.delete),
                       onPressed: () =>
@@ -103,6 +131,129 @@ class CourseTimetablesPage extends ConsumerWidget {
                 ),
               ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _withFile(Future<void> Function() action) async {
+    if (_fileBusy) return;
+    setState(() => _fileBusy = true);
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
+      }
+    } finally {
+      if (mounted) setState(() => _fileBusy = false);
+    }
+  }
+
+  Future<DateTime?> _pickStart(DateTime? date) => showDatePicker(
+    context: context,
+    helpText: _isChinese(context)
+        ? '选择开学日期（所在周为第一周）'
+        : 'Select first day of term',
+    initialDate: date ?? DateTime.now(),
+    firstDate: DateTime(2000),
+    lastDate: DateTime(2100, 12, 31),
+  );
+
+  Future<void> _importFile() async {
+    final file = await files.openFile(
+      acceptedTypeGroups: const [
+        files.XTypeGroup(
+          label: 'JSON',
+          extensions: ['json'],
+          mimeTypes: ['application/json', 'text/plain'],
+          uniformTypeIdentifiers: ['public.json'],
+        ),
+      ],
+    );
+    if (file == null || !mounted) return;
+    if (await file.length() > 4 * 1024 * 1024) {
+      throw const FormatException('课表文件超过 4 MiB');
+    }
+    final json = jsonDecode(utf8.decode(await file.readAsBytes()));
+    if (json is! Map<String, dynamic>) throw const FormatException('缺少教务课表对象');
+    final stored = DateTime.tryParse('${json['weekOneMonday'] ?? ''}');
+    if (!mounted) return;
+    final date = await _pickStart(
+      stored != null && stored.year >= 2000 && stored.year <= 2100
+          ? stored
+          : null,
+    );
+    if (date == null || !mounted) return;
+    final courses = WhuCourseFile.decode(json, weekOneMonday: date);
+    final repo = ref.read(courseTimetableRepositoryProvider.notifier);
+    final weekOne = ref.read(timetableWeekOneProvider.notifier);
+    final timetable = await repo.importCourseTimetable(
+      name: json['name'] is String
+          ? json['name'] as String
+          : file.name.replaceFirst(
+              RegExp(r'\.json$', caseSensitive: false),
+              '',
+            ),
+      source: CourseTimetableSource.whuJw,
+      termLabel: json['termLabel'] is String ? json['termLabel'] as String : '',
+      items: courses.items,
+    );
+    await weekOne.setMonday(timetable.id, date);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isChinese(context)
+                ? '已导入 ${courses.items.length} 次课程'
+                : 'Imported ${courses.items.length} classes',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _exportFile(CourseTimetable table) async {
+    final drafts = ref
+        .read(agendaItemRepositoryProvider)
+        .where((i) => i.courseDetails.timetableId == table.id)
+        .map((i) => i.toDraft())
+        .toList();
+    final known = ref.read(timetableWeekOneProvider)[table.id];
+    final date = known ?? await _pickStart(null);
+    if (date == null || !mounted) return;
+    final json = WhuCourseFile.encode(
+      drafts,
+      weekOneMonday: date,
+      name: table.name,
+      termLabel: table.termLabel,
+    );
+    final fileName =
+        '${table.name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_')}.json';
+    final data = Uint8List.fromList(
+      utf8.encode(const JsonEncoder.withIndent('  ').convert(json)),
+    );
+    if (known == null) {
+      await ref
+          .read(timetableWeekOneProvider.notifier)
+          .setMonday(table.id, date);
+    }
+    if (!mounted) return;
+    final box = context.findRenderObject() as RenderBox?;
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          files.XFile.fromData(
+            data,
+            mimeType: 'application/json',
+            name: fileName,
+          ),
+        ],
+        fileNameOverrides: [fileName],
+        sharePositionOrigin: box == null
+            ? null
+            : box.localToGlobal(Offset.zero) & box.size,
       ),
     );
   }
