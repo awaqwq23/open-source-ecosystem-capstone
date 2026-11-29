@@ -417,15 +417,15 @@ class PluginManager extends ChangeNotifier {
     bool reuseData = false,
     bool update = false,
   }) async {
+    // The external installation boundary never accepts shipped reserved IDs,
+    // including a package object previously read from an app asset.
+    PluginManifest.fromJson(package.manifest.toJson());
     requirePlugin(
       approvedPermissions.length == package.manifest.permissions.length &&
           approvedPermissions.containsAll(package.manifest.permissions),
       '请明确同意全部申请权限',
       'PERMISSION_DENIED',
     );
-    // The external installation boundary never accepts shipped reserved IDs,
-    // including a package object previously read from an app asset.
-    PluginManifest.fromJson(package.manifest.toJson());
     final before = revision;
     await validate(package);
     await _mutate((s) {
