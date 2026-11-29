@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "example.campus-counter",
+  "name": "校园计数示例",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "main.js",
+  "description": "点击校园卡片中的按钮，更新当前页面的计数。",
+  "author": "Luotopia contributors",
+  "license": "MIT",
+  "permissions": [],
+  "networkHosts": [],
+  "views": [
+    "main"
+  ],
+  "contributions": [
+    {
+      "id": "counter",
+      "slot": "campusCard",
+      "title": "校园计数",
+      "icon": "school",
+      "viewId": "main",
+      "allowedViews": [
+        "main"
+      ]
+    }
+  ],
+  "config": []
+}
