@@ -65,7 +65,7 @@ void main() {
           routes: [
             GoRoute(path: '/', builder: (_, _) => const SettingsPage()),
             GoRoute(
-              path: '/plugins/luotopia.placeholder-1/row/main',
+              path: '/plugin-detail/luotopia.placeholder-1/row/main',
               builder: (_, _) => const Text('独立插件目的页'),
             ),
             GoRoute(
@@ -134,6 +134,9 @@ void main() {
           await tester.tap(find.text('可选功能示例 1'));
           await tester.pumpAndSettle();
           expect(find.text('独立插件目的页'), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.text('可选功能示例 1'), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       },

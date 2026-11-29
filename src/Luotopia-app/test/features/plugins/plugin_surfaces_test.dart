@@ -43,7 +43,7 @@ void main() {
       routes: [
         GoRoute(path: '/', builder: (_, _) => const CampusPage()),
         GoRoute(
-          path: '/plugins/luotopia.library/card/main',
+          path: '/plugin-detail/luotopia.library/card/main',
           builder: (_, _) => const Text('library plugin destination'),
         ),
         GoRoute(
@@ -85,6 +85,9 @@ void main() {
     await tester.tap(find.text('图书借阅'));
     await tester.pumpAndSettle();
     expect(find.text('library plugin destination'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('图书借阅'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets(
