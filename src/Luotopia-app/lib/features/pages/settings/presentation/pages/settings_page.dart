@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:luotopia/features/plugins/domain/plugin_error.dart';
 import 'package:luotopia/features/plugins/application/plugin_manager.dart';
 import 'package:luotopia/features/plugins/domain/builtin_plugins.dart';
@@ -292,7 +291,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 .details(entry.pluginId)
                 .script !=
             null) {
-          context.go(entry.route);
+          context.openSecondary(entry.detailRoute);
         } else {
           _showLinkPending(context, title);
         }

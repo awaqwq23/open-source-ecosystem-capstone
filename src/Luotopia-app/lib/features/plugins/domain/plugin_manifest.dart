@@ -96,6 +96,7 @@ class PluginContribution {
   final bool protected;
   String get key => '$pluginId/$id';
   String get route => nativeRoute ?? '/plugins/$pluginId/$id/$viewId';
+  String get detailRoute => '/plugin-detail/$pluginId/$id/$viewId';
   PluginContribution present(Map<String, dynamic> override) => protected
       ? this
       : PluginContribution(
