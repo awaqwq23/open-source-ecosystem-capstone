@@ -41,6 +41,7 @@ src/Luotopia-app/lib/core/localization/generated/
 .pub/
 /build/
 **/build/
+**/.gradle/
 /src/plugin/flutter_qjs_next/android/.cxx/
 /coverage/
 **/coverage/
