@@ -27,7 +27,11 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
   void initState() {
     super.initState();
     _run(() async {
-      for (final file in ['study-time-1.0.0', 'school-timetable-1.0.0']) {
+      for (final file in [
+        'study-time-1.0.0',
+        'school-timetable-1.0.0',
+        'campus-ledger-1.0.0',
+      ]) {
         final bytes = await rootBundle.load('assets/market/$file.luoplugin');
         final package = PluginPackage.decode(
           bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
@@ -90,7 +94,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                   child: ListTile(
                     title: Text(package.manifest.name),
                     subtitle: Text(
-                      '随应用提供的 SDK 示例 · 离线可安装 · ${installed == null
+                      '随应用提供的插件 · 离线可安装 · ${installed == null
                           ? '未安装'
                           : installed.enabled
                           ? '已安装 · 已启用'
