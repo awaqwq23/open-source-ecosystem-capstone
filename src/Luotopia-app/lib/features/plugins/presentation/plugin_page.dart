@@ -97,8 +97,8 @@ class _PluginPageState extends ConsumerState<PluginPage> {
     final result = await session.action(id, input);
     if (!mounted || !identical(session, _session)) return;
     if (session.nextView != null) {
-      context.go(
-        '/plugins/${widget.pluginId}/${widget.contributionId}/${session.nextView}',
+      context.push(
+        '/plugin-detail/${widget.pluginId}/${widget.contributionId}/${session.nextView}',
       );
     } else {
       setState(() => _result = result);
@@ -126,29 +126,43 @@ class _PluginPageState extends ConsumerState<PluginPage> {
     final error =
         _error ??
         (_session?.engine.closed == true ? '插件配置或状态已变化，请重新打开。' : null);
-    return ui.Scaffold(
-      headers: [
-        buildSecondaryAppBar(context, title: _result?.view.title ?? '插件'),
-      ],
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: error != null
-            ? Column(
-                children: [
-                  Text(error),
-                  const SizedBox(height: 16),
-                  ui.SecondaryButton(onPressed: _open, child: const Text('重试')),
-                ],
-              )
-            : _result == null
-            ? const Center(child: CircularProgressIndicator())
-            : PluginViewContent(
-                key: ValueKey(
-                  '${widget.pluginId}/${widget.contributionId}/${widget.viewId}',
+    final atRoot = !context.canPop();
+    return PopScope(
+      canPop: !atRoot,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && atRoot) context.go('/');
+      },
+      child: ui.Scaffold(
+        headers: [
+          buildSecondaryAppBar(
+            context,
+            title: _result?.view.title ?? '插件',
+            onBack: atRoot ? () => context.go('/') : () => context.pop(),
+          ),
+        ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: error != null
+              ? Column(
+                  children: [
+                    Text(error),
+                    const SizedBox(height: 16),
+                    ui.SecondaryButton(
+                      onPressed: _open,
+                      child: const Text('重试'),
+                    ),
+                  ],
+                )
+              : _result == null
+              ? const Center(child: CircularProgressIndicator())
+              : PluginViewContent(
+                  key: ValueKey(
+                    '${widget.pluginId}/${widget.contributionId}/${widget.viewId}',
+                  ),
+                  view: _result!.view,
+                  onAction: _action,
                 ),
-                view: _result!.view,
-                onAction: _action,
-              ),
+        ),
       ),
     );
   }

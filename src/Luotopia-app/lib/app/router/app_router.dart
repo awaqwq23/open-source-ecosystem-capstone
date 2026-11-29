@@ -59,6 +59,12 @@ import 'package:luotopia/shared/enums/item_type.dart';
 import 'package:luotopia/shared/value_objects/reminder_option.dart';
 import 'package:luotopia/shared/value_objects/repeat_rule.dart';
 
+Widget _buildPluginPage(BuildContext context, GoRouterState state) => PluginPage(
+  pluginId: state.pathParameters['pluginId']!,
+  contributionId: state.pathParameters['contributionId']!,
+  viewId: state.pathParameters['viewId']!,
+);
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final navSettings = ref.read(appNavigationSettingsProvider);
   final plugins = ref.read(pluginManagerProvider);
@@ -69,7 +75,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: plugins,
     redirect: (context, state) {
       final path = state.uri.path;
-      if (path.startsWith('/plugins/')) {
+      if (path.startsWith('/plugins/') || path.startsWith('/plugin-detail/')) {
         final parts = state.uri.pathSegments;
         if (parts.length != 4) return '/';
         try {
@@ -449,15 +455,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/plugins/:pluginId/:contributionId/:viewId',
-                builder: (context, state) => PluginPage(
-                  pluginId: state.pathParameters['pluginId']!,
-                  contributionId: state.pathParameters['contributionId']!,
-                  viewId: state.pathParameters['viewId']!,
-                ),
+                builder: _buildPluginPage,
               ),
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/plugin-detail/:pluginId/:contributionId/:viewId',
+        builder: _buildPluginPage,
       ),
       GoRoute(
         path: AppRoutePaths.whuAccount,
