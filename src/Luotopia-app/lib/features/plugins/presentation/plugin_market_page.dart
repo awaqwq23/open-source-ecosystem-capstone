@@ -30,7 +30,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
       for (final file in [
         'study-time-1.0.0',
         'school-timetable-1.0.0',
-        'homework-list-1.0.0',
+        'timetable-free-time-1.0.0',
       ]) {
         final bytes = await rootBundle.load('assets/market/$file.luoplugin');
         final package = PluginPackage.decode(

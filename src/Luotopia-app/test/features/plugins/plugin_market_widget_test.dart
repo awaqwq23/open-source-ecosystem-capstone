@@ -46,7 +46,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('学习时长统计'), findsOneWidget);
       expect(find.textContaining('离线可安装'), findsNWidgets(3));
-      expect(find.text('作业清单'), findsOneWidget);
+      expect(find.text('课表空档'), findsOneWidget);
       expect(find.text('我的教务课表'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       await tester.tap(find.text('预览并授权安装').first);
