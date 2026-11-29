@@ -2,6 +2,22 @@
 
 本目录可独立复制给插件作者；无需 Flutter、App 私有 Dart 包或 npm 安装。`index.d.ts` 提供编辑器类型提示，`pack.py` 使用 Python 3.12+ 标准库完成开发期预检及打包。SDK 不提供运行引擎或宿主权限实现。权威契约见仓库的 `docs/plugins/SPI-v1.md`，本工具通过不代表 App 已可安装或已通过设备验收。
 
+## 最小接入：校园计数
+
+[`example/`](example/) 是可直接复制和修改的无权限 provider，只含 `manifest.json`、`main.js`、`LICENSE.txt` 三个载荷，使用 MIT 许可。它提供一个校园卡片，打开后点击“加一”更新当前页面计数；关闭页面后重新进入从 0 开始，无需网络、存储或 npm 依赖。入口使用 `globalThis.luotopiaPlugin`，类型提示相对路径为 `../index`。
+
+从仓库根目录执行（需要 Python 3.12+；Windows 可用 `py -3.12` 替代 `python`）：
+
+```powershell
+python src/plugin/luotopia-plugin-sdk/pack.py src/plugin/luotopia-plugin-sdk/example campus-counter-1.0.0.luoplugin
+```
+
+将生成的包复制到 Android 设备，在 Luotopia 的“设置 → 插件管理”导入。确认权限列表为空、贡献位置为校园卡片，安装后从“校园”打开“校园计数”。再次打包时请选择新的输出文件名。
+
+宿主从包内的 `manifest.json` 读取入口，按 `slot` 把卡片加入校园页。打开卡片时，宿主加载 `main.js`，找到 `globalThis.luotopiaPlugin` 后调用 `render`。点击“加一”会调用同一对象的 `onAction`，宿主用返回的页面和计数更新显示。增加符合这套接口的新卡片只需导入新包。
+
+在插件管理中停用示例，卡片入口和已打开的会话随即失效。重新启用并打开卡片后，计数从 0 开始。若新版本的某个入口试运行失败，安装器会报告错误并保留旧版本。操作执行失败时，当前页面显示错误并保留上一次成功的结果。
+
 ## 从示例开始
 
 示例位于 `src/samples/plugins/study-time/`。从仓库根目录运行（Windows 可使用 `py -3.12` 替代 `python`）：

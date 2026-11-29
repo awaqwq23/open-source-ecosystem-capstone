@@ -1,5 +1,7 @@
 # Luotopia 课程大作业
 
+**开发外部插件**　从[插件开发指南](docs/plugins/DEVELOPMENT.md)开始，跟着示例在 Android 中打开自己的第一张校园卡片。查字段、权限和调用时机，请看 [SPI v1 接口手册](docs/plugins/API-REFERENCE.md)。
+
 ## 用户、场景与范围
 
 本轮在原 Flutter App 中实现统一插件机制，覆盖导航大模块（navigation）、校园卡片（campusCard）、设置功能行（settingsRow）。内置功能继续复用原生页面和业务服务；Android可导入独立JavaScript插件包，经预览、授权、试运行后生效，无需因导入、启用或停用重新打包宿主。其他平台保留原内置功能和插件管理，外部执行返回UNSUPPORTED_RUNTIME。

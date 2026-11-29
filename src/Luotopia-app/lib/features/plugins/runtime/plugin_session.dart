@@ -230,11 +230,21 @@ class PluginSession {
   }
 
   static Future<void> validatePackage(PluginPackage package) async {
-    final engine = PluginEngine();
-    try {
-      await engine.start(package.manifest.id, package.script);
-      var activated = false;
-      for (final c in package.manifest.contributions) {
+    Future<Object?> readOnly(String method, List<dynamic> args) async {
+      requirePlugin(
+        method == 'storage.get' &&
+            package.manifest.permissions.contains('storage.self'),
+        '试运行只能读取空存储',
+        'PERMISSION_DENIED',
+      );
+      return null;
+    }
+
+    // Opening a contribution starts a fresh view session in the installed app.
+    for (final c in package.manifest.contributions) {
+      final engine = PluginEngine();
+      try {
+        await engine.start(package.manifest.id, package.script);
         final context = {
           'pluginId': package.manifest.id,
           'contributionId': c.id,
@@ -243,31 +253,18 @@ class PluginSession {
           'theme': 'light',
           'config': package.manifest.defaultConfig,
         };
-        Future<Object?> readOnly(String method, List<dynamic> args) async {
-          requirePlugin(
-            method == 'storage.get' &&
-                package.manifest.permissions.contains('storage.self'),
-            '试运行只能读取空存储',
-            'PERMISSION_DENIED',
-          );
-          return null;
-        }
-
-        if (!activated) {
-          await engine.invoke('activate', {}, context, readOnly);
-          activated = true;
-        }
+        await engine.invoke('activate', {}, context, readOnly);
         PluginResult.fromJson(
           await engine.invoke('render', {'state': null}, context, readOnly),
         );
+      } finally {
+        engine.close();
+        requirePlugin(
+          await engine.terminated,
+          '运行环境无法安全释放，请重启应用',
+          'UNSUPPORTED_RUNTIME',
+        );
       }
-    } finally {
-      engine.close();
-      requirePlugin(
-        await engine.terminated,
-        '运行环境无法安全释放，请重启应用',
-        'UNSUPPORTED_RUNTIME',
-      );
     }
   }
 }

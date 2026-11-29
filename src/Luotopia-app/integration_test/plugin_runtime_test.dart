@@ -56,6 +56,55 @@ PluginPackage package(String script, {String version = '1.0.0'}) {
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('installation previews each entry as a fresh provider session', (
+    tester,
+  ) async {
+    String provider({bool failCard = false}) =>
+        '''
+globalThis.luotopiaPlugin = {
+  apiVersion: 1,
+  activate(context) {
+    if ($failCard && context.contributionId === 'campuscard') throw Error('card failed');
+    if (this.entry) throw Error('session already activated');
+    this.entry = context.contributionId;
+  },
+  render(request, context) {
+    if (this.entry !== context.contributionId) throw Error('wrong entry');
+    return {state: null, view: {title: this.entry, nodes: []}};
+  },
+  onAction() {}
+};''';
+    final manager = PluginManager();
+    addTearDown(manager.dispose);
+    await manager.install(
+      package(provider()),
+      approvedPermissions: {'storage.self'},
+      validate: PluginSession.validatePackage,
+    );
+    const id = 'org.example.runtime';
+    final entry = manager.contribution('$id/campuscard');
+    final session = PluginSession(manager, entry, 'main');
+    try {
+      expect((await session.open()).view.title, 'campuscard');
+    } finally {
+      session.dispose();
+      expect(await session.engine.terminated, isTrue);
+    }
+
+    await expectLater(
+      manager.install(
+        package(provider(failCard: true), version: '2.0.0'),
+        approvedPermissions: {'storage.self'},
+        validate: PluginSession.validatePackage,
+        update: true,
+      ),
+      throwsA(
+        isA<PluginException>().having((e) => e.code, 'code', 'SCRIPT_ERROR'),
+      ),
+    );
+    expect(manager.details(id).manifest!.version, '1.0.0');
+    expect((await PluginEngine.memoryUsage()).containsKey(id), isFalse);
+  });
   testWidgets(
     'same installed binary imports ZIP, executes async SPI, survives reload and rolls back bad update',
     (tester) async {
