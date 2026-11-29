@@ -1,16 +1,45 @@
 "use strict";
-function page(expanded) {
-  return {state: {expanded: expanded}, view: {title: "蹭课", nodes: [
-    {type: "text", id: "intro", text: "蹭课独立页面；当前为功能说明，不提供尚未接入的校园服务。"},
-    {type: "text", id: "status", text: expanded ? "此页面由随应用分发的独立 JavaScript 插件提供。可在插件管理中停用、卸载或恢复；当前未连接校园业务服务。" : "当前为功能说明页面，尚未接入业务服务。", tone: "muted"},
-    {type: "button", id: "details", label: expanded ? "收起说明" : "查看说明", actionId: "details", style: "secondary"}
-  ]}};
+
+// The bundle builder fills this array from the repository timetable snapshot.
+const courses = /* TIMETABLE_SNAPSHOT */ [];
+const pageSize = 12;
+
+function page(query, offset, searched, expanded) {
+  const keywords = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = searched ? courses.filter(course => {
+    const text = course.join(" ").toLowerCase();
+    return keywords.every(word => text.includes(word));
+  }) : [];
+  const start = Math.min(offset, Math.max(0, Math.floor((matches.length - 1) / pageSize) * pageSize));
+  const nodes = [
+    {type: "text", id: "term", text: "2025–2026 学年第 3 学期 · 历史排课快照"},
+    {type: "input", id: "query", label: "课程、教师或排课关键词", value: query, maxLength: 80},
+    {type: "button", id: "search", label: "查询课程", actionId: "search"}
+  ];
+  if (searched) {
+    nodes.push({type: "text", id: "count", text: matches.length ? "共 " + matches.length + " 个教学班，第 " + (1 + start / pageSize) + " 页" : "没有匹配的教学班"});
+    nodes.push({type: "list", id: "results", items: matches.slice(start, start + pageSize).map((course, index) => ({
+      id: String(start + index), title: course[0], subtitle: course.slice(1).filter(Boolean).join(" · ") || "暂无教师及排课信息"
+    }))});
+    if (start > 0) nodes.push({type: "button", id: "prev", label: "上一页", actionId: "prev"});
+    if (start + pageSize < matches.length) nodes.push({type: "button", id: "next", label: "下一页", actionId: "next"});
+  }
+  nodes.push({type: "button", id: "details", label: expanded ? "收起说明" : "查询说明", actionId: "details"});
+  if (expanded) nodes.push({type: "text", id: "help", text: "多个关键词用空格分开，留空查询全部。排课以对应学期的教务安排为准。"});
+  return {state: {query, offset: start, searched, expanded}, view: {title: "蹭课", nodes}};
 }
+
 globalThis.luotopiaPlugin = {
   apiVersion: 1,
-  render: function(request) { return page(Boolean(request.state && request.state.expanded === true)); },
-  onAction: function(request) {
-    if (request.actionId !== "details") throw new Error("INVALID_INPUT");
-    return page(!(request.state && request.state.expanded === true));
+  render() { return page("", 0, false, false); },
+  onAction({actionId, input, state}) {
+    if (actionId === "details") return page(state.query, state.offset, state.searched, !state.expanded);
+    if (!["search", "prev", "next"].includes(actionId)) throw new Error("INVALID_INPUT");
+    const query = input.query.trim();
+    let offset = 0;
+    if (actionId !== "search" && query === state.query) {
+      offset = Math.max(0, state.offset + (actionId === "next" ? pageSize : -pageSize));
+    }
+    return page(query, offset, true, state.expanded);
   }
 };
