@@ -59,6 +59,9 @@ class RiverpodSettingsRepository implements SettingsRepository {
     await _prefs?.setString(
       AppBootstrapStorageKeys.homeSettings,
       jsonEncode({
+        'timelineRows': settings.timelineRows.map(
+          (key, value) => MapEntry(key, value.toJson()),
+        ),
         'startHour': settings.dayStartTime.hour,
         'startMinute': settings.dayStartTime.minute,
         'blockDurationMinutes': settings.blockDurationMinutes,

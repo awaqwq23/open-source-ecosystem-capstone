@@ -6,6 +6,7 @@ import 'package:luotopia/core/localization/locale_controller.dart';
 import 'package:luotopia/core/localization/locale_extensions.dart';
 import 'package:luotopia/core/theme/app_icons.dart';
 import 'package:luotopia/features/pages/settings/domain/models/widget_settings.dart';
+import 'package:luotopia/features/pages/settings/domain/models/home_settings.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
 import 'package:luotopia/features/pages/settings/presentation/viewmodels/settings_view_model.dart';
 import 'package:luotopia/features/pages/settings/presentation/widgets/settings_flat_list.dart';
@@ -80,6 +81,72 @@ class SettingsGeneralPage extends ConsumerWidget {
                   leading: const Icon(Icons.explore_outlined),
                   onTap: () =>
                       context.openSecondary(AppRoutePaths.settingsNavigation),
+                ),
+              ],
+            ),
+            SettingsFlatSection(
+              title: isZh ? '首页左侧行' : 'Home timeline rows',
+              children: [
+                SettingsFlatTile(
+                  title: isZh ? '恢复已移除的行' : 'Restore removed rows',
+                  subtitle: isZh
+                      ? '有日程的行会保留显示；长按首页左侧可修改文字或移除。'
+                      : 'Occupied rows stay visible. Hold a timeline label to edit or remove it.',
+                  leading: const Icon(Icons.restore_outlined),
+                  trailing: Text(
+                    '${state.homeSettings.timelineRows.values.where((row) => row.hidden).length}',
+                  ),
+                  onTap: () {
+                    final settings = state.homeSettings;
+                    viewModel.saveHomeSettings(
+                      settings.copyWith(
+                        timelineRows: {
+                          for (final entry in settings.timelineRows.entries)
+                            entry.key: HomeTimelineRow(
+                              label: entry.value.label,
+                              alternateLabel: entry.value.alternateLabel,
+                            ),
+                        },
+                      ),
+                    );
+                  },
+                ),
+                SettingsFlatTile(
+                  title: isZh ? '恢复默认行和文字' : 'Reset rows and labels',
+                  leading: const Icon(Icons.text_fields),
+                  onTap: () async {
+                    final reset = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: Text(
+                          isZh ? '恢复默认行和文字？' : 'Reset rows and labels?',
+                        ),
+                        content: Text(
+                          isZh
+                              ? '移除的行将重新显示，文字将恢复为默认节次和时间。'
+                              : 'Removed rows and their default labels will be restored.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.pop(dialogContext, false),
+                            child: Text(isZh ? '取消' : 'Cancel'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogContext, true),
+                            child: Text(isZh ? '恢复' : 'Restore'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (reset != true || !context.mounted) return;
+                    final current = ref
+                        .read(settingsViewModelProvider)
+                        .homeSettings;
+                    await viewModel.saveHomeSettings(
+                      current.copyWith(timelineRows: const {}),
+                    );
+                  },
                 ),
               ],
             ),

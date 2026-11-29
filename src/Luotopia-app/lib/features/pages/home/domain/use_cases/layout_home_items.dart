@@ -8,7 +8,6 @@ import 'package:luotopia/shared/value_objects/date_time_range.dart';
 class LayoutHomeItemsUseCase {
   const LayoutHomeItemsUseCase();
 
-
   List<HomeLaidOutItem> build({
     required List<AgendaItem> items,
     required DateTimeRangeValue visibleRange,
@@ -18,20 +17,23 @@ class LayoutHomeItemsUseCase {
       return const [];
     }
 
-    final visibleItems = [
-      for (final item in items)
-        if (_isVisible(item, visibleRange)) item,
-    ]..sort((left, right) {
-        final startCompare = _anchorStart(left).compareTo(_anchorStart(right));
-        if (startCompare != 0) {
-          return startCompare;
-        }
-        final endCompare = _anchorEnd(left).compareTo(_anchorEnd(right));
-        if (endCompare != 0) {
-          return endCompare;
-        }
-        return left.createdAt.compareTo(right.createdAt);
-      });
+    final visibleItems =
+        [
+          for (final item in items)
+            if (_isVisible(item, visibleRange)) item,
+        ]..sort((left, right) {
+          final startCompare = _anchorStart(
+            left,
+          ).compareTo(_anchorStart(right));
+          if (startCompare != 0) {
+            return startCompare;
+          }
+          final endCompare = _anchorEnd(left).compareTo(_anchorEnd(right));
+          if (endCompare != 0) {
+            return endCompare;
+          }
+          return left.createdAt.compareTo(right.createdAt);
+        });
 
     final dayStartMinute = timeSlots.first.startMinute;
     final dayEndMinute = timeSlots.last.endMinute;
@@ -100,9 +102,11 @@ class LayoutHomeItemsUseCase {
       return [
         _ItemSegment(
           item: item,
-          columnIndex: DateTime(deadline.year, deadline.month, deadline.day)
-              .difference(visibleRange.start)
-              .inDays,
+          columnIndex: DateTime(
+            deadline.year,
+            deadline.month,
+            deadline.day,
+          ).difference(visibleRange.start).inDays,
           startMinute: slot.$1,
           endMinute: slot.$2,
         ),
@@ -114,22 +118,49 @@ class LayoutHomeItemsUseCase {
     final clippedStart = itemStart.isBefore(visibleRange.start)
         ? visibleRange.start
         : itemStart;
-    final clippedEnd = itemEnd.isAfter(visibleRange.end) ? visibleRange.end : itemEnd;
-    final firstDate = DateTime(clippedStart.year, clippedStart.month, clippedStart.day);
+    final clippedEnd = itemEnd.isAfter(visibleRange.end)
+        ? visibleRange.end
+        : itemEnd;
+    final firstDate = DateTime(
+      clippedStart.year,
+      clippedStart.month,
+      clippedStart.day,
+    );
     final lastMoment = clippedEnd.subtract(const Duration(milliseconds: 1));
-    final lastDate = DateTime(lastMoment.year, lastMoment.month, lastMoment.day);
+    final lastDate = DateTime(
+      lastMoment.year,
+      lastMoment.month,
+      lastMoment.day,
+    );
     final totalDays = lastDate.difference(firstDate).inDays;
 
     final segments = <_ItemSegment>[];
     for (var index = 0; index <= totalDays; index++) {
       final currentDate = firstDate.add(Duration(days: index));
-      final dayStart = DateTime(currentDate.year, currentDate.month, currentDate.day);
+      final dayStart = DateTime(
+        currentDate.year,
+        currentDate.month,
+        currentDate.day,
+      );
       final dayEnd = dayStart.add(const Duration(days: 1));
-      final segmentStart = clippedStart.isAfter(dayStart) ? clippedStart : dayStart;
+      final segmentStart = clippedStart.isAfter(dayStart)
+          ? clippedStart
+          : dayStart;
       final segmentEnd = clippedEnd.isBefore(dayEnd) ? clippedEnd : dayEnd;
-      final startMinute = math.max(dayStartMinute, segmentStart.hour * 60 + segmentStart.minute);
-      final endMinute = math.min(dayEndMinute, segmentEnd.hour * 60 + segmentEnd.minute);
-      if (endMinute <= dayStartMinute || startMinute >= dayEndMinute || endMinute <= startMinute) {
+      final isCourse = item.type == ItemType.course;
+      final lowerMinute = isCourse ? 0 : dayStartMinute;
+      final upperMinute = isCourse ? 1440 : dayEndMinute;
+      final startMinute = math.max(
+        lowerMinute,
+        segmentStart.hour * 60 + segmentStart.minute,
+      );
+      final segmentEndMinute = isCourse && segmentEnd == dayEnd
+          ? 1440
+          : segmentEnd.hour * 60 + segmentEnd.minute;
+      final endMinute = math.min(upperMinute, segmentEndMinute);
+      if (endMinute <= lowerMinute ||
+          startMinute >= upperMinute ||
+          endMinute <= startMinute) {
         continue;
       }
       segments.add(
@@ -187,4 +218,3 @@ class _ItemSegment {
   final int startMinute;
   final int endMinute;
 }
-

@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/app/router/app_navigator.dart';
 import 'package:luotopia/app/router/app_route_paths.dart';
-import 'package:luotopia/core/motion/app_motion.dart';
 import 'package:luotopia/core/theme/app_icons.dart';
 import 'package:luotopia/features/pages/home/domain/models/home_view_data.dart';
 import 'package:luotopia/features/pages/home/presentation/layout/home_grid_metrics.dart';
 import 'package:luotopia/features/pages/home/presentation/viewmodels/home_header_view_model.dart';
+import 'package:luotopia/features/pages/home/presentation/viewmodels/home_item_clipboard.dart';
 import 'package:luotopia/features/pages/item_detail/domain/models/item_detail_args.dart';
 import 'package:luotopia/features/pages/item_editor/domain/models/item_editor_args.dart';
 import 'package:luotopia/features/pages/item_editor/domain/models/item_editor_prefill.dart';
@@ -16,6 +16,8 @@ import 'package:luotopia/features/pages/settings/domain/models/home_settings.dar
 import 'package:luotopia/features/pages/settings/domain/providers/settings_state_providers.dart';
 import 'package:luotopia/features/pages/settings/presentation/viewmodels/settings_view_model.dart';
 import 'package:luotopia/shared/enums/item_type.dart';
+import 'package:luotopia/shared/domain/entities/agenda_item.dart';
+import 'package:luotopia/shared/data/repositories/in_memory_agenda_item_repository.dart';
 import 'package:luotopia/shared/presentation/widgets/app_date_time_pickers.dart';
 import 'package:responsive_framework/responsive_framework.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
@@ -103,30 +105,33 @@ class HomePage extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(18),
                       ),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          viewData.periodLabel,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              viewData.periodSubtitle,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            viewData.periodLabel,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
                             ),
-                            const SizedBox(width: 4),
-                            const Icon(AppIcons.expandSelection, size: 16),
-                          ],
-                        ),
-                      ],
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                viewData.periodSubtitle,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(AppIcons.expandSelection, size: 16),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -208,6 +213,8 @@ class HomePage extends ConsumerWidget {
                             endAt: item.item.timelineEndAt,
                             deadlineAt: item.item.deadlineAt,
                             courseDetails: item.item.courseDetails,
+                            sourceKind: item.item.sourceKind,
+                            sourceRef: item.item.sourceRef,
                           ),
                         ),
                       );
@@ -215,6 +222,9 @@ class HomePage extends ConsumerWidget {
                     onCreateFromCell: (date, slot) {
                       context.openItemEditorFlow(
                         extra: ItemEditorPrefill(
+                          type: viewData.isCourseGrid
+                              ? ItemType.course
+                              : ItemType.schedule,
                           startAt: DateTime(
                             date.year,
                             date.month,
@@ -268,7 +278,7 @@ class HomePage extends ConsumerWidget {
   }
 }
 
-class _HomeGrid extends StatefulWidget {
+class _HomeGrid extends ConsumerStatefulWidget {
   const _HomeGrid({
     required this.viewData,
     required this.itemOpacityFactor,
@@ -290,12 +300,13 @@ class _HomeGrid extends StatefulWidget {
   final void Function(DateTime date, HomeTimeSlot slot) onCreateFromCell;
 
   @override
-  State<_HomeGrid> createState() => _HomeGridState();
+  ConsumerState<_HomeGrid> createState() => _HomeGridState();
 }
 
-class _HomeGridState extends State<_HomeGrid> {
+class _HomeGridState extends ConsumerState<_HomeGrid> {
   final ScrollController _scrollController = ScrollController();
   bool _showPeriodNumber = true;
+  AgendaItem? _copiedItem;
 
   @override
   void didUpdateWidget(covariant _HomeGrid oldWidget) {
@@ -338,8 +349,11 @@ class _HomeGridState extends State<_HomeGrid> {
                 }
               },
               onTapUp: (details) => _handleTap(details.localPosition, layout),
-              onLongPressStart: (details) =>
-                  _handleLongPress(details.localPosition, layout),
+              onLongPressStart: (details) => _handleLongPress(
+                details.localPosition,
+                details.globalPosition,
+                layout,
+              ),
               child: SingleChildScrollView(
                 controller: _scrollController,
                 padding: EdgeInsets.fromLTRB(
@@ -374,8 +388,7 @@ class _HomeGridState extends State<_HomeGrid> {
                           top: layout.rowTop(slot.index),
                           width: layout.timelineLabelWidth,
                           height: layout.cellSize,
-                          showPeriodNumber:
-                              widget.viewData.isCourseGrid && _showPeriodNumber,
+                          showPeriodNumber: _showPeriodNumber,
                         ),
                       for (
                         var columnIndex = 0;
@@ -386,7 +399,8 @@ class _HomeGridState extends State<_HomeGrid> {
                           _GridSlot(
                             left: layout.columnLeft(columnIndex),
                             top: layout.rowTop(slot.index),
-                            size: layout.cellSize,
+                            size: layout.columnWidth,
+                            height: layout.cellSize,
                             highlight:
                                 DateUtils.isSameDay(
                                   widget.viewData.selectedCell?.date,
@@ -421,8 +435,7 @@ class _HomeGridState extends State<_HomeGrid> {
       scrollOffset: _scrollController.hasClients ? _scrollController.offset : 0,
     );
 
-    if (widget.viewData.isCourseGrid &&
-        contentPosition.dx >= 0 &&
+    if (contentPosition.dx >= 0 &&
         contentPosition.dx < layout.timelineWidth &&
         contentPosition.dy >= layout.headerHeight) {
       setState(() => _showPeriodNumber = !_showPeriodNumber);
@@ -441,16 +454,170 @@ class _HomeGridState extends State<_HomeGrid> {
     }
   }
 
-  void _handleLongPress(Offset position, _HomeGridLayout layout) {
+  Future<void> _handleLongPress(
+    Offset position,
+    Offset globalPosition,
+    _HomeGridLayout layout,
+  ) async {
+    final point = layout.contentOffsetFromViewport(
+      position,
+      scrollOffset: _scrollController.hasClients ? _scrollController.offset : 0,
+    );
+    if (point.dx >= 0 &&
+        point.dx < layout.timelineWidth &&
+        point.dy >= layout.headerHeight) {
+      final index =
+          ((point.dy - layout.headerHeight) / (layout.cellSize + layout.rowGap))
+              .floor();
+      if (index >= 0 && index < widget.viewData.timeSlots.length) {
+        _editTimelineRow(widget.viewData.timeSlots[index]);
+      }
+      return;
+    }
     final hit = _resolveHit(position, layout);
     if (hit == null) {
       return;
     }
+    final isZh = Localizations.localeOf(context).languageCode.startsWith('zh');
+    final targetSlot = hit is _CellHit
+        ? widget.viewData.timeSlots[hit.slotIndex]
+        : null;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final anchor = overlay.globalToLocal(globalPosition);
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        anchor & const Size(1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        if (hit is _ItemHit) ...[
+          PopupMenuItem(value: 'edit', child: Text(isZh ? '编辑' : 'Edit')),
+          PopupMenuItem(value: 'delete', child: Text(isZh ? '删除' : 'Delete')),
+          PopupMenuItem(value: 'copy', child: Text(isZh ? '复制' : 'Copy')),
+        ] else ...[
+          PopupMenuItem(value: 'create', child: Text(isZh ? '新建' : 'Create')),
+          PopupMenuItem(
+            value: 'paste',
+            enabled: _copiedItem != null,
+            child: Text(isZh ? '粘贴' : 'Paste'),
+          ),
+        ],
+      ],
+    );
+    if (!mounted || action == null) return;
     switch (hit) {
       case _ItemHit(:final item):
-        widget.onEditItem(item);
-      case _CellHit(:final date, :final slotIndex):
-        widget.onCreateFromCell(date, widget.viewData.timeSlots[slotIndex]);
+        switch (action) {
+          case 'edit':
+            widget.onEditItem(item);
+          case 'copy':
+            _copiedItem = item.item;
+          case 'delete':
+            try {
+              await ref
+                  .read(agendaItemRepositoryProvider.notifier)
+                  .deleteItem(item.item.id);
+            } catch (error) {
+              if (mounted) {
+                await showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(isZh ? '删除失败' : 'Delete failed'),
+                    content: Text(error.toString()),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(isZh ? '关闭' : 'Close'),
+                      ),
+                    ],
+                  ),
+                );
+              }
+            }
+        }
+      case _CellHit(:final date):
+        final slot = targetSlot!;
+        if (action == 'create') {
+          widget.onCreateFromCell(date, slot);
+        } else if (action == 'paste' && _copiedItem != null) {
+          context.openItemEditorFlow(
+            extra: homeItemPastePrefill(
+              _copiedItem!,
+              DateTime(
+                date.year,
+                date.month,
+                date.day,
+                slot.startMinute ~/ 60,
+                slot.startMinute % 60,
+              ),
+            ),
+          );
+        }
+    }
+  }
+
+  Future<void> _editTimelineRow(HomeTimeSlot slot) async {
+    final isZh = Localizations.localeOf(context).languageCode.startsWith('zh');
+    var label = slot.shortLabel;
+    var alternate = slot.label;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(isZh ? '自定义左侧行' : 'Customize row'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              initialValue: label,
+              onChanged: (value) => label = value,
+              decoration: InputDecoration(
+                labelText: isZh ? '默认文字' : 'Default label',
+              ),
+            ),
+            TextFormField(
+              initialValue: alternate,
+              onChanged: (value) => alternate = value,
+              decoration: InputDecoration(
+                labelText: isZh ? '点击后文字' : 'Label after tapping',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(isZh ? '取消' : 'Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(isZh ? '移除此行' : 'Remove row'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(isZh ? '保存' : 'Save'),
+          ),
+        ],
+      ),
+    );
+    if (result != null && mounted) {
+      final settings = ref.read(appHomeSettingsProvider);
+      await ref
+          .read(settingsViewModelProvider.notifier)
+          .saveHomeSettings(
+            settings.copyWith(
+              timelineRows: {
+                ...settings.timelineRows,
+                '${settings.gridMode.name}:${slot.startMinute}':
+                    HomeTimelineRow(
+                      label: label.trim(),
+                      alternateLabel: alternate.trim(),
+                      hidden: result,
+                    ),
+              },
+            ),
+          );
     }
   }
 
@@ -627,6 +794,9 @@ class _TimelineLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final displayText = showPeriodNumber ? slot.shortLabel : slot.label;
+    final clockRange =
+        !showPeriodNumber &&
+        RegExp(r'^\d{2}:\d{2}~\d{2}:\d{2}$').hasMatch(displayText);
     final backgroundColor = theme.colorScheme.surfaceContainerLow;
 
     return Positioned(
@@ -641,91 +811,23 @@ class _TimelineLabel extends StatelessWidget {
             _HomeGridLayoutSpec.gridCellRadius,
           ),
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact =
-                constraints.maxHeight < HomeGridMetrics.timelineCompactHeight;
-            return Padding(
-              padding: EdgeInsets.only(
-                left: compact
-                    ? HomeGridMetrics.timelineCompactHorizontalPadding
-                    : HomeGridMetrics.timelineHorizontalPadding,
-                right: compact
-                    ? HomeGridMetrics.timelineCompactHorizontalPadding
-                    : HomeGridMetrics.timelineHorizontalPadding,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                clockRange ? displayText.replaceFirst('~', '\n') : displayText,
+                maxLines: clockRange ? 2 : 1,
+                softWrap: false,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                  fontSize: HomeGridMetrics.timelineFontSize,
+                ),
               ),
-              child: AnimatedSwitcher(
-                duration: AppMotion.brisk,
-                transitionBuilder: (child, animation) {
-                  return FadeTransition(opacity: animation, child: child);
-                },
-                child: compact
-                    ? Align(
-                        key: ValueKey('compact_$showPeriodNumber'),
-                        alignment: Alignment.center,
-                        child: Text(
-                          displayText,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.clip,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w700,
-                            height: HomeGridMetrics.timelineCompactLineHeight,
-                            fontSize: HomeGridMetrics.timelineCompactFontSize,
-                          ),
-                        ),
-                      )
-                    : Column(
-                        key: ValueKey('full_$showPeriodNumber'),
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: showPeriodNumber
-                            ? [
-                                Text(
-                                  slot.shortLabel,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w700,
-                                    height: HomeGridMetrics.timelineLineHeight,
-                                    fontSize: HomeGridMetrics.timelineFontSize,
-                                  ),
-                                ),
-                              ]
-                            : [
-                                Text(
-                                  slot.label.split('~').first,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w700,
-                                    height: HomeGridMetrics.timelineLineHeight,
-                                    fontSize: HomeGridMetrics.timelineFontSize,
-                                  ),
-                                ),
-                                const SizedBox(
-                                  height:
-                                      _HomeGridLayoutSpec
-                                              .timelineDividerMargin *
-                                          2 +
-                                      1,
-                                ),
-                                Text(
-                                  slot.label.split('~').last,
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w700,
-                                    height: HomeGridMetrics.timelineLineHeight,
-                                    fontSize: HomeGridMetrics.timelineFontSize,
-                                  ),
-                                ),
-                              ],
-                      ),
-              ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
@@ -778,7 +880,12 @@ class _HomeGridLayout {
     final timelineWidth = HomeGridMetrics.computeTimelineWidth(
       cellWidth: columnWidth,
     );
-    final cellSize = columnWidth;
+    final cellSize = HomeGridMetrics.computeRowHeight(
+      availableHeight:
+          constraints.maxHeight - topPadding - bottomPadding - headerHeight,
+      rowCount: timeSlots.length,
+      rowGap: rowGap,
+    );
     final rowCount = timeSlots.length;
     final safeRowCount = math.max(0, rowCount);
     final gridHeight = safeRowCount == 0
@@ -891,8 +998,14 @@ class _HomeGridLayout {
     final top = minuteToPixel(item.startMinute);
     final bottom = minuteToPixel(item.endMinute);
     return math.max(
-      _HomeGridLayoutSpec.minimumItemHeight,
-      bottom - top - itemInset * 2,
+      0.0,
+      math.min(
+        math.max(
+          _HomeGridLayoutSpec.minimumItemHeight,
+          bottom - top - itemInset * 2,
+        ),
+        headerHeight + gridHeight - top - itemInset,
+      ),
     );
   }
 
@@ -911,12 +1024,14 @@ class _GridSlot extends StatelessWidget {
     required this.left,
     required this.top,
     required this.size,
+    required this.height,
     required this.highlight,
   });
 
   final double left;
   final double top;
   final double size;
+  final double height;
   final bool highlight;
 
   @override
@@ -926,7 +1041,7 @@ class _GridSlot extends StatelessWidget {
       left: left,
       top: top,
       width: size,
-      height: size,
+      height: height,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: highlight
@@ -1221,8 +1336,6 @@ abstract final class _HomeGridLayoutSpec {
   static const headerVerticalPadding = 4.0;
   static const headerCompactHorizontalPadding = 2.0;
   static const headerCompactVerticalPadding = 3.0;
-
-  static const timelineDividerMargin = 2.0;
 
   static const itemUltraCompactHeight = 28.0;
   static const itemCompactHeight = 36.0;

@@ -1,3 +1,4 @@
+import 'package:luotopia/shared/data/repositories/timetable_week_one.dart';
 import 'package:luotopia/features/plugins/runtime/plugin_school_timetable.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -324,6 +325,9 @@ class _CourseImportWhuPageState extends ConsumerState<CourseImportWhuPage> {
             termLabel: termLabel,
             items: importItems,
           );
+      await ref
+          .read(timetableWeekOneProvider.notifier)
+          .setMonday(importedTimetable.id, _weekOneMonday!);
       if (provenance.authenticated &&
           identical(provenance, ref.read(schoolTimetableProvenanceProvider))) {
         provenance.timetableIds.add(importedTimetable.id);

@@ -6,6 +6,7 @@ import 'package:luotopia/features/whu_auth/domain/repositories/whu_auth_gateway.
 import 'package:luotopia/shared/domain/entities/agenda_item.dart';
 import 'package:luotopia/shared/domain/entities/item_draft.dart';
 import 'package:luotopia/shared/domain/value_objects/item_course_details.dart';
+import 'package:luotopia/shared/domain/value_objects/course_period_schedule.dart';
 import 'package:luotopia/shared/domain/value_objects/agenda_item_details.dart';
 import 'package:luotopia/shared/enums/item_type.dart';
 import 'package:luotopia/shared/value_objects/item_color_option.dart';
@@ -61,50 +62,105 @@ class WhuCourseImportService {
 
     final normalizedBody = response.body.replaceAll('\u00A0', '');
     final decoded = jsonDecode(normalizedBody);
-    if (decoded is! Map<String, dynamic>) {
-      throw Exception('教务接口返回格式异常。');
+    return WhuCourseFile.decode(
+      decoded,
+      weekOneMonday: weekOneMonday,
+      termKey: '$year-${year + 1}-$semester',
+      termLabel: '$year-${year + 1} 学期$semester',
+      strict: false,
+    );
+  }
+
+  int _mapSemester(int semester) {
+    if (semester == 1) {
+      return 3;
+    }
+    if (semester == 2) {
+      return 12;
+    }
+    if (semester == 3) {
+      return 16;
+    }
+    return 3;
+  }
+
+  String _generateValidate() {
+    const chars = '0123456789abcdefghijklmnopqrstuvwxyz';
+    final random = Random();
+    final randomPart = List.generate(
+      7,
+      (_) => chars[random.nextInt(chars.length)],
+    ).join();
+    return 'sl$randomPart${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
+  }
+}
+
+class WhuCourseFile {
+  static WhuCourseImportPayload decode(
+    Object? decoded, {
+    required DateTime weekOneMonday,
+    String termKey = '',
+    String termLabel = '',
+    bool strict = true,
+  }) {
+    if (decoded is! Map) {
+      throw FormatException('教务接口返回格式异常。');
     }
     final rawList = decoded['kbList'];
     if (rawList is! List) {
-      throw Exception('教务接口返回格式异常：未找到 kbList。');
+      throw FormatException('教务接口返回格式异常：未找到 kbList。');
     }
     if (rawList.isEmpty) {
-      throw Exception('当前学年学期未查询到课程，请确认学期设置与会话状态。');
+      throw FormatException(strict ? '课表文件没有课程' : '当前学年学期未查询到课程，请确认学期设置与会话状态。');
     }
 
     final normalizedWeekOne = DateTime(
       weekOneMonday.year,
       weekOneMonday.month,
-      weekOneMonday.day,
+      weekOneMonday.day - (weekOneMonday.weekday - 1),
     );
     final courses = <_ParsedWhuCourse>[];
-    for (final rawItem in rawList) {
-      if (rawItem is! Map) {
+    var count = 0;
+    for (final (index, rawItem) in rawList.indexed) {
+      if (rawItem is! Map<String, dynamic>) {
+        if (strict) throw FormatException('第${index + 1}行课程格式无效');
         continue;
       }
-      final item = Map<String, dynamic>.from(rawItem);
-      final title = (item['kcmc'] as String? ?? '').trim();
-      if (title.isEmpty) {
-        continue;
-      }
-
+      final item = rawItem;
+      final title = _pickFirstText(item, const ['kcmc']);
       final weekday = _parseWeekday(item['xqj'], item['xqjmc']) ?? -1;
-      final classPeriod = _parseClassPeriod(
-        _pickFirstText(item, const ['jcs', 'jc', 'jcsm']),
-      );
+      final sectionText = _pickFirstText(item, const ['jcs', 'jc', 'jcsm']);
+      final periods = _parseClassPeriods(sectionText);
+      final startText = _pickFirstText(item, const [
+        'kssj',
+        'sksj_kssj',
+        'kssj_hhmm',
+      ]);
+      final endText = _pickFirstText(item, const [
+        'jssj',
+        'sksj_jssj',
+        'jssj_hhmm',
+      ]);
+      final start = _parseClockMinute(startText);
+      final end = _parseClockMinute(endText);
+      final hasClock = start != null && end != null && end > start;
       final weeks = _parseWeekNumbers(
         _pickFirstText(item, const ['zcd', 'zcmc', 'zc']),
       );
-      if (weekday < 1 || weekday > 7) {
+      if (title.isEmpty ||
+          weekday < 1 ||
+          weekday > 7 ||
+          weeks.isEmpty ||
+          (periods.isEmpty && !hasClock) ||
+          (strict &&
+              ((sectionText.isNotEmpty && periods.isEmpty) ||
+                  ((startText.isNotEmpty || endText.isNotEmpty) &&
+                      !hasClock)))) {
+        if (strict) throw FormatException('第${index + 1}行缺少有效的课程名称、周次、星期或节次');
         continue;
       }
-      if (classPeriod == null) {
-        continue;
-      }
-      if (weeks.isEmpty) {
-        continue;
-      }
-
+      count += weeks.length * max(1, periods.length);
+      if (count > 20000) throw const FormatException('文件展开后超过 20000 次课程');
       final courseNo = _pickFirstText(item, const ['kch', 'kch_id']);
       final teachingClassName = _pickFirstText(item, const ['jxbmc']);
       final sourceCourseId = _pickFirstText(item, const [
@@ -118,52 +174,48 @@ class WhuCourseImportService {
         'kclbmc',
         'kclb',
       ]);
-      final instructor = (item['xm'] as String? ?? '').trim();
-      final location = (item['cdmc'] as String? ?? '').trim();
-      final weekMeta = (item['zcd'] as String? ?? '').trim();
-      courses.add(
-        _ParsedWhuCourse(
-          title: title,
-          weekday: weekday,
-          classPeriod: classPeriod,
-          weeks: weeks,
-          courseNo: courseNo,
-          teachingClassName: teachingClassName,
-          sourceCourseId: sourceCourseId,
-          courseNature: courseNature,
-          instructor: instructor,
-          location: location,
-          weekMeta: weekMeta,
-          startText: _pickFirstText(item, const [
-            'kssj',
-            'sksj_kssj',
-            'kssj_hhmm',
-          ]),
-          endText: _pickFirstText(item, const [
-            'jssj',
-            'sksj_jssj',
-            'jssj_hhmm',
-          ]),
-        ),
-      );
+      final instructor = _pickFirstText(item, const ['xm']);
+      final location = _pickFirstText(item, const ['cdmc']);
+      final weekMeta = _pickFirstText(item, const ['zcd', 'zcmc', 'zc']);
+      for (final period in periods.isEmpty ? <_ClassPeriod?>[null] : periods) {
+        courses.add(
+          _ParsedWhuCourse(
+            title: title,
+            weekday: weekday,
+            classPeriod: period,
+            weeks: weeks,
+            courseNo: courseNo,
+            teachingClassName: teachingClassName,
+            sourceCourseId: sourceCourseId,
+            courseNature: courseNature,
+            instructor: instructor,
+            location: location,
+            weekMeta: weekMeta,
+            notes: _pickFirstText(item, const ['bz']),
+            startText: periods.length > 1 ? '' : startText,
+            endText: periods.length > 1 ? '' : endText,
+          ),
+        );
+      }
     }
 
     final colorByTitle = _assignCourseColors(
       courses.map((course) => course.title),
     );
     final entries = <WhuCourseImportEntry>[];
-    final termKey = '$year-${year + 1}-$semester';
     for (final course in courses) {
       final color = colorByTitle[course.title] ?? _pickColor(course.title);
       for (final week in course.weeks) {
-        final date = normalizedWeekOne.add(
-          Duration(days: (week - 1) * 7 + (course.weekday - 1)),
+        final date = DateTime(
+          normalizedWeekOne.year,
+          normalizedWeekOne.month,
+          normalizedWeekOne.day + (week - 1) * 7 + course.weekday - 1,
         );
         final periodTime = _parsePeriodTime(
           startText: course.startText,
           endText: course.endText,
-          classFrom: course.classPeriod.classFrom,
-          classTo: course.classPeriod.classTo,
+          classFrom: course.classPeriod?.classFrom ?? 1,
+          classTo: course.classPeriod?.classTo ?? 1,
         );
         final startMinute = periodTime.startMinute;
         final endMinute = periodTime.endMinute;
@@ -181,12 +233,13 @@ class WhuCourseImportService {
           endMinute ~/ 60,
           endMinute % 60,
         );
-        final sectionText =
-            '${course.classPeriod.classFrom}-${course.classPeriod.classTo}';
+        final sectionText = course.classPeriod == null
+            ? ''
+            : '${course.classPeriod?.classFrom ?? 1}-${course.classPeriod?.classTo ?? 1}';
         final draft = ItemDraft(
           type: ItemType.course,
           title: course.title,
-          notes: '',
+          notes: course.notes,
           location: course.location,
           color: color,
           reminder: ReminderOption.none,
@@ -225,61 +278,105 @@ class WhuCourseImportService {
       }
     }
 
-    final termLabel = '$year-${year + 1} 学期$semester';
     return WhuCourseImportPayload(entries: entries, termLabel: termLabel);
   }
 
-  int _mapSemester(int semester) {
-    if (semester == 1) {
-      return 3;
+  static Map<String, dynamic> encode(
+    Iterable<ItemDraft> items, {
+    required DateTime weekOneMonday,
+    required String name,
+    String termLabel = '',
+  }) {
+    final monday = DateTime.utc(
+      weekOneMonday.year,
+      weekOneMonday.month,
+      weekOneMonday.day - weekOneMonday.weekday + 1,
+    );
+    final rows = <Map<String, dynamic>>[];
+    String clock(DateTime t) =>
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    for (final item in items) {
+      final start = item.timelineStartAt;
+      final end = item.timelineEndAt;
+      if (start == null ||
+          end == null ||
+          !end.isAfter(start) ||
+          start.year != end.year ||
+          start.month != end.month ||
+          start.day != end.day ||
+          item.timelineIsAllDay ||
+          item.repeatRule != RepeatRule.none) {
+        throw FormatException('“${item.title}”的日期、全天或重复设置无法用教务字段表示');
+      }
+      final days = DateTime.utc(
+        start.year,
+        start.month,
+        start.day,
+      ).difference(monday).inDays;
+      if (days < 0 || days >= 60 * 7) {
+        throw FormatException('“${item.title}”超出开学日期起的 60 周，请检查第一周');
+      }
+      final periods = CoursePeriodSchedule.periods
+          .where(
+            (p) =>
+                p.endMinute > start.hour * 60 + start.minute &&
+                p.startMinute < end.hour * 60 + end.minute,
+          )
+          .toList();
+      rows.add({
+        'kcmc': item.title,
+        'xm': item.courseDetails.instructor,
+        'cdmc': item.location,
+        'bz': item.notes,
+        'xqj': '${start.weekday}',
+        'zcd': '${days ~/ 7 + 1}周',
+        if (periods.isNotEmpty)
+          'jcs': '${periods.first.period}-${periods.last.period}',
+        'kssj': clock(start),
+        'jssj': clock(end),
+        if (item.courseDetails.sourceKind == CourseItemSourceKind.whuJw &&
+            item.courseDetails.sourceCourseId.isNotEmpty)
+          'jxb_id': item.courseDetails.sourceCourseId,
+        if (item.courseDetails.courseNature.isNotEmpty)
+          'kcxz': item.courseDetails.courseNature,
+      });
     }
-    if (semester == 2) {
-      return 12;
-    }
-    if (semester == 3) {
-      return 16;
-    }
-    return 3;
+    if (rows.isEmpty) throw const FormatException('当前课程表为空');
+    return {
+      'name': name,
+      'termLabel': termLabel,
+      'weekOneMonday': monday.toIso8601String().split('T').first,
+      'kbList': rows,
+    };
   }
 
-  String _generateValidate() {
-    const chars = '0123456789abcdefghijklmnopqrstuvwxyz';
-    final random = Random();
-    final randomPart = List.generate(
-      7,
-      (_) => chars[random.nextInt(chars.length)],
-    ).join();
-    return 'sl$randomPart${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
+  static List<_ClassPeriod> _parseClassPeriods(String value) {
+    final numbers = <int>{};
+    for (final group in value.split(RegExp(r'[,，;；、]'))) {
+      final match = RegExp(
+        r'^\s*第?\s*(\d+)(?:\s*[-~～—－]\s*(\d+))?\s*节?\s*$',
+      ).firstMatch(group);
+      if (match == null) return [];
+      final from = int.tryParse(match[1]!);
+      final to = int.tryParse(match[2] ?? match[1]!);
+      if (from == null || to == null || from < 1 || to < from || to > 13) {
+        return [];
+      }
+      numbers.addAll([for (var i = from; i <= to; i++) i]);
+    }
+    final sections = numbers.toList()..sort();
+    final runs = <_ClassPeriod>[];
+    for (var i = 0; i < sections.length; i++) {
+      final from = sections[i];
+      while (i + 1 < sections.length && sections[i + 1] == sections[i] + 1) {
+        i++;
+      }
+      runs.add(_ClassPeriod(classFrom: from, classTo: sections[i]));
+    }
+    return runs;
   }
 
-  _ClassPeriod? _parseClassPeriod(String value) {
-    final raw = value.trim();
-    if (raw.isEmpty) {
-      return null;
-    }
-    final normalized = raw
-        .replaceAll(RegExp(r'\s+'), '')
-        .replaceAll('～', '-')
-        .replaceAll('~', '-')
-        .replaceAll('—', '-')
-        .replaceAll('－', '-');
-    final numbers = RegExp(r'\d+')
-        .allMatches(normalized)
-        .map((match) => int.tryParse(match.group(0) ?? ''))
-        .whereType<int>()
-        .toList(growable: false);
-    if (numbers.isEmpty) {
-      return null;
-    }
-    final from = numbers.first;
-    final to = numbers.length >= 2 ? numbers[1] : numbers.first;
-    if (from <= 0 || to < from) {
-      return null;
-    }
-    return _ClassPeriod(classFrom: from, classTo: to);
-  }
-
-  int? _parsePositiveInt(Object? raw) {
+  static int? _parsePositiveInt(Object? raw) {
     if (raw == null) {
       return null;
     }
@@ -292,7 +389,7 @@ class WhuCourseImportService {
     return value;
   }
 
-  int? _parseWeekday(Object? rawWeekday, Object? rawWeekdayLabel) {
+  static int? _parseWeekday(Object? rawWeekday, Object? rawWeekdayLabel) {
     final numeric = _parsePositiveInt(rawWeekday);
     if (numeric != null && numeric >= 1 && numeric <= 7) {
       return numeric;
@@ -313,7 +410,7 @@ class WhuCourseImportService {
     return null;
   }
 
-  String _pickFirstText(Map<String, dynamic> item, List<String> keys) {
+  static String _pickFirstText(Map<String, dynamic> item, List<String> keys) {
     for (final key in keys) {
       final value = item[key];
       final text = (value == null ? '' : '$value').trim();
@@ -324,12 +421,12 @@ class WhuCourseImportService {
     return '';
   }
 
-  List<int> _parseWeekNumbers(String weekText) {
+  static List<int> _parseWeekNumbers(String weekText) {
     final result = <int>{};
     for (final segment in weekText.split(RegExp(r'[,，;；、]'))) {
       final parsed = _parseWeekSegment(segment);
       if (parsed.isEmpty) {
-        continue;
+        return const [];
       }
       result.addAll(parsed);
     }
@@ -337,26 +434,22 @@ class WhuCourseImportService {
     return sorted;
   }
 
-  List<int> _parseWeekSegment(String segment) {
+  static List<int> _parseWeekSegment(String segment) {
     final raw = segment.trim();
     if (raw.isEmpty) {
       return const [];
     }
-    final oddOnly = raw.contains('单');
-    final evenOnly = raw.contains('双');
-    final numbers = RegExp(r'\d+')
-        .allMatches(raw)
-        .map((match) => int.tryParse(match.group(0) ?? ''))
-        .whereType<int>()
-        .toList(growable: false);
-    if (numbers.isEmpty) {
+    final match = RegExp(
+      r'^第?\s*(\d+)(?:\s*[-~～—－至]\s*(\d+))?\s*周?\s*(?:[（(]?\s*([单双])\s*周?\s*[）)]?)?\s*周?$',
+    ).firstMatch(raw);
+    if (match == null) return const [];
+    final start = int.tryParse(match[1]!);
+    final end = int.tryParse(match[2] ?? match[1]!);
+    if (start == null || end == null || start < 1 || end < start || end > 60) {
       return const [];
     }
-    final start = numbers.first;
-    final end = numbers.length >= 2 ? numbers[1] : numbers.first;
-    if (start <= 0 || end <= 0 || end < start) {
-      return const [];
-    }
+    final oddOnly = match[3] == '单';
+    final evenOnly = match[3] == '双';
 
     final weeks = <int>[];
     for (var week = start; week <= end; week++) {
@@ -371,7 +464,7 @@ class WhuCourseImportService {
     return weeks;
   }
 
-  _PeriodTime _parsePeriodTime({
+  static _PeriodTime _parsePeriodTime({
     required String startText,
     required String endText,
     required int classFrom,
@@ -387,12 +480,14 @@ class WhuCourseImportService {
     return _periodTimeFromClassRange(classFrom: classFrom, classTo: classTo);
   }
 
-  int? _parseClockMinute(String text) {
+  static int? _parseClockMinute(String text) {
     final raw = text.trim();
     if (raw.isEmpty) {
       return null;
     }
-    final match = RegExp(r'(\d{1,2})[:：](\d{1,2})').firstMatch(raw);
+    final match = RegExp(
+      r'^(\d{1,2})[:：](\d{1,2})(?:[:：][0-5]\d)?$',
+    ).firstMatch(raw);
     if (match == null) {
       return null;
     }
@@ -407,7 +502,7 @@ class WhuCourseImportService {
     return hour * 60 + minute;
   }
 
-  _PeriodTime _periodTimeFromClassRange({
+  static _PeriodTime _periodTimeFromClassRange({
     required int classFrom,
     required int classTo,
   }) {
@@ -422,50 +517,21 @@ class WhuCourseImportService {
     );
   }
 
-  int _periodStartMinute(int period) {
-    return switch (period) {
-      1 => 8 * 60,
-      2 => 8 * 60 + 50,
-      3 => 9 * 60 + 50,
-      4 => 10 * 60 + 40,
-      5 => 11 * 60 + 30,
-      6 => 14 * 60 + 5,
-      7 => 14 * 60 + 55,
-      8 => 15 * 60 + 45,
-      9 => 16 * 60 + 40,
-      10 => 17 * 60 + 30,
-      11 => 18 * 60 + 30,
-      12 => 19 * 60 + 20,
-      13 => 20 * 60 + 10,
-      _ => 8 * 60 + ((period - 1) * 50),
-    };
-  }
+  static int _periodStartMinute(int period) =>
+      CoursePeriodSchedule.period(period)?.startMinute ??
+      480 + (period - 1) * 50;
+  static int _periodEndMinute(int period) =>
+      CoursePeriodSchedule.period(period)?.endMinute ??
+      _periodStartMinute(period) + 45;
 
-  int _periodEndMinute(int period) {
-    return switch (period) {
-      1 => 8 * 60 + 45,
-      2 => 9 * 60 + 35,
-      3 => 10 * 60 + 35,
-      4 => 11 * 60 + 25,
-      5 => 12 * 60 + 15,
-      6 => 14 * 60 + 50,
-      7 => 15 * 60 + 40,
-      8 => 16 * 60 + 30,
-      9 => 17 * 60 + 25,
-      10 => 18 * 60 + 15,
-      11 => 19 * 60 + 15,
-      12 => 20 * 60 + 5,
-      13 => 20 * 60 + 55,
-      _ => _periodStartMinute(period) + 45,
-    };
-  }
-
-  ItemColorOption _pickColor(String title) {
+  static ItemColorOption _pickColor(String title) {
     final seed = _stableHash(title);
     return ItemColorOption.values[seed % ItemColorOption.values.length];
   }
 
-  Map<String, ItemColorOption> _assignCourseColors(Iterable<String> titles) {
+  static Map<String, ItemColorOption> _assignCourseColors(
+    Iterable<String> titles,
+  ) {
     final colors = ItemColorOption.values;
     final result = <String, ItemColorOption>{};
     final useCounts = {for (final color in colors) color: 0};
@@ -489,7 +555,7 @@ class WhuCourseImportService {
     return result;
   }
 
-  ItemColorOption _pickUnusedColor({
+  static ItemColorOption _pickUnusedColor({
     required List<ItemColorOption> colors,
     required Map<ItemColorOption, int> useCounts,
     required int seed,
@@ -503,7 +569,7 @@ class WhuCourseImportService {
     return colors[seed % colors.length];
   }
 
-  ItemColorOption _pickLeastUsedColor({
+  static ItemColorOption _pickLeastUsedColor({
     required List<ItemColorOption> colors,
     required Map<ItemColorOption, int> useCounts,
     required int seed,
@@ -521,7 +587,7 @@ class WhuCourseImportService {
     return best;
   }
 
-  int _stableHash(String value) {
+  static int _stableHash(String value) {
     var hash = 0x811C9DC5;
     for (final unit in value.codeUnits) {
       hash ^= unit;
@@ -544,13 +610,14 @@ class _ParsedWhuCourse {
     required this.instructor,
     required this.location,
     required this.weekMeta,
+    required this.notes,
     required this.startText,
     required this.endText,
   });
 
   final String title;
   final int weekday;
-  final _ClassPeriod classPeriod;
+  final _ClassPeriod? classPeriod;
   final List<int> weeks;
   final String courseNo;
   final String teachingClassName;
@@ -559,6 +626,7 @@ class _ParsedWhuCourse {
   final String instructor;
   final String location;
   final String weekMeta;
+  final String notes;
   final String startText;
   final String endText;
 }

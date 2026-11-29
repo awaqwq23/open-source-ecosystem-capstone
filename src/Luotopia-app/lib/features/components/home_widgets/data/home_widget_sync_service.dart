@@ -1,3 +1,4 @@
+import 'package:luotopia/shared/data/repositories/timetable_week_one.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -85,15 +86,17 @@ class HomeWidgetSyncService {
         items: items,
         activeTimetableId: activeTimetableId,
       );
-      final myDayItems = _myDayItems(
-        items: visibleItems,
-        now: now,
-      );
+      final myDayItems = _myDayItems(items: visibleItems, now: now);
 
       final timetabledCourseItems = items
-          .where((item) => item.type == ItemType.course && item.courseDetails.timetableId.isNotEmpty)
+          .where(
+            (item) =>
+                item.type == ItemType.course &&
+                item.courseDetails.timetableId.isNotEmpty,
+          )
           .toList();
       final semesterWeekLabel = _semesterWeekLabel(
+        weekOneDates: _ref.read(timetableWeekOneProvider),
         timetabledCourseItems: timetabledCourseItems,
         activeTimetableId: timetableStore.selectedTimetableIds.isEmpty
             ? null
@@ -263,41 +266,47 @@ Map<String, dynamic> _buildAgendaListPayload({
 }) {
   final today = DateTime(now.year, now.month, now.day);
 
-  final leftItems = items
-      .where((item) => _shouldShowInLeftColumn(item, day: today))
-      .toList(growable: false)
-    ..sort((a, b) {
-      final byStart = _sortStart(a, today).compareTo(_sortStart(b, today));
-      if (byStart != 0) {
-        return byStart;
-      }
-      return a.sortOrder.compareTo(b.sortOrder);
-    });
-  final dateLabel = zh ? '${today.month}月${today.day}日' : '${today.month}/${today.day}';
+  final leftItems =
+      items
+          .where((item) => _shouldShowInLeftColumn(item, day: today))
+          .toList(growable: false)
+        ..sort((a, b) {
+          final byStart = _sortStart(a, today).compareTo(_sortStart(b, today));
+          if (byStart != 0) {
+            return byStart;
+          }
+          return a.sortOrder.compareTo(b.sortOrder);
+        });
+  final dateLabel = zh
+      ? '${today.month}月${today.day}日'
+      : '${today.month}/${today.day}';
   final leftStatusLabel = leftItems.isEmpty
       ? (zh ? '今日无日程' : 'No schedule today')
       : dateLabel;
 
-  final rightItems = items
-      .where((item) => _shouldShowInRightColumn(item, day: today))
-      .toList(growable: false)
-    ..sort((a, b) {
-      final dayA = _displayDayForItem(a, fallback: today);
-      final dayB = _displayDayForItem(b, fallback: today);
-      final byDay = dayA.compareTo(dayB);
-      if (byDay != 0) {
-        return byDay;
-      }
-      final byStart = _sortStart(a, dayA).compareTo(_sortStart(b, dayB));
-      if (byStart != 0) {
-        return byStart;
-      }
-      return a.sortOrder.compareTo(b.sortOrder);
-    });
+  final rightItems =
+      items
+          .where((item) => _shouldShowInRightColumn(item, day: today))
+          .toList(growable: false)
+        ..sort((a, b) {
+          final dayA = _displayDayForItem(a, fallback: today);
+          final dayB = _displayDayForItem(b, fallback: today);
+          final byDay = dayA.compareTo(dayB);
+          if (byDay != 0) {
+            return byDay;
+          }
+          final byStart = _sortStart(a, dayA).compareTo(_sortStart(b, dayB));
+          if (byStart != 0) {
+            return byStart;
+          }
+          return a.sortOrder.compareTo(b.sortOrder);
+        });
 
   return {
     'title': zh ? '事项列表' : 'Agenda List',
-    'subtitle': zh ? '左列今日日程，右列任务备忘' : 'Today schedule left, tasks and memos right',
+    'subtitle': zh
+        ? '左列今日日程，右列任务备忘'
+        : 'Today schedule left, tasks and memos right',
     'mode': leftItems.isEmpty ? 'today_empty' : 'today_schedule',
     'leftTitle': leftStatusLabel,
     'rightTitle': zh ? '任务备忘' : 'Tasks & Memos',
@@ -326,35 +335,27 @@ Map<String, dynamic> _buildAgendaListPayload({
   };
 }
 
-bool _shouldShowInLeftColumn(
-  AgendaItem item,
-  {
-  required DateTime day,
-}) {
+bool _shouldShowInLeftColumn(AgendaItem item, {required DateTime day}) {
   if (item.type != ItemType.course && item.type != ItemType.schedule) {
     return false;
   }
   return _itemOccursInDay(item, day);
 }
 
-bool _shouldShowInRightColumn(
-  AgendaItem item, {
-  required DateTime day,
-}) {
+bool _shouldShowInRightColumn(AgendaItem item, {required DateTime day}) {
   if (_shouldShowInLeftColumn(item, day: day)) {
     return false;
   }
   return item.type == ItemType.task || item.type == ItemType.memo;
 }
 
-DateTime _displayDayForItem(
-  AgendaItem item, {
-  required DateTime fallback,
-}) {
+DateTime _displayDayForItem(AgendaItem item, {required DateTime fallback}) {
   if (item.type == ItemType.memo) {
     return fallback;
   }
-  final anchor = item.type == ItemType.task ? item.deadlineAt : item.timelineStartAt;
+  final anchor = item.type == ItemType.task
+      ? item.deadlineAt
+      : item.timelineStartAt;
   if (anchor == null) {
     return fallback;
   }
@@ -387,18 +388,15 @@ Map<String, dynamic> _toAgendaListRow(
       : item.title.trim();
 
   final location = item.location.trim();
-  final timeText = _buildItemTimeText(
-    item,
-    today,
-    zh,
-    includeDay: includeDay,
-  );
+  final timeText = _buildItemTimeText(item, today, zh, includeDay: includeDay);
   final compactMeta = location.isNotEmpty ? '$timeText · $location' : timeText;
   final clippedSubText = _clipWidgetText(
     compactMeta,
     maxChars: includeDay ? 30 : 24,
   );
-  final accent = item.color.resolve(darkMode ? Brightness.dark : Brightness.light);
+  final accent = item.color.resolve(
+    darkMode ? Brightness.dark : Brightness.light,
+  );
 
   return {
     'id': item.id,
@@ -412,8 +410,11 @@ Map<String, dynamic> _toAgendaListRow(
 }
 
 DateTimeRange _weekRange(DateTime now) {
-  final start = DateTime(now.year, now.month, now.day)
-      .subtract(Duration(days: now.weekday - DateTime.monday));
+  final start = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).subtract(Duration(days: now.weekday - DateTime.monday));
   final end = start.add(const Duration(days: 6));
   return DateTimeRange(start: start, end: end);
 }
@@ -423,7 +424,10 @@ bool _itemOccursInDay(AgendaItem item, DateTime day) {
   final dayEnd = dayStart.add(const Duration(days: 1));
   final start = item.timelineStartAt;
   final end = item.timelineEndAt;
-  return start != null && end != null && end.isAfter(dayStart) && start.isBefore(dayEnd);
+  return start != null &&
+      end != null &&
+      end.isAfter(dayStart) &&
+      start.isBefore(dayEnd);
 }
 
 DateTime _sortStart(AgendaItem item, DateTime day) {
@@ -502,10 +506,30 @@ String _clipWidgetText(String text, {required int maxChars}) {
 }
 
 String _toArgbHex(Color color) {
-  final a = (color.a * 255.0).round().clamp(0, 255).toRadixString(16).padLeft(2, '0').toUpperCase();
-  final r = (color.r * 255.0).round().clamp(0, 255).toRadixString(16).padLeft(2, '0').toUpperCase();
-  final g = (color.g * 255.0).round().clamp(0, 255).toRadixString(16).padLeft(2, '0').toUpperCase();
-  final b = (color.b * 255.0).round().clamp(0, 255).toRadixString(16).padLeft(2, '0').toUpperCase();
+  final a = (color.a * 255.0)
+      .round()
+      .clamp(0, 255)
+      .toRadixString(16)
+      .padLeft(2, '0')
+      .toUpperCase();
+  final r = (color.r * 255.0)
+      .round()
+      .clamp(0, 255)
+      .toRadixString(16)
+      .padLeft(2, '0')
+      .toUpperCase();
+  final g = (color.g * 255.0)
+      .round()
+      .clamp(0, 255)
+      .toRadixString(16)
+      .padLeft(2, '0')
+      .toUpperCase();
+  final b = (color.b * 255.0)
+      .round()
+      .clamp(0, 255)
+      .toRadixString(16)
+      .padLeft(2, '0')
+      .toUpperCase();
   return '#$a$r$g$b';
 }
 
@@ -523,6 +547,7 @@ int _weekOfYear(DateTime date) {
 }
 
 String? _semesterWeekLabel({
+  required Map<String, DateTime> weekOneDates,
   required List<AgendaItem> timetabledCourseItems,
   required String? activeTimetableId,
   required bool zh,
@@ -552,12 +577,15 @@ String? _semesterWeekLabel({
       semesterFirstDay = startDate;
     }
   }
+  semesterFirstDay = weekOneDates[targetTimetableId] ?? semesterFirstDay;
   if (semesterFirstDay == null) return null;
 
-  final semesterWeekOneMonday =
-      semesterFirstDay.subtract(Duration(days: semesterFirstDay.weekday - DateTime.monday));
-  final nowMonday = DateUtils.dateOnly(DateTime.now())
-      .subtract(Duration(days: DateTime.now().weekday - DateTime.monday));
+  final semesterWeekOneMonday = semesterFirstDay.subtract(
+    Duration(days: semesterFirstDay.weekday - DateTime.monday),
+  );
+  final nowMonday = DateUtils.dateOnly(
+    DateTime.now(),
+  ).subtract(Duration(days: DateTime.now().weekday - DateTime.monday));
   final weekIndex = nowMonday.difference(semesterWeekOneMonday).inDays ~/ 7 + 1;
   if (weekIndex <= 0) return null;
 

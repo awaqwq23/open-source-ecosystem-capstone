@@ -1,3 +1,4 @@
+import 'package:luotopia/shared/data/repositories/timetable_week_one.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/features/pages/home/domain/models/home_view_data.dart';
@@ -55,30 +56,29 @@ class HomeHeaderViewModel extends Notifier<HomeHeaderState> {
   @override
   HomeHeaderState build() {
     final now = DateUtils.dateOnly(DateTime.now());
-    return HomeHeaderState(
-      anchor: now,
-      selectedDate: now,
-    );
+    return HomeHeaderState(anchor: now, selectedDate: now);
   }
 
   void showPrevious(HomeDisplayScope scope) {
-    _moveToAnchor(
-      switch (scope) {
-        HomeDisplayScope.week => state.anchor.subtract(const Duration(days: 7)),
-        HomeDisplayScope.month => DateTime(state.anchor.year, state.anchor.month - 1, 1),
-      },
-      scope: scope,
-    );
+    _moveToAnchor(switch (scope) {
+      HomeDisplayScope.week => state.anchor.subtract(const Duration(days: 7)),
+      HomeDisplayScope.month => DateTime(
+        state.anchor.year,
+        state.anchor.month - 1,
+        1,
+      ),
+    }, scope: scope);
   }
 
   void showNext(HomeDisplayScope scope) {
-    _moveToAnchor(
-      switch (scope) {
-        HomeDisplayScope.week => state.anchor.add(const Duration(days: 7)),
-        HomeDisplayScope.month => DateTime(state.anchor.year, state.anchor.month + 1, 1),
-      },
-      scope: scope,
-    );
+    _moveToAnchor(switch (scope) {
+      HomeDisplayScope.week => state.anchor.add(const Duration(days: 7)),
+      HomeDisplayScope.month => DateTime(
+        state.anchor.year,
+        state.anchor.month + 1,
+        1,
+      ),
+    }, scope: scope);
   }
 
   void showCurrentPeriod(HomeDisplayScope scope) {
@@ -119,7 +119,11 @@ class HomeHeaderViewModel extends Notifier<HomeHeaderState> {
   }) {
     final normalizedAnchor = DateUtils.dateOnly(anchor);
     final firstDay = ref.read(appHomeSettingsProvider).firstDayOfWeek;
-    final visibleRange = _gridBuilder.visibleDateRange(normalizedAnchor, scope, firstDay);
+    final visibleRange = _gridBuilder.visibleDateRange(
+      normalizedAnchor,
+      scope,
+      firstDay,
+    );
     final selectedDate = state.selectedDate == null
         ? fallbackSelectedDate
         : _normalizeSelectionWithinRange(
@@ -150,25 +154,31 @@ class HomeHeaderViewModel extends Notifier<HomeHeaderState> {
 
 final homeHeaderViewModelProvider =
     NotifierProvider<HomeHeaderViewModel, HomeHeaderState>(
-  HomeHeaderViewModel.new,
-);
+      HomeHeaderViewModel.new,
+    );
 
-final homeViewDataProvider = Provider.family<HomeViewData, HomeViewQuery>((ref, query) {
+final homeViewDataProvider = Provider.family<HomeViewData, HomeViewQuery>((
+  ref,
+  query,
+) {
   final state = ref.watch(homeHeaderViewModelProvider);
   final settings = ref.watch(appHomeSettingsProvider);
   final repositoryItems = ref.watch(agendaItemRepositoryProvider);
   final timetableStore = ref.watch(courseTimetableRepositoryProvider);
   final selectedTimetableIds = timetableStore.selectedTimetableIds;
-  final scope = query.allowMonthLayout && settings.wideLayoutScope == HomeWideLayoutScope.month
+  final scope =
+      query.allowMonthLayout &&
+          settings.wideLayoutScope == HomeWideLayoutScope.month
       ? HomeDisplayScope.month
       : HomeDisplayScope.week;
+  // Lay out items before hiding rows so occupied rows can be retained.
   final previewGrid = HomeHeaderViewModel._gridBuilder.build(
     localeTag: query.localeTag,
     anchor: state.anchor,
     scope: scope,
     selectedDate: state.selectedDate,
     selectedCell: null,
-    settings: settings,
+    settings: settings.copyWith(timelineRows: const {}),
     items: const [],
   );
   final visibleItems = [
@@ -184,36 +194,40 @@ final homeViewDataProvider = Provider.family<HomeViewData, HomeViewQuery>((ref, 
     visibleRange: previewGrid.visibleRange,
     timeSlots: previewGrid.timeSlots,
   );
-  final selectedCell = state.selectedDate == null || state.selectedSlotIndex == null
-      ? null
-      : () {
-          final slotIndex = state.selectedSlotIndex!;
-          if (slotIndex < 0 || slotIndex >= previewGrid.timeSlots.length) {
-            return null;
-          }
-          return HomeCellSelection(
-            date: state.selectedDate!,
-            slot: previewGrid.timeSlots[slotIndex],
-          );
-        }();
-
-  final baseViewData = HomeHeaderViewModel._gridBuilder.build(
+  final populatedGrid = HomeHeaderViewModel._gridBuilder.build(
     localeTag: query.localeTag,
     anchor: state.anchor,
     scope: scope,
     selectedDate: state.selectedDate,
-    selectedCell: selectedCell,
+    selectedCell: null,
     settings: settings,
     items: laidOutItems,
   );
+  final selectedCell =
+      state.selectedDate == null || state.selectedSlotIndex == null
+      ? null
+      : () {
+          final slotIndex = state.selectedSlotIndex!;
+          if (slotIndex < 0 || slotIndex >= populatedGrid.timeSlots.length) {
+            return null;
+          }
+          return HomeCellSelection(
+            date: state.selectedDate!,
+            slot: populatedGrid.timeSlots[slotIndex],
+          );
+        }();
+  final baseViewData = populatedGrid.copyWith(selectedCell: selectedCell);
   final semesterWeekLabel = _buildSemesterWeekLabel(
+    weekOneDates: ref.watch(timetableWeekOneProvider),
     localeTag: query.localeTag,
     scope: scope,
     visibleRangeStart: baseViewData.visibleRange.start,
     selectedTimetableIds: selectedTimetableIds,
     timetabledCourseItems: [
       for (final item in repositoryItems)
-        if (item.type == ItemType.course && item.courseDetails.timetableId.isNotEmpty) item,
+        if (item.type == ItemType.course &&
+            item.courseDetails.timetableId.isNotEmpty)
+          item,
     ],
   );
   final isCurrentWeek = _isCurrentWeek(baseViewData.visibleRange.start);
@@ -234,11 +248,14 @@ final homeViewDataProvider = Provider.family<HomeViewData, HomeViewQuery>((ref, 
 
 bool _isCurrentWeek(DateTime visibleRangeStart) {
   final today = DateUtils.dateOnly(DateTime.now());
-  final monday = today.subtract(Duration(days: today.weekday - DateTime.monday));
+  final monday = today.subtract(
+    Duration(days: today.weekday - DateTime.monday),
+  );
   return DateUtils.isSameDay(monday, DateUtils.dateOnly(visibleRangeStart));
 }
 
 String? _buildSemesterWeekLabel({
+  required Map<String, DateTime> weekOneDates,
   required String localeTag,
   required HomeDisplayScope scope,
   required DateTime visibleRangeStart,
@@ -276,15 +293,19 @@ String? _buildSemesterWeekLabel({
       semesterFirstDay = startDate;
     }
   }
+  semesterFirstDay = weekOneDates[targetTimetableId] ?? semesterFirstDay;
   if (semesterFirstDay == null) {
     return null;
   }
 
-  final semesterWeekOneMonday =
-      semesterFirstDay.subtract(Duration(days: semesterFirstDay.weekday - DateTime.monday));
-  final currentMonday = DateUtils.dateOnly(visibleRangeStart)
-      .subtract(Duration(days: visibleRangeStart.weekday - DateTime.monday));
-  final weekIndex = currentMonday.difference(semesterWeekOneMonday).inDays ~/ 7 + 1;
+  final semesterWeekOneMonday = semesterFirstDay.subtract(
+    Duration(days: semesterFirstDay.weekday - DateTime.monday),
+  );
+  final currentMonday = DateUtils.dateOnly(
+    visibleRangeStart,
+  ).subtract(Duration(days: visibleRangeStart.weekday - DateTime.monday));
+  final weekIndex =
+      currentMonday.difference(semesterWeekOneMonday).inDays ~/ 7 + 1;
   if (weekIndex <= 0) {
     return null;
   }

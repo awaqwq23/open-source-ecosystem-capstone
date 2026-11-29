@@ -1,10 +1,7 @@
 import 'package:luotopia/shared/domain/entities/agenda_item.dart';
 import 'package:luotopia/shared/value_objects/date_time_range.dart';
 
-enum HomeDisplayScope {
-  week,
-  month,
-}
+enum HomeDisplayScope { week, month }
 
 class HomeLayoutMetrics {
   const HomeLayoutMetrics({
@@ -61,10 +58,7 @@ class HomeDayColumn {
 }
 
 class HomePeriodSelection {
-  const HomePeriodSelection({
-    required this.anchor,
-    required this.scope,
-  });
+  const HomePeriodSelection({required this.anchor, required this.scope});
 
   final DateTime anchor;
   final HomeDisplayScope scope;
@@ -85,10 +79,7 @@ class HomeLaidOutItem {
 }
 
 class HomeCellSelection {
-  const HomeCellSelection({
-    required this.date,
-    required this.slot,
-  });
+  const HomeCellSelection({required this.date, required this.slot});
 
   final DateTime date;
   final HomeTimeSlot slot;
@@ -122,6 +113,7 @@ class HomeViewData {
   final bool isCourseGrid;
 
   HomeViewData copyWith({
+    HomeCellSelection? selectedCell,
     String? periodLabel,
     String? periodSubtitle,
   }) {
@@ -132,7 +124,7 @@ class HomeViewData {
       metrics: metrics,
       visibleRange: visibleRange,
       periodSelection: periodSelection,
-      selectedCell: selectedCell,
+      selectedCell: selectedCell ?? this.selectedCell,
       columns: columns,
       timeSlots: timeSlots,
       items: items,
@@ -140,4 +132,3 @@ class HomeViewData {
     );
   }
 }
-

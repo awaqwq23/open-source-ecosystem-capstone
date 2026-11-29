@@ -17,16 +17,79 @@ class BuildHomeGridUseCase {
     required HomeSettings settings,
     required List<HomeLaidOutItem> items,
   }) {
-    final visibleRange = visibleDateRange(anchor, scope, settings.firstDayOfWeek);
+    final visibleRange = visibleDateRange(
+      anchor,
+      scope,
+      settings.firstDayOfWeek,
+    );
     final periodSelection = HomePeriodSelection(
       anchor: visibleRange.start,
       scope: scope,
     );
-    final timeSlots = _buildTimeSlots(
+    final defaultSlots = _buildTimeSlots(
       anchor: visibleRange.start,
       localeTag: localeTag,
       settings: settings,
     );
+    HomeTimeSlot occupiedSlot(int start, int end) => HomeTimeSlot(
+      label: '${_formatMinute(start)}~${_formatMinute(end)}',
+      shortLabel: localeTag.startsWith('zh') ? '其他时间' : 'Other time',
+      start: visibleRange.start.add(Duration(minutes: start)),
+      end: visibleRange.start.add(Duration(minutes: end)),
+      startMinute: start,
+      endMinute: end,
+      index: 0,
+    );
+    if (defaultSlots.isNotEmpty && items.isNotEmpty) {
+      final firstMinute = defaultSlots.first.startMinute;
+      final lastMinute = defaultSlots.last.endMinute;
+      final earliest = items
+          .map((item) => item.startMinute)
+          .reduce((a, b) => a < b ? a : b);
+      final latest = items
+          .map((item) => item.endMinute)
+          .reduce((a, b) => a > b ? a : b);
+      if (earliest < firstMinute) {
+        defaultSlots.insert(0, occupiedSlot(earliest, firstMinute));
+      }
+      if (latest > lastMinute) {
+        defaultSlots.add(occupiedSlot(lastMinute, latest));
+      }
+    }
+    // Keep events between configured slots visible.
+    for (final item in items) {
+      if (defaultSlots.any(
+        (slot) =>
+            item.startMinute < slot.endMinute &&
+            item.endMinute > slot.startMinute,
+      )) {
+        continue;
+      }
+      defaultSlots.add(occupiedSlot(item.startMinute, item.endMinute));
+    }
+    defaultSlots.sort((a, b) => a.startMinute.compareTo(b.startMinute));
+    final timeSlots = <HomeTimeSlot>[];
+    for (final slot in defaultSlots) {
+      final override = settings
+          .timelineRows['${settings.gridMode.name}:${slot.startMinute}'];
+      final occupied = items.any(
+        (item) =>
+            item.startMinute < slot.endMinute &&
+            item.endMinute > slot.startMinute,
+      );
+      if ((override?.hidden ?? false) && !occupied) continue;
+      timeSlots.add(
+        HomeTimeSlot(
+          label: override?.alternateLabel ?? slot.label,
+          shortLabel: override?.label ?? slot.shortLabel,
+          start: slot.start,
+          end: slot.end,
+          startMinute: slot.startMinute,
+          endMinute: slot.endMinute,
+          index: timeSlots.length,
+        ),
+      );
+    }
     final columns = _buildColumns(
       visibleRange,
       selectedDate: selectedDate,
@@ -56,7 +119,11 @@ class BuildHomeGridUseCase {
     );
   }
 
-  DateTimeRangeValue visibleDateRange(DateTime anchor, HomeDisplayScope scope, [FirstDayOfWeek firstDayOfWeek = FirstDayOfWeek.monday]) {
+  DateTimeRangeValue visibleDateRange(
+    DateTime anchor,
+    HomeDisplayScope scope, [
+    FirstDayOfWeek firstDayOfWeek = FirstDayOfWeek.monday,
+  ]) {
     if (scope == HomeDisplayScope.month) {
       final start = DateTime(anchor.year, anchor.month, 1);
       return DateTimeRangeValue(
@@ -100,12 +167,13 @@ class BuildHomeGridUseCase {
     required String localeTag,
   }) {
     final base = DateUtils.dateOnly(anchor);
-    const coursePeriods = CoursePeriodSchedule.periods;
     final localeIsChinese = localeTag.startsWith('zh');
     final slots = [
-      ...coursePeriods.take(5),
-      _courseGridLunchBreak(),
-      ...coursePeriods.skip(5),
+      for (final period in CoursePeriodSchedule.periods) ...[
+        if (period.period == 6)
+          const CoursePeriodTime(period: 0, startMinute: 735, endMinute: 845),
+        period,
+      ],
     ];
 
     return [
@@ -130,14 +198,13 @@ class BuildHomeGridUseCase {
           );
           final startLabel = _formatMinute(slotStartMinute);
           final endLabel = _formatMinute(slotEndMinute);
-          final isLunchBreak = slot.period == 0;
           return HomeTimeSlot(
             label: '$startLabel~$endLabel',
-            shortLabel: isLunchBreak
+            shortLabel: slot.period == 0
                 ? (localeIsChinese ? '午休' : 'Lunch')
-                : (localeIsChinese
-                      ? '第${slot.period}节'
-                      : 'Period ${slot.period}'),
+                : localeIsChinese
+                ? '第${slot.period}节'
+                : 'Period ${slot.period}',
             start: start,
             end: end,
             startMinute: slotStartMinute,
@@ -146,16 +213,6 @@ class BuildHomeGridUseCase {
           );
         }(),
     ];
-  }
-
-  CoursePeriodTime _courseGridLunchBreak() {
-    final period5 = CoursePeriodSchedule.period(5);
-    final period6 = CoursePeriodSchedule.period(6);
-    return CoursePeriodTime(
-      period: 0,
-      startMinute: period5?.endMinute ?? 735,
-      endMinute: period6?.startMinute ?? 845,
-    );
   }
 
   List<HomeTimeSlot> _buildDefaultTimeSlots({

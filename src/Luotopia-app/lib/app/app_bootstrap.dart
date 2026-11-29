@@ -85,6 +85,12 @@ class AppBootstrapLoader {
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
       return HomeSettings(
+        timelineRows: (json['timelineRows'] as Map<String, dynamic>? ?? {}).map(
+          (key, value) => MapEntry(
+            key,
+            HomeTimelineRow.fromJson(value as Map<String, dynamic>),
+          ),
+        ),
         dayStartTime: TimeOfDay(
           hour: json['startHour'] as int? ?? 8,
           minute: json['startMinute'] as int? ?? 0,

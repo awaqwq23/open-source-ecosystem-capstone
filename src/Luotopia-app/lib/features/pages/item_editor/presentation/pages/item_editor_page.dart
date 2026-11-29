@@ -11,6 +11,9 @@ import 'package:luotopia/features/pages/item_editor/domain/models/item_editor_ar
 import 'package:luotopia/features/pages/item_editor/domain/use_cases/validate_item_draft.dart';
 import 'package:luotopia/features/pages/item_editor/presentation/viewmodels/item_editor_header_view_model.dart';
 import 'package:luotopia/shared/enums/item_type.dart';
+import 'package:luotopia/shared/domain/value_objects/course_period_schedule.dart';
+import 'package:luotopia/shared/data/repositories/in_memory_course_timetable_repository.dart';
+import 'package:luotopia/shared/data/repositories/timetable_week_one.dart';
 import 'package:luotopia/shared/value_objects/item_color_option.dart';
 import 'package:luotopia/shared/value_objects/reminder_option.dart';
 import 'package:luotopia/shared/value_objects/repeat_rule.dart';
@@ -165,6 +168,47 @@ class _ItemEditorPageState extends ConsumerState<ItemEditorPage> {
                             onPressed: () => _showColorPicker(context, ref),
                           ),
                         ),
+                        if (isCourse) ...[
+                          const Gap(12),
+                          _RoundedInputField(
+                            containerKey: const ValueKey(
+                              'item-editor-field-location',
+                            ),
+                            controller: _locationController,
+                            hintText: _courseLocationHint(context),
+                            onChanged: notifier.updateLocation,
+                          ),
+                          const Gap(12),
+                          _RoundedInputField(
+                            containerKey: const ValueKey(
+                              'item-editor-field-course-nature',
+                            ),
+                            controller: _courseNatureController,
+                            hintText: _courseNatureHint(context),
+                            onChanged: notifier.updateCourseNature,
+                          ),
+                          const Gap(12),
+                          _RoundedInputField(
+                            containerKey: const ValueKey(
+                              'item-editor-field-course-instructor',
+                            ),
+                            controller: _courseInstructorController,
+                            hintText: _courseInstructorHint(context),
+                            onChanged: notifier.updateCourseInstructor,
+                          ),
+                          const Gap(12),
+                          _RoundedInputField(
+                            containerKey: const ValueKey(
+                              'item-editor-field-details',
+                            ),
+                            controller: _detailsController,
+                            hintText: l10n.editorHintDetails,
+                            onChanged: notifier.updateDetails,
+                            maxLines: 4,
+                          ),
+                          const Gap(20),
+                          _courseTimeFields(context, state),
+                        ],
                         if (state.draft.type == ItemType.memo) ...[
                           const Gap(12),
                           _PlainActionRow(
@@ -222,7 +266,7 @@ class _ItemEditorPageState extends ConsumerState<ItemEditorPage> {
                               state.draft.reminder,
                             ),
                           ),
-                        ] else ...[
+                        ] else if (!isCourse) ...[
                           const Gap(12),
                           _PlainActionRow(
                             rowKey: const ValueKey('item-editor-row-date'),
@@ -322,50 +366,30 @@ class _ItemEditorPageState extends ConsumerState<ItemEditorPage> {
                             ),
                           ],
                         ],
-                        if (isCourse) ...[
-                          const Gap(20),
-                          _RoundedInputField(
-                            containerKey: const ValueKey(
-                              'item-editor-field-course-nature',
-                            ),
-                            controller: _courseNatureController,
-                            hintText: _courseNatureHint(context),
-                            onChanged: notifier.updateCourseNature,
-                          ),
-                          const Gap(12),
-                          _RoundedInputField(
-                            containerKey: const ValueKey(
-                              'item-editor-field-course-instructor',
-                            ),
-                            controller: _courseInstructorController,
-                            hintText: _courseInstructorHint(context),
-                            onChanged: notifier.updateCourseInstructor,
-                          ),
-                          const Gap(12),
-                        ] else ...[
-                          const Gap(12),
-                        ],
-                        _RoundedInputField(
-                          containerKey: const ValueKey(
-                            'item-editor-field-location',
-                          ),
-                          controller: _locationController,
-                          hintText: isCourse
-                              ? _courseLocationHint(context)
-                              : l10n.editorHintLocation,
-                          onChanged: notifier.updateLocation,
-                        ),
                         if (!isCourse) ...[
                           const Gap(12),
                           _RoundedInputField(
                             containerKey: const ValueKey(
-                              'item-editor-field-details',
+                              'item-editor-field-location',
                             ),
-                            controller: _detailsController,
-                            hintText: l10n.editorHintDetails,
-                            onChanged: notifier.updateDetails,
-                            maxLines: 4,
+                            controller: _locationController,
+                            hintText: isCourse
+                                ? _courseLocationHint(context)
+                                : l10n.editorHintLocation,
+                            onChanged: notifier.updateLocation,
                           ),
+                          if (!isCourse) ...[
+                            const Gap(12),
+                            _RoundedInputField(
+                              containerKey: const ValueKey(
+                                'item-editor-field-details',
+                              ),
+                              controller: _detailsController,
+                              hintText: l10n.editorHintDetails,
+                              onChanged: notifier.updateDetails,
+                              maxLines: 4,
+                            ),
+                          ],
                         ],
                       ],
                     ),
@@ -397,6 +421,121 @@ class _ItemEditorPageState extends ConsumerState<ItemEditorPage> {
       }
       _showTypePicker(context, ref);
     });
+  }
+
+  Widget _courseTimeFields(BuildContext context, ItemEditorPageState state) {
+    final notifier = ref.read(itemEditorPageControllerProvider.notifier);
+    final selection = state.courseSelection;
+    final store = ref.watch(courseTimetableRepositoryProvider);
+    final chinese = _isChinese(context);
+    final timetableId = state.draft.courseDetails.timetableId;
+    final monday =
+        selection?.monday ?? ref.watch(timetableWeekOneProvider)[timetableId];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          chinese ? '上课时间' : 'Class times',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const Gap(12),
+        if (store.timetables.isNotEmpty)
+          DropdownButtonFormField<String>(
+            key: ValueKey('course-timetable-$timetableId'),
+            initialValue: store.timetables.any((t) => t.id == timetableId)
+                ? timetableId
+                : null,
+            decoration: InputDecoration(
+              labelText: chinese ? '保存到课表' : 'Timetable',
+            ),
+            items: [
+              for (final timetable in store.timetables)
+                DropdownMenuItem(
+                  value: timetable.id,
+                  child: Text(timetable.name),
+                ),
+            ],
+            onChanged: (id) {
+              if (id != null) notifier.selectCourseTimetable(id);
+            },
+          ),
+        _PlainActionRow(
+          rowKey: const ValueKey('course-week-one'),
+          label: chinese ? '开学第一周' : 'First week of term',
+          value: monday == null
+              ? (chinese ? '请选择日期' : 'Choose date')
+              : _formatDate(context, monday),
+          onTap: () async {
+            final date = await AppDateTimePickers.pickDate(
+              context,
+              initialDate:
+                  monday ?? state.draft.timelineStartAt ?? DateTime.now(),
+            );
+            if (date != null && mounted) await notifier.setCourseMonday(date);
+          },
+        ),
+        _PlainActionRow(
+          rowKey: const ValueKey('item-editor-row-date'),
+          label: context.l10n.editorFieldDate,
+          value: _formatDate(context, state.draft.timelineStartAt!),
+          onTap: () => _pickStartDate(context, ref, state),
+        ),
+        _PlainActionRow(
+          rowKey: const ValueKey('item-editor-row-start'),
+          label: context.l10n.editorFieldStartTime,
+          value: _formatTime(context, state.draft.timelineStartAt!),
+          onTap: () => _pickStartTime(context, ref, state),
+        ),
+        _PlainActionRow(
+          rowKey: const ValueKey('item-editor-row-end-time'),
+          label: context.l10n.editorFieldEndTime,
+          value: _formatTime(context, state.draft.timelineEndAt!),
+          errorText: state.errors.timeRange,
+          onTap: () => _pickEndTime(context, ref, state),
+        ),
+        if (selection != null) ...[
+          const Gap(12),
+          _CourseNumberGrid(
+            title: chinese ? '周数（可多选）' : 'Weeks (multiple)',
+            dimension: 'week',
+            count: selection.weeks.fold(
+              25,
+              (count, week) => week > count ? week : count,
+            ),
+            selected: selection.weeks,
+            onPressed: (number) => notifier.toggleCourseNumber('week', number),
+          ),
+          const Gap(16),
+          _CourseNumberGrid(
+            title: chinese ? '节次（可多选）' : 'Periods (multiple)',
+            dimension: 'period',
+            count: CoursePeriodSchedule.periods.length,
+            selected: selection.periods,
+            onPressed: (number) =>
+                notifier.toggleCourseNumber('period', number),
+          ),
+          const Gap(16),
+          _CourseNumberGrid(
+            title: chinese ? '星期（可多选）' : 'Weekdays (multiple)',
+            dimension: 'day',
+            count: 7,
+            selected: selection.weekdays,
+            labels: chinese
+                ? const ['一', '二', '三', '四', '五', '六', '日']
+                : const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+            onPressed: (number) => notifier.toggleCourseNumber('day', number),
+          ),
+        ],
+        if (state.submitError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              state.submitError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+      ],
+    );
   }
 
   void _syncControllers(ItemEditorPageState state) {
@@ -437,7 +576,11 @@ class _ItemEditorPageState extends ConsumerState<ItemEditorPage> {
         .submit(errors);
 
     if (!success && context.mounted) {
-      _showSnackBarIfPossible(context, l10n.editorSubmitInvalid);
+      _showSnackBarIfPossible(
+        context,
+        ref.read(itemEditorPageControllerProvider).submitError ??
+            l10n.editorSubmitInvalid,
+      );
     }
   }
 
@@ -831,6 +974,81 @@ class _ItemEditorPageState extends ConsumerState<ItemEditorPage> {
     return Localizations.localeOf(
       context,
     ).languageCode.toLowerCase().startsWith('zh');
+  }
+}
+
+class _CourseNumberGrid extends StatelessWidget {
+  const _CourseNumberGrid({
+    required this.title,
+    required this.dimension,
+    required this.count,
+    required this.selected,
+    required this.onPressed,
+    this.labels,
+  });
+
+  final String title;
+  final String dimension;
+  final int count;
+  final Set<int> selected;
+  final ValueChanged<int> onPressed;
+  final List<String>? labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const Gap(10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final size = ((constraints.maxWidth - 48) / 7).clamp(28.0, 48.0);
+            return SizedBox(
+              width: size * 7 + 48,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var number = 1; number <= count; number++)
+                    Semantics(
+                      selected: selected.contains(number),
+                      button: true,
+                      label: '$title $number',
+                      child: Material(
+                        color: selected.contains(number)
+                            ? colors.primary
+                            : colors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                        child: InkWell(
+                          key: ValueKey('course-$dimension-$number'),
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => onPressed(number),
+                          child: SizedBox(
+                            width: size,
+                            height: size,
+                            child: Center(
+                              child: Text(
+                                labels?[number - 1] ?? '$number',
+                                style: TextStyle(
+                                  color: selected.contains(number)
+                                      ? colors.onPrimary
+                                      : colors.onSurface,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
   }
 }
 
