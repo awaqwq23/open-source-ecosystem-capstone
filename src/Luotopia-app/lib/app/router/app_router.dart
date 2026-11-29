@@ -59,11 +59,12 @@ import 'package:luotopia/shared/enums/item_type.dart';
 import 'package:luotopia/shared/value_objects/reminder_option.dart';
 import 'package:luotopia/shared/value_objects/repeat_rule.dart';
 
-Widget _buildPluginPage(BuildContext context, GoRouterState state) => PluginPage(
-  pluginId: state.pathParameters['pluginId']!,
-  contributionId: state.pathParameters['contributionId']!,
-  viewId: state.pathParameters['viewId']!,
-);
+Widget _buildPluginPage(BuildContext context, GoRouterState state) =>
+    PluginPage(
+      pluginId: state.pathParameters['pluginId']!,
+      contributionId: state.pathParameters['contributionId']!,
+      viewId: state.pathParameters['viewId']!,
+    );
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final navSettings = ref.read(appNavigationSettingsProvider);
