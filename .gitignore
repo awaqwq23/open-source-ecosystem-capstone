@@ -93,6 +93,12 @@ app.*.map.json
 /docs/plugins/*
 !/docs/plugins/SPI-v1.md
 !/docs/plugins/IMPLEMENTATION.md
+!/docs/plugins/DEVELOPMENT.md
+!/docs/plugins/API-REFERENCE.md
+!/docs/plugins/images/
+/docs/plugins/images/*
+!/docs/plugins/images/study-time-import.png
+!/docs/plugins/images/study-time-result.png
 !/docs/superpowers/
 /docs/superpowers/*
 !/docs/superpowers/specs/
