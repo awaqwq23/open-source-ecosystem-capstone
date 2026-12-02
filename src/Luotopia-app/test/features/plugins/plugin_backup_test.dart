@@ -13,6 +13,18 @@ import 'package:luotopia/shared/data/sync/sync_cursor_store.dart';
 import 'plugin_manifest_test.dart' show exampleManifest, pluginError;
 
 const _id = 'org.example.study-time';
+const _systemId = 'luotopia.system-test';
+PluginPackage _systemPackage() => PluginPackage(
+  PluginManifest.fromJson(
+    exampleManifest()
+      ..['id'] = _systemId
+      ..['name'] = '系统测试',
+    bundledAsset: true,
+  ),
+  'globalThis.luotopiaPlugin = {};',
+  'MIT',
+  'b' * 64,
+);
 PluginPackage _package({String id = _id}) => PluginPackage(
   PluginManifest.fromJson(exampleManifest()..['id'] = id),
   'globalThis.luotopiaPlugin = {};',
@@ -121,6 +133,36 @@ void main() {
     return source.exportBackup();
   }
 
+  test(
+    'bundled system plugin data and config round-trip and unseal on default layout',
+    () async {
+      final package = _systemPackage();
+      final source = PluginManager(bundledPackages: [package]);
+      addTearDown(source.dispose);
+      await source.storageWrite(_systemId, 'records-v1', [
+        1,
+        2,
+      ], expectedGeneration: source.generation(_systemId));
+      await source.updateConfig(_systemId, {'targetMinutes': 240});
+      final backup = source.exportBackup();
+      expect(backup['data'], isEmpty);
+      expect((backup['systemData'] as Map)[_systemId], {
+        'records-v1': [1, 2],
+      });
+      PluginManager.validateBackup(backup);
+      final restored = PluginManager(bundledPackages: [package]);
+      addTearDown(restored.dispose);
+      await restored.restoreBackup(backup);
+      expect(restored.storageGet(_systemId, 'records-v1'), [1, 2]);
+      expect(restored.configuration(_systemId), {'targetMinutes': 240});
+      expect(restored.hasRetainedData(_systemId), isFalse);
+      await restored.uninstall(_systemId);
+      expect(restored.storageGet(_systemId, 'records-v1'), isNull);
+      await restored.restoreDefaultLayout();
+      expect(restored.storageGet(_systemId, 'records-v1'), [1, 2]);
+      expect(restored.configuration(_systemId), {'targetMinutes': 240});
+    },
+  );
   test(
     'backup contains layout/config/package identity/storage without executable code or grants',
     () async {

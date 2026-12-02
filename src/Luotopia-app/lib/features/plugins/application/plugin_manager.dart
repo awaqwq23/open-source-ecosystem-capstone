@@ -386,7 +386,16 @@ class PluginManager extends ChangeNotifier {
     (s['order'] as Map)[slot.name] = keys;
   }, expectedRevision: expectedRevision);
   Future<void> restoreDefaultLayout() => _mutate((s) {
+    final installed = list();
     s['removedSystem'] = [];
+    // Restoring a bundled system plugin must also restore data sealed by its
+    // earlier removal; external data remains sealed behind explicit reimport.
+    for (final p in installed) {
+      if (p.source != PluginSource.external &&
+          (s['sealedData'] as Map).containsKey(p.id)) {
+        (s['data'] as Map)[p.id] = (s['sealedData'] as Map).remove(p.id);
+      }
+    }
     s['order'] = {};
     s['presentation'] = {};
     s['disabled'] = _list(
@@ -525,41 +534,51 @@ class PluginManager extends ChangeNotifier {
   Map<String, dynamic> exportData() =>
       jsonDecode(jsonEncode({..._map('sealedData'), ..._map('data')}))
           as Map<String, dynamic>;
-  Map<String, dynamic> exportBackup() =>
-      jsonDecode(
-            jsonEncode({
-              'schema': 1,
-              'data': exportData(),
-              'packages': {
-                ..._map('retainedPackages'),
-                for (final p in list())
-                  if (p.source == PluginSource.external)
-                    p.id: {
-                      'id': p.id,
-                      'name': p.name,
-                      'version': p.manifest!.version,
-                      'digest': p.digest,
-                    },
-              },
-              'layout': {
-                for (final field in [
-                  'disabled',
-                  'removedSystem',
-                  'hidden',
-                  'order',
-                  'presentation',
-                ])
-                  field: _state[field],
-                'config': {..._map('restoredConfig'), ..._map('config')},
-              },
-            }),
-          )
-          as Map<String, dynamic>;
+  Map<String, dynamic> exportBackup() {
+    final data = exportData();
+    return jsonDecode(
+          jsonEncode({
+            'schema': 1,
+            'data': {
+              for (final entry in data.entries)
+                if (!entry.key.startsWith('luotopia.')) entry.key: entry.value,
+            },
+            'systemData': {
+              for (final entry in data.entries)
+                if (entry.key.startsWith('luotopia.')) entry.key: entry.value,
+            },
+            'packages': {
+              ..._map('retainedPackages'),
+              for (final p in list())
+                if (p.source == PluginSource.external)
+                  p.id: {
+                    'id': p.id,
+                    'name': p.name,
+                    'version': p.manifest!.version,
+                    'digest': p.digest,
+                  },
+            },
+            'layout': {
+              for (final field in [
+                'disabled',
+                'removedSystem',
+                'hidden',
+                'order',
+                'presentation',
+              ])
+                field: _state[field],
+              'config': {..._map('restoredConfig'), ..._map('config')},
+            },
+          }),
+        )
+        as Map<String, dynamic>;
+  }
 
   static void validateBackup(Map<String, dynamic> backup) {
     pluginFields(backup, {
       'schema',
       'data',
+      'systemData',
       'packages',
       'layout',
     }, 'INVALID_INPUT');
@@ -570,6 +589,13 @@ class PluginManager extends ChangeNotifier {
       'INVALID_INPUT',
     );
     validateBackupData(pluginObject(backup['data'], 'INVALID_INPUT'));
+    validateBackupData(
+      pluginObject(
+        backup['systemData'] ?? <String, dynamic>{},
+        'INVALID_INPUT',
+      ),
+      system: true,
+    );
     final packages = pluginObject(backup['packages'], 'INVALID_INPUT');
     requirePlugin(packages.length <= 16, '备份插件数量超限', 'INVALID_INPUT');
     for (final e in packages.entries) {
@@ -641,8 +667,14 @@ class PluginManager extends ChangeNotifier {
       );
     }
     final configs = pluginObject(layout['config'], 'INVALID_INPUT');
-    for (final c in configs.values) {
-      pluginObject(c, 'INVALID_INPUT');
+    for (final entry in configs.entries) {
+      requirePlugin(
+        entry.key.length <= 96 &&
+            RegExp(r'^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$').hasMatch(entry.key),
+        '配置插件身份不正确',
+        'INVALID_INPUT',
+      );
+      pluginObject(entry.value, 'INVALID_INPUT');
     }
   }
 
@@ -690,21 +722,45 @@ class PluginManager extends ChangeNotifier {
   void _applyBackup(Map<String, dynamic> s, Map<String, dynamic> backup) {
     validateBackup(backup);
     final layout = backup['layout'] as Map;
-    // Packages and grants are never restored from a backup; data remains sealed.
-    s['sealedData'] = {...(s['sealedData'] as Map), ...(backup['data'] as Map)};
+    final backupData = pluginObject(backup['data'], 'INVALID_INPUT');
+    final backupSystemData = pluginObject(
+      backup['systemData'] ?? <String, dynamic>{},
+      'INVALID_INPUT',
+    );
+    final installed = list();
+    final systemIds = {
+      for (final p in installed)
+        if (p.source != PluginSource.external) p.id,
+    };
+    // External data stays sealed until the same package is imported again.
+    // Bundled system plugins are already present after restore, so their data
+    // can become active without granting any new code.
+    s['sealedData'] = {...(s['sealedData'] as Map), ...backupData};
+    for (final entry in backupSystemData.entries) {
+      final id = entry.key;
+      if (systemIds.contains(id)) {
+        (s['data'] as Map)[id] = entry.value;
+        (s['sealedData'] as Map).remove(id);
+      } else {
+        (s['sealedData'] as Map)[id] = entry.value;
+      }
+    }
     s['retainedPackages'] = {
       ...(s['retainedPackages'] as Map),
       ...(backup['packages'] as Map),
     };
-    // Withdraw code and grants for restored namespaces; their backup data stays
-    // sealed until the same package ID is explicitly imported and approved again.
+    // Withdraw code and grants for restored external namespaces; their backup
+    // data stays sealed until the same package ID is imported again.
     for (final id in {
       ...(backup['packages'] as Map).keys,
-      ...(backup['data'] as Map).keys,
+      ...backupData.keys,
+      ...backupSystemData.keys,
     }) {
       (s['external'] as Map).remove(id);
-      (s['data'] as Map).remove(id);
-      (s['config'] as Map).remove(id);
+      if (!systemIds.contains(id)) {
+        (s['data'] as Map).remove(id);
+        (s['config'] as Map).remove(id);
+      }
     }
     s['disabled'] = [
       ..._list('disabled').where((id) => !id.startsWith('luotopia.')),
@@ -716,20 +772,43 @@ class PluginManager extends ChangeNotifier {
     s['hidden'] = layout['hidden'];
     s['order'] = layout['order'];
     s['presentation'] = layout['presentation'];
-    // Configuration is inert metadata until an external package is imported again.
-    s['restoredConfig'] = layout['config'];
+    // External configuration stays inert until explicit reuse. A bundled
+    // system plugin's configuration can be validated and restored directly.
+    final backupConfig = pluginObject(layout['config'], 'INVALID_INPUT');
+    final restoredConfig = Map<String, dynamic>.from(backupConfig);
+    for (final entry in backupConfig.entries) {
+      final id = entry.key;
+      final plugin = installed.where((p) => p.id == id).firstOrNull;
+      if (plugin != null &&
+          plugin.source != PluginSource.external &&
+          plugin.manifest != null) {
+        try {
+          (s['config'] as Map)[id] = plugin.manifest!.validateConfig(
+            Map<String, dynamic>.from(entry.value as Map),
+          );
+          restoredConfig.remove(id);
+        } on PluginException {
+          // Keep invalid system configuration inert rather than rejecting the
+          // whole backup; external configuration uses the same sealed path.
+        }
+      }
+    }
+    s['restoredConfig'] = restoredConfig;
     for (final p in list()) {
       _bump(s, p.id);
     }
   }
 
-  static void validateBackupData(Map<String, dynamic> data) {
+  static void validateBackupData(
+    Map<String, dynamic> data, {
+    bool system = false,
+  }) {
     requirePlugin(data.length <= 16, '备份插件数量超限', 'INVALID_INPUT');
     for (final e in data.entries) {
       requirePlugin(
         e.key.length <= 96 &&
             RegExp(r'^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$').hasMatch(e.key) &&
-            !e.key.startsWith('luotopia.') &&
+            e.key.startsWith('luotopia.') == system &&
             e.value is Map<String, dynamic> &&
             utf8.encode(jsonEncode(e.value)).length <= 1024 * 1024,
         '插件备份格式不正确',
@@ -747,21 +826,32 @@ class PluginManager extends ChangeNotifier {
 
   Future<void> restoreData(Map<String, dynamic> data) => _mutate((s) {
     validateBackupData(data);
-    s['sealedData'] = {...(s['sealedData'] as Map), ...data};
-    for (final id in data.keys) {
+    final installed = list();
+    for (final entry in data.entries) {
+      final id = entry.key;
+      final plugin = installed.where((p) => p.id == id).firstOrNull;
+      final isSystem = plugin != null && plugin.source != PluginSource.external;
       final existing = _map('external')[id];
       if (existing != null) {
         final p = details(id);
-        (s['retainedPackages'] as Map)[id] = {
-          'id': id,
-          'name': p.name,
-          'version': p.manifest!.version,
-          'digest': p.digest,
-        };
+        if (p.manifest != null) {
+          (s['retainedPackages'] as Map)[id] = {
+            'id': id,
+            'name': p.name,
+            'version': p.manifest!.version,
+            'digest': p.digest,
+          };
+        }
       }
       (s['external'] as Map).remove(id);
-      (s['data'] as Map).remove(id);
-      (s['config'] as Map).remove(id);
+      if (isSystem) {
+        (s['data'] as Map)[id] = entry.value;
+        (s['sealedData'] as Map).remove(id);
+      } else {
+        (s['sealedData'] as Map)[id] = entry.value;
+        (s['data'] as Map).remove(id);
+        (s['config'] as Map).remove(id);
+      }
       _bump(s, id);
     }
   });
