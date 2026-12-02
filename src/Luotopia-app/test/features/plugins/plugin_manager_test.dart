@@ -132,10 +132,10 @@ void main() {
       addTearDown(ai.dispose);
       expect(navigation(ai), [
         'luotopia.home/tab',
-        'luotopia.campus/tab',
-        'luotopia.settings/tab',
         'luotopia.list/tab',
         'luotopia.ai/tab',
+        'luotopia.campus/tab',
+        'luotopia.settings/tab',
       ]);
       final order = [
         'luotopia.home/tab',
