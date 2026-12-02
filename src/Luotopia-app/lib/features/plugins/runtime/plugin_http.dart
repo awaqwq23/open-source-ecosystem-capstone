@@ -31,6 +31,53 @@ bool isPublicPluginAddress(InternetAddress address) {
       !(b[0] == 0x3f && b[1] == 0xff);
 }
 
+/// Connect to an already validated address, then start TLS with the original
+/// DNS [host]. Passing the address itself to [SecureSocket.startConnect] would
+/// use the IP literal for SNI and certificate verification, which fails for
+/// normal DNS-only certificates.
+ConnectionTask<Socket> startPinnedHttpsConnection(
+  InternetAddress address,
+  String host, {
+  void Function()? checkActive,
+  Duration timeout = const Duration(seconds: 10),
+}) {
+  Socket? raw;
+  SecureSocket? secure;
+  var cancelled = false;
+  final socketFuture = Socket.connect(address, 443, timeout: timeout);
+  final future = socketFuture.then((socket) async {
+    raw = socket;
+    try {
+      checkActive?.call();
+      if (cancelled) {
+        throw const SocketException('Connection attempt cancelled');
+      }
+      final result = await SecureSocket.secure(
+        socket,
+        host: host,
+      ).timeout(timeout);
+      secure = result;
+      checkActive?.call();
+      if (cancelled) {
+        throw const SocketException('Connection attempt cancelled');
+      }
+      return result;
+    } catch (_) {
+      (secure ?? socket).destroy();
+      rethrow;
+    }
+  });
+  return ConnectionTask.fromSocket<Socket>(future, () {
+    cancelled = true;
+    final secured = secure;
+    if (secured != null) {
+      secured.destroy();
+    } else {
+      raw?.destroy();
+    }
+  });
+}
+
 class PluginHttpScope {
   PluginHttpScope(this.pluginId, this.hosts, this.checkActive);
   final String pluginId;
@@ -169,9 +216,13 @@ class PluginHttpScope {
               '连接目标不一致',
               'PERMISSION_DENIED',
             );
-            // A custom connectionFactory must perform TLS itself. Lookup
-            // addresses retain the DNS hostname for SNI/certificate validation.
-            return SecureSocket.startConnect(addresses.first, 443);
+            // Pin the validated address while keeping the DNS name for
+            // SNI and certificate validation.
+            return startPinnedHttpsConnection(
+              addresses.first,
+              target.host,
+              checkActive: checkRequest,
+            );
           };
           final request = await client.openUrl(method as String, uri);
           checkRequest();
