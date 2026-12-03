@@ -134,6 +134,24 @@ void main() {
   }
 
   test(
+    'legacy schema-1 mixed storage restores system data and seals external data',
+    () async {
+      final backup = await populated();
+      backup.remove('systemData');
+      (backup['data'] as Map)[_systemId] = {
+        'records': [1, 2],
+      };
+      final restored = PluginManager(bundledPackages: [_systemPackage()]);
+      addTearDown(restored.dispose);
+      PluginManager.validateBackup(backup);
+      await restored.restoreBackup(backup);
+      expect(restored.storageGet(_systemId, 'records'), [1, 2]);
+      expect(restored.hasRetainedData(_id), isTrue);
+      expect(restored.storageGet(_id, 'minutes'), isNull);
+      expect(backup.containsKey('systemData'), isFalse);
+    },
+  );
+  test(
     'bundled system plugin data and config round-trip and unseal on default layout',
     () async {
       final package = _systemPackage();

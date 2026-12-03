@@ -575,6 +575,10 @@ class PluginManager extends ChangeNotifier {
   }
 
   static void validateBackup(Map<String, dynamic> backup) {
+    _validatedBackup(backup);
+  }
+
+  static Map<String, dynamic> _validatedBackup(Map<String, dynamic> backup) {
     pluginFields(backup, {
       'schema',
       'data',
@@ -588,6 +592,19 @@ class PluginManager extends ChangeNotifier {
       '插件备份版本或大小不正确',
       'INVALID_INPUT',
     );
+    // Older schema-1 exports kept both namespaces in data.
+    if (!backup.containsKey('systemData')) {
+      final data = pluginObject(backup['data'], 'INVALID_INPUT');
+      backup = {
+        ...backup,
+        'data': Map<String, dynamic>.fromEntries(
+          data.entries.where((e) => !e.key.startsWith('luotopia.')),
+        ),
+        'systemData': Map<String, dynamic>.fromEntries(
+          data.entries.where((e) => e.key.startsWith('luotopia.')),
+        ),
+      };
+    }
     validateBackupData(pluginObject(backup['data'], 'INVALID_INPUT'));
     validateBackupData(
       pluginObject(
@@ -676,6 +693,7 @@ class PluginManager extends ChangeNotifier {
       );
       pluginObject(entry.value, 'INVALID_INPUT');
     }
+    return backup;
   }
 
   Future<void> restoreBackup(Map<String, dynamic> backup) =>
@@ -720,7 +738,7 @@ class PluginManager extends ChangeNotifier {
   }
 
   void _applyBackup(Map<String, dynamic> s, Map<String, dynamic> backup) {
-    validateBackup(backup);
+    backup = _validatedBackup(backup);
     final layout = backup['layout'] as Map;
     final backupData = pluginObject(backup['data'], 'INVALID_INPUT');
     final backupSystemData = pluginObject(
