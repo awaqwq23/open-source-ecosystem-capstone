@@ -23,14 +23,27 @@ for source in sorted(p for p in root.iterdir() if p.is_dir()):
                     rows = json.load(stream)["items"]
                 weekdays = ("mon", "tue", "wen", "thu", "fri", "sat", "sun")
                 labels = "一二三四五六日"
-                courses = []
+                classes = {}
                 for row in rows:
-                    schedule = "；".join(
-                        f"周{label} {row[key]}" for key, label in zip(weekdays, labels)
-                        if row.get(key)
-                    )
-                    courses.append([row["kcmc"], row.get("jsxm") or "", schedule,
-                                    row.get("xkbz") or ""])
+                    class_id = row["jxbmc"]
+                    course = classes.setdefault(class_id, {
+                        "id": class_id, "name": row["kcmc"], "teachers": [],
+                        "schedule": [], "notes": [],
+                    })
+                    for field in ("jsxm", "qtjs"):
+                        for teacher in (row.get(field) or "").split(","):
+                            teacher = teacher.strip()
+                            if teacher and teacher not in course["teachers"]:
+                                course["teachers"].append(teacher)
+                    for key, label in zip(weekdays, labels):
+                        if row.get(key):
+                            slot = f"周{label} {row[key]}"
+                            if slot not in course["schedule"]:
+                                course["schedule"].append(slot)
+                    note = row.get("xkbz")
+                    if note and note not in course["notes"]:
+                        course["notes"].append(note)
+                courses = list(classes.values())
                 marker = b"/* TIMETABLE_SNAPSHOT */ []"
                 if data.count(marker) != 1:
                     raise ValueError("Missing timetable snapshot marker")

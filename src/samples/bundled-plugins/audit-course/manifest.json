@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "luotopia.audit-course",
   "name": "蹭课",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "entry": "main.js",
   "description": "支持按课程、教师或排课信息检索仓库内 2025–2026 学年第 3 学期的快照，按页查看教学班。",
   "author": "Luotopia contributors",
