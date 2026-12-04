@@ -536,17 +536,18 @@ class PluginManager extends ChangeNotifier {
           as Map<String, dynamic>;
   Map<String, dynamic> exportBackup() {
     final data = exportData();
+    final systemData = {
+      for (final entry in data.entries)
+        if (entry.key.startsWith('luotopia.')) entry.key: entry.value,
+    };
     return jsonDecode(
           jsonEncode({
-            'schema': 1,
+            'schema': systemData.isEmpty ? 1 : 2,
             'data': {
               for (final entry in data.entries)
                 if (!entry.key.startsWith('luotopia.')) entry.key: entry.value,
             },
-            'systemData': {
-              for (final entry in data.entries)
-                if (entry.key.startsWith('luotopia.')) entry.key: entry.value,
-            },
+            if (systemData.isNotEmpty) 'systemData': systemData,
             'packages': {
               ..._map('retainedPackages'),
               for (final p in list())
@@ -587,13 +588,13 @@ class PluginManager extends ChangeNotifier {
       'layout',
     }, 'INVALID_INPUT');
     requirePlugin(
-      backup['schema'] == 1 &&
+      (backup['schema'] == 1 || backup['schema'] == 2) &&
           utf8.encode(jsonEncode(backup)).length <= 18 * 1024 * 1024,
       '插件备份版本或大小不正确',
       'INVALID_INPUT',
     );
     // Older schema-1 exports kept both namespaces in data.
-    if (!backup.containsKey('systemData')) {
+    if (backup['schema'] == 1 && !backup.containsKey('systemData')) {
       final data = pluginObject(backup['data'], 'INVALID_INPUT');
       backup = {
         ...backup,
@@ -607,10 +608,7 @@ class PluginManager extends ChangeNotifier {
     }
     validateBackupData(pluginObject(backup['data'], 'INVALID_INPUT'));
     validateBackupData(
-      pluginObject(
-        backup['systemData'] ?? <String, dynamic>{},
-        'INVALID_INPUT',
-      ),
+      pluginObject(backup['systemData'], 'INVALID_INPUT'),
       system: true,
     );
     final packages = pluginObject(backup['packages'], 'INVALID_INPUT');
@@ -742,7 +740,7 @@ class PluginManager extends ChangeNotifier {
     final layout = backup['layout'] as Map;
     final backupData = pluginObject(backup['data'], 'INVALID_INPUT');
     final backupSystemData = pluginObject(
-      backup['systemData'] ?? <String, dynamic>{},
+      backup['systemData'],
       'INVALID_INPUT',
     );
     final installed = list();
