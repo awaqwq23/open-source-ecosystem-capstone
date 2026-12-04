@@ -96,12 +96,11 @@ class _PluginPageState extends ConsumerState<PluginPage> {
     final session = _session!;
     final result = await session.action(id, input);
     if (!mounted || !identical(session, _session)) return;
+    setState(() => _result = result);
     if (session.nextView != null) {
       context.push(
         '/plugin-detail/${widget.pluginId}/${widget.contributionId}/${session.nextView}',
       );
-    } else {
-      setState(() => _result = result);
     }
   }
 
