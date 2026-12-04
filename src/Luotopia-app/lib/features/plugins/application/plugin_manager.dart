@@ -193,9 +193,24 @@ class PluginManager extends ChangeNotifier {
       }
     }
     if (slot == ContributionSlot.navigation) {
-      final core = all.where((c) => c.protected).toList();
-      all.removeWhere((c) => c.protected);
-      all.insertAll(0, core);
+      // Keep the required default shape: home first, campus and settings last.
+      // A user-saved order still wins below.
+      final first = all.where((c) => c.pluginId == 'luotopia.home').toList();
+      final last = all
+          .where(
+            (c) =>
+                c.pluginId == 'luotopia.campus' ||
+                c.pluginId == 'luotopia.settings',
+          )
+          .toList();
+      final middle = all
+          .where((c) => !first.contains(c) && !last.contains(c))
+          .toList();
+      all
+        ..clear()
+        ..addAll(first)
+        ..addAll(middle)
+        ..addAll(last);
     }
     final order = List<String>.from(_map('order')[slot.name] as List? ?? []);
     final original = {for (var i = 0; i < all.length; i++) all[i].key: i};

@@ -274,6 +274,24 @@ void main() {
         tester.getCenter(find.byKey(const ValueKey('luotopia.home/tab'))),
       );
       await tester.pump(const Duration(milliseconds: 600));
+      // Settings is the last entry after the default-order fix. Drag to the
+      // right edge so the reorder auto-scroller reveals it before dropping.
+      await reorderGesture.moveTo(
+        Offset(tester.getRect(strip).right - 2, tester.getCenter(strip).dy),
+      );
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        if (find
+            .byKey(const ValueKey('luotopia.settings/tab'))
+            .evaluate()
+            .isNotEmpty) {
+          break;
+        }
+      }
+      expect(
+        find.byKey(const ValueKey('luotopia.settings/tab')),
+        findsOneWidget,
+      );
       await reorderGesture.moveTo(
         tester.getCenter(find.byKey(const ValueKey('luotopia.settings/tab'))),
       );
@@ -285,10 +303,14 @@ void main() {
         registry.entries(ContributionSlot.navigation).first.key,
         isNot('luotopia.home/tab'),
       );
+      await tester.drag(strip, const Offset(500, 0));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('luotopia.ai/tab')));
       await tester.pumpAndSettle();
       expect(find.text('page /ai'), findsOneWidget);
       expect(container.read(aiPageActivationProvider), 1);
+      await tester.drag(strip, const Offset(-500, 0));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('luotopia.settings/tab')));
       await tester.pumpAndSettle();
       expect(find.text('page /settings'), findsOneWidget);
@@ -375,10 +397,10 @@ void main() {
                 .toList();
             expect(items.map((item) => (item.key as ValueKey).value), [
               'luotopia.home/tab',
-              'luotopia.campus/tab',
-              'luotopia.settings/tab',
               'luotopia.list/tab',
               'luotopia.forum/tab',
+              'luotopia.campus/tab',
+              'luotopia.settings/tab',
             ]);
             for (final item in items) {
               expect((item.child as Icon).size, 28);
