@@ -58,7 +58,7 @@ class _PinnedSecureSocket extends Stream<Uint8List> implements Socket {
   Encoding _encoding = utf8;
 
   void _onEvent(RawSocketEvent event) {
-    if (event == RawSocketEvent.read || event == RawSocketEvent.readClosed) {
+    if (event == RawSocketEvent.read) {
       while (true) {
         final data = _raw.read();
         if (data == null) break;
@@ -66,6 +66,9 @@ class _PinnedSecureSocket extends Stream<Uint8List> implements Socket {
           _controller.add(data);
         }
       }
+    }
+    if (event == RawSocketEvent.readClosed && !_controller.isClosed) {
+      _controller.close();
     }
     if (event == RawSocketEvent.write) {
       _flush();
