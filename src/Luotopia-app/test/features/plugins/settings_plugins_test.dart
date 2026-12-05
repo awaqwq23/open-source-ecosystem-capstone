@@ -98,7 +98,9 @@ void main() {
         expect(find.text('插件管理'), findsOneWidget);
         expect(find.textContaining('核心功能 · 受保护'), findsWidgets);
         expect(find.textContaining('系统插件 · 可选'), findsWidgets);
-        expect(find.text('可选功能示例 1'), findsOneWidget);
+        for (var index = 1; index <= 5; index++) {
+          expect(find.text('可选功能示例 $index'), findsNothing);
+        }
         expect(find.text('Lorem Ipsum'), findsNothing);
         if (bundled) {
           final source = find.byKey(
@@ -129,6 +131,10 @@ void main() {
         expect(find.text('插件管理目的页'), findsOneWidget);
         if (bundled) {
           router.pop();
+          await manager.setContributionVisible(
+            'luotopia.placeholder-1/row',
+            true,
+          );
           await tester.pumpAndSettle();
           await tester.ensureVisible(find.text('可选功能示例 1'));
           await tester.tap(find.text('可选功能示例 1'));

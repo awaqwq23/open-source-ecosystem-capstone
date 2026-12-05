@@ -92,6 +92,34 @@ void main() {
     await temporary.delete(recursive: true);
   });
 
+  test('old settings hide examples once and keep an explicit opt-in', () async {
+    const example = 'luotopia.placeholder-1/row';
+    const notification = 'luotopia.notification/row';
+    await store.write({
+      'schema': 1,
+      'hidden': [notification],
+    });
+    await manager.load();
+    expect(manager.isVisible(example), isFalse);
+    expect(manager.isVisible(notification), isFalse);
+    expect(manager.isVisible('luotopia.ai-settings/row'), isTrue);
+
+    final legacyBackup = manager.exportBackup();
+    (legacyBackup['layout'] as Map)['hidden'] = [notification];
+    await manager.restoreBackup(legacyBackup);
+    expect(manager.isVisible(example), isFalse);
+
+    await manager.setContributionVisible(example, true);
+    await manager.load();
+    expect(manager.isVisible(example), isTrue);
+    expect(manager.isVisible(notification), isFalse);
+    await manager.restoreBackup(legacyBackup);
+    expect(manager.isVisible(example), isTrue);
+
+    await manager.restoreDefaultLayout();
+    expect(manager.isVisible(example), isFalse);
+  });
+
   test(
     'core plugins and entries cannot be disabled, removed or modified',
     () async {
