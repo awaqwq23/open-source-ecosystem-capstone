@@ -1,4 +1,5 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:luotopia/features/pages/campus/presentation/pages/campus_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luotopia/features/plugins/presentation/plugin_view_content.dart';
 import 'package:luotopia/main.dart' as app;
@@ -18,17 +19,32 @@ void registerCampusCardNavigationTest() {
     await app.main();
     final campus = find.byKey(const ValueKey('luotopia.campus/tab'));
     await _waitFor(tester, campus);
-    await tester.tap(campus);
+    final campusIcon = find
+        .descendant(of: campus, matching: find.byType(Icon))
+        .first;
+    await tester.ensureVisible(campusIcon);
+    await tester.tap(campusIcon);
+    final page = find.byType(CampusPage);
+    await _waitFor(tester, page);
+    final list = find
+        .descendant(
+          of: page,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          ),
+        )
+        .first;
     for (final (id, action) in const [
-      ('audit-course', '查询课程'),
       ('library', '登记借阅'),
+      ('audit-course', '查询课程'),
       ('grading', '保存成绩'),
       ('study-materials', '检索资料'),
       ('campus-news', '获取近期新闻'),
     ]) {
       final tile = find.byKey(ValueKey('luotopia.$id/card'));
-      await _waitFor(tester, tile);
-      await tester.ensureVisible(tile);
+      await tester.scrollUntilVisible(tile, 160, scrollable: list);
       await tester.pumpAndSettle();
       await tester.tap(tile);
       final button = find.descendant(
@@ -38,7 +54,7 @@ void registerCampusCardNavigationTest() {
       await _waitFor(tester, button);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(tile, findsOneWidget);
+      expect(page, findsOneWidget);
       expect(find.byType(PluginViewContent), findsNothing);
     }
   });
