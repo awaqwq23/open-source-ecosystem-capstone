@@ -243,7 +243,7 @@ static Future<void> validatePackage(PluginPackage package);
 ### 方法的关键保证
 
 - 变更方法串行复制当前状态、校验并持久化，成功后才发布到内存；核心管理操作由manager拒绝。reorder可传expectedRevision；install自动捕获并核对revision。
-- `reorder`必须提供该slot当前有效且可见的完整ID排列，拒绝重复、遗漏、未知ID；核心入口可以排序，仍受禁止隐藏、停用或删除的保护。无自定义排序时，导航先展示首页、校园和设置，再按注册顺序展示其他可见入口。
+- `reorder`必须提供该slot当前有效且可见的完整ID排列，拒绝重复、遗漏、未知ID；核心入口可以排序，仍受禁止隐藏、停用或删除的保护。无自定义排序时，导航以首页开头，校园和设置置于末尾，其他可见入口按注册顺序排列。已保存的自定义排序优先。恢复默认布局会清除自定义排序。
 - `updatePresentation`只合并title/icon/color，不能修改id、source、protected、route或viewId；当前不接受null单字段恢复，恢复默认布局清除覆盖值。
 - `setEnabled(false)`拒绝核心，解除全部贡献并终止执行；设置可选入口隐藏仅影响该贡献的公共入口，原必要共享服务仍在。
 - `restoreBuiltin`只针对内置可选目录；外部插件不能伪装调用它。
