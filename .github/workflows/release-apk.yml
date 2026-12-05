@@ -52,7 +52,8 @@ jobs:
           INPUT_NUMBER: ${{ inputs.build-number }}
         run: |
           number=${INPUT_NUMBER:-$GITHUB_RUN_NUMBER}
-          name=${INPUT_NAME:-0.1.$GITHUB_RUN_NUMBER}
+          app_version=$(awk '/^version:/ { print $2; exit }' src/Luotopia-app/pubspec.yaml)
+          name=${INPUT_NAME:-${app_version%%+*}}
           [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]] || { echo 'Invalid version name'; exit 1; }
           [[ "$number" =~ ^[1-9][0-9]{0,9}$ ]] && (( number <= 2100000000 )) || { echo 'Invalid Android version code'; exit 1; }
           printf 'name=%s\nnumber=%s\n' "$name" "$number" >> "$GITHUB_OUTPUT"
@@ -94,6 +95,8 @@ jobs:
           apk=build/app/outputs/flutter-apk/app-release.apk
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           "$signer" verify "$apk"
+          "$(dirname "$signer")/aapt" dump badging "$apk" |
+            grep -F "versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"
           python3 ../test/check_plugin_apk.py "$apk"
           mkdir -p "$RUNNER_TEMP/release"
           cp "$apk" "$RUNNER_TEMP/release/luotopia.apk"

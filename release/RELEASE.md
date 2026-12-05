@@ -15,7 +15,7 @@
 
 **命名与重试**。支持 `v1.2.3`、`course-v0.1.0` 及 `-rc.1` 等预发布后缀。一个提交只有一份有效候选产物时可省略 `Artifact-ID`。有多份时，使用附注标签明确选择验收过的那份。来源不符、构建失败、产物过期或摘要有误时停止发布；若仅上传中断，在原标签运行中选择 **Re-run failed jobs**。产物过期后须重新构建并验收，再以有效的版本标签发布。
 
-**版本与权限**。APK 内部版本在构建时确定，默认版本名为 `0.1.N`、版本号为构建运行序号 N。需要指定 APK 内部版本时，可在 main 手动运行 **Build signed APK** 并填写版本。仓库的 Actions Secrets 需配置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。公开发布作业需要读取 Actions 产物并写入 Release 的权限。
+**版本与权限**。APK 内部版本在构建时确定，默认版本名取自 `src/Luotopia-app/pubspec.yaml` 的 `version` 字段中 `+` 前的部分，Android 版本号默认使用构建运行序号。可在 main 手动运行 **Build signed APK** 覆盖这两个值。仓库的 Actions Secrets 需配置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。公开发布作业需要读取 Actions 产物并写入 Release 的权限。
 
 ## 本次修复验证
 
