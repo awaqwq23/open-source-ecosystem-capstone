@@ -12,7 +12,7 @@ const fields = [
     "maxLength": 6
   }
 ];
-const help = "数据保存在本机。相同课程名称归为一组，平均分按记录条数计算。";
+const help = "仅统计本机录入的个人成绩样本，不代表全班或全校给分。相同课程名称归为一组，每条记录计一个样本；分布按低于60、60至不足70、70至不足80、80至不足90、90～100 分统计。";
 const storageKey = "records-v1";
 
 function page(records, expanded, message = "", draft = {}) {
@@ -20,6 +20,7 @@ function page(records, expanded, message = "", draft = {}) {
     type: "input", id: field.id, label: field.label,
     value: draft[field.id] || "", maxLength: field.maxLength
   }));
+  nodes.push({type: "text", id: "scope", text: "本机个人成绩样本 · 每条记录计一个样本"});
   nodes.push({type: "button", id: "save", label: "保存成绩", actionId: "save"});
   nodes.push({type: "button", id: "load", label: "查看已保存记录", actionId: "load"});
   if (message) nodes.push({type: "text", id: "notice", text: message});
@@ -29,18 +30,20 @@ function page(records, expanded, message = "", draft = {}) {
     }))});
     nodes.push({
       type: "select", id: "selection", label: "选择成绩记录",
-      value: records[0].id,
+      value: records.some(record => record.id === draft.selection) ? draft.selection : records[0].id,
       options: records.map(record => ({value: record.id, label: record.name.slice(0, 60) + " · " + record.value.slice(0, 48)}))
     });
     const totals = new Map();
     for (const record of records) {
-      const group = totals.get(record.name) || {count: 0, sum: 0};
+      const group = totals.get(record.name) || {count: 0, sum: 0, bands: [0, 0, 0, 0, 0]};
       group.count += 1;
       group.sum += Number(record.value);
+      const score = Number(record.value);
+      group.bands[score < 60 ? 0 : score < 70 ? 1 : score < 80 ? 2 : score < 90 ? 3 : 4] += 1;
       totals.set(record.name, group);
     }
     nodes.push({type: "list", id: "averages", items: Array.from(totals, ([name, group], index) => ({
-      id: String(index), title: name, subtitle: group.count + " 条 · 平均 " + (group.sum / group.count).toFixed(2) + " 分"
+      id: String(index), title: name, subtitle: "个人样本 " + group.count + " 条 · 均值 " + (group.sum / group.count).toFixed(2) + " 分\n" + ["<60", "60～<70", "70～<80", "80～<90", "90～100"].map((label, i) => label + "：" + group.bands[i]).join(" · ")
     }))});
     nodes.push({type: "button", id: "remove", label: "移除所选成绩", actionId: "remove"});
   }
@@ -56,7 +59,9 @@ function validValue(value) {
 async function handleAction(request, context) {
   const input = request.input;
   const storage = context.host.storage;
-  const records = (await storage.get(storageKey)) || [];
+  let records;
+  try { records = (await storage.get(storageKey)) || []; }
+  catch (_) { return page(request.state.records || [], request.state.expanded, "读取失败，请点击查看已保存记录重试。", input); }
   const expanded = request.state.expanded;
   if (request.actionId === "load") {
     return page(records, expanded, "共 " + records.length + " 条个人成绩记录", input);
@@ -79,7 +84,10 @@ async function handleAction(request, context) {
 
 globalThis.luotopiaPlugin = {
   apiVersion: 1,
-  render() { return page([], false); },
+  async render(request, context) {
+    try { return page((await context.host.storage.get(storageKey)) || [], false); }
+    catch (_) { return page([], false, "读取失败，请点击查看已保存记录重试。"); }
+  },
   onAction(request, context) {
     if (request.actionId === "details") {
       return page(request.state.records || [], !request.state.expanded, "", request.input || {});

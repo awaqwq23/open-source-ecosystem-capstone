@@ -717,7 +717,6 @@ class _CampusInfoCard extends StatelessWidget {
                 },
               ),
             ),
-          const SizedBox(height: 12),
           const _CampusNoticeSection(),
         ],
       ),
@@ -755,72 +754,51 @@ class _CampusInfoCard extends StatelessWidget {
   }
 }
 
-class _CampusNoticeSection extends StatelessWidget {
+class _CampusNoticeSection extends ConsumerWidget {
   const _CampusNoticeSection();
 
   @override
-  Widget build(BuildContext context) {
-    const notices = [
-      _NoticeItem(
-        icon: Icons.school,
-        iconColor: Colors.indigo,
-        text: '下午没课，试试一节「古代汉语」？',
-        action: '蹭课推荐',
-      ),
-      _NoticeItem(
-        icon: Icons.newspaper,
-        iconColor: Colors.blue,
-        text: '校园新闻：五一调休通知新鲜出炉',
-        action: '校园新闻',
-      ),
-      _NoticeItem(
-        icon: Icons.local_library,
-        iconColor: Colors.teal,
-        text: '图书馆：《罪与罚》借阅将在三天后到期',
-        action: '借阅详情',
-      ),
-    ];
-
-    if (notices.isEmpty) return const SizedBox.shrink();
-
+  Widget build(BuildContext context, WidgetRef ref) {
+    final manager = ref.watch(pluginManagerProvider);
+    final cards = {
+      for (final card in manager.entries(ContributionSlot.campusCard))
+        if (manager.details(card.pluginId).script != null) card.key: card,
+    };
     return Column(
       children: [
-        for (var i = 0; i < notices.length; i++) ...[
-          _ReminderTile(
-            icon: notices[i].icon,
-            iconColor: notices[i].iconColor,
-            text: notices[i].text,
-            onTap: () => _showInteraction(context, notices[i].action),
+        for (final (key, icon, color, label) in const [
+          (
+            'luotopia.audit-course/card',
+            Icons.school,
+            Colors.indigo,
+            '按时段查找可蹭课程',
           ),
-          if (i != notices.length - 1) const SizedBox(height: 8),
-        ],
+          (
+            'luotopia.campus-news/card',
+            Icons.newspaper,
+            Colors.blue,
+            '查看武大近期新闻',
+          ),
+          (
+            'luotopia.library/card',
+            Icons.local_library,
+            Colors.teal,
+            '查看借阅到期与归还记录',
+          ),
+        ])
+          if (cards[key] case final card?)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _ReminderTile(
+                icon: icon,
+                iconColor: color,
+                text: label,
+                onTap: () => context.openSecondary(card.detailRoute),
+              ),
+            ),
       ],
     );
   }
-
-  void _showInteraction(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-}
-
-class _NoticeItem {
-  const _NoticeItem({
-    required this.icon,
-    required this.iconColor,
-    required this.text,
-    required this.action,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String text;
-  final String action;
 }
 
 String _formatTemp(Object? value, {String fallback = '--°'}) {

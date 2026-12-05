@@ -28,7 +28,7 @@ for source in sorted(p for p in root.iterdir() if p.is_dir()):
                     class_id = row["jxbmc"]
                     course = classes.setdefault(class_id, {
                         "id": class_id, "name": row["kcmc"], "teachers": [],
-                        "schedule": [], "notes": [],
+                        "schedule": [], "notes": [], "slots": [],
                     })
                     for field in ("jsxm", "qtjs"):
                         for teacher in (row.get(field) or "").split(","):
@@ -40,6 +40,9 @@ for source in sorted(p for p in root.iterdir() if p.is_dir()):
                             slot = f"周{label} {row[key]}"
                             if slot not in course["schedule"]:
                                 course["schedule"].append(slot)
+                            raw_slot = {"day": weekdays.index(key) + 1, "raw": row[key]}
+                            if raw_slot not in course["slots"]:
+                                course["slots"].append(raw_slot)
                     note = row.get("xkbz")
                     if note and note not in course["notes"]:
                         course["notes"].append(note)
