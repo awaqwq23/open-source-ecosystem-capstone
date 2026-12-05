@@ -31,6 +31,280 @@ bool isPublicPluginAddress(InternetAddress address) {
       !(b[0] == 0x3f && b[1] == 0xff);
 }
 
+/// A [Socket] facade over an established [RawSecureSocket].
+///
+/// [SecureSocket.secure] detaches the underlying socket before the handshake
+/// completes, so the original [Socket] can no longer close it. Driving
+/// [RawSecureSocket] directly keeps the handle usable when a handshake has to
+/// be cancelled or times out.
+class _PinnedSecureSocket extends Stream<Uint8List> implements Socket {
+  _PinnedSecureSocket(this._raw) {
+    _raw.listen(
+      _onEvent,
+      onError: (Object error, StackTrace stackTrace) {
+        if (!_controller.isClosed) {
+          _controller.addError(error, stackTrace);
+        }
+      },
+      onDone: _finish,
+    );
+  }
+
+  final RawSecureSocket _raw;
+  final _controller = StreamController<Uint8List>();
+  final _done = Completer<void>();
+  final _pending = BytesBuilder();
+  Completer<void>? _writable;
+  Encoding _encoding = utf8;
+
+  void _onEvent(RawSocketEvent event) {
+    if (event == RawSocketEvent.read) {
+      while (true) {
+        final data = _raw.read();
+        if (data == null) break;
+        if (!_controller.isClosed) {
+          _controller.add(data);
+        }
+      }
+    }
+    if (event == RawSocketEvent.readClosed && !_controller.isClosed) {
+      _controller.close();
+    }
+    if (event == RawSocketEvent.write) {
+      _flush();
+      final writable = _writable;
+      _writable = null;
+      if (writable != null && !writable.isCompleted) {
+        writable.complete();
+      }
+    }
+    if (event == RawSocketEvent.closed) {
+      _finish();
+    }
+  }
+
+  void _finish() {
+    if (!_controller.isClosed) {
+      _controller.close();
+    }
+    if (!_done.isCompleted) {
+      _done.complete();
+    }
+  }
+
+  void _flush() {
+    while (_pending.length > 0) {
+      final bytes = _pending.takeBytes();
+      final written = _raw.write(bytes);
+      if (written >= bytes.length) {
+        break;
+      }
+      _pending.add(bytes.sublist(written));
+      _raw.writeEventsEnabled = true;
+      return;
+    }
+  }
+
+  Future<void> _drain() async {
+    while (_pending.length > 0) {
+      _raw.writeEventsEnabled = true;
+      final writable = _writable ??= Completer<void>();
+      try {
+        await writable.future.timeout(const Duration(seconds: 5));
+      } on TimeoutException {
+        _writable = null;
+        return;
+      }
+    }
+  }
+
+  void _writeBytes(List<int> data) {
+    _pending.add(data);
+    _flush();
+  }
+
+  @override
+  InternetAddress get address => _raw.address;
+
+  @override
+  int get port => _raw.port;
+
+  @override
+  InternetAddress get remoteAddress => _raw.remoteAddress;
+
+  @override
+  int get remotePort => _raw.remotePort;
+
+  @override
+  StreamSubscription<Uint8List> listen(
+    void Function(Uint8List event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) => _controller.stream.listen(
+    onData,
+    onError: onError,
+    onDone: onDone,
+    cancelOnError: cancelOnError,
+  );
+
+  @override
+  void add(List<int> data) => _writeBytes(data);
+
+  @override
+  void addError(Object error, [StackTrace? stackTrace]) {
+    if (!_controller.isClosed) {
+      _controller.addError(error, stackTrace);
+    }
+  }
+
+  @override
+  Future<void> addStream(Stream<List<int>> stream) async {
+    await stream.forEach(_writeBytes);
+    await _drain();
+  }
+
+  @override
+  Future<void> flush() => _drain();
+
+  @override
+  Future<void> close() async {
+    await _drain();
+    await _raw.close();
+    if (!_done.isCompleted) {
+      await _done.future;
+    }
+  }
+
+  @override
+  Future<void> get done => _done.future;
+
+  @override
+  void destroy() {
+    unawaited(_raw.close().then((_) {}, onError: (_) {}));
+    _finish();
+  }
+
+  @override
+  void write(Object? object) {
+    if (object is String) {
+      _writeBytes(_encoding.encode(object));
+    } else if (object is List<int>) {
+      _writeBytes(object);
+    } else if (object != null) {
+      _writeBytes(_encoding.encode(object.toString()));
+    }
+  }
+
+  @override
+  void writeln([Object? object = '']) => write('$object\n');
+
+  @override
+  void writeAll(Iterable<dynamic> objects, [String separator = '']) =>
+      write(objects.join(separator));
+
+  @override
+  void writeCharCode(int charCode) => write(String.fromCharCode(charCode));
+
+  @override
+  Encoding get encoding => _encoding;
+
+  @override
+  set encoding(Encoding value) => _encoding = value;
+
+  @override
+  bool setOption(SocketOption option, bool enabled) =>
+      _raw.setOption(option, enabled);
+
+  @override
+  Uint8List getRawOption(RawSocketOption option) => _raw.getRawOption(option);
+
+  @override
+  void setRawOption(RawSocketOption option) => _raw.setRawOption(option);
+}
+
+/// Connect to an already validated address, then start TLS with the original
+/// DNS [host]. Passing the address itself to [SecureSocket.startConnect] would
+/// use the IP literal for SNI and certificate verification, which fails for
+/// normal DNS-only certificates.
+///
+/// The TLS handshake is driven through [RawSecureSocket] so cancelling the
+/// returned task, or reaching [timeout], closes the TCP connection instead of
+/// leaving a handshake that nothing owns.
+ConnectionTask<Socket> startPinnedHttpsConnection(
+  InternetAddress address,
+  String host, {
+  int port = 443,
+  void Function()? checkActive,
+  Duration timeout = const Duration(seconds: 10),
+}) {
+  RawSocket? raw;
+  _PinnedSecureSocket? pinned;
+  var released = false;
+
+  void discard(RawSocket socket) {
+    unawaited(socket.close().then((_) {}, onError: (_) {}));
+  }
+
+  void release() {
+    released = true;
+    final established = pinned;
+    if (established != null) {
+      established.destroy();
+    } else {
+      final connecting = raw;
+      if (connecting != null) {
+        discard(connecting);
+      }
+    }
+  }
+
+  final future = () async {
+    final connected = await RawSocket.connect(address, port, timeout: timeout);
+    raw = connected;
+    try {
+      checkActive?.call();
+      if (released) {
+        throw const SocketException('Connection attempt cancelled');
+      }
+      final handshake = RawSecureSocket.secure(connected, host: host);
+      // Dart cannot abort a TLS handshake that is already in flight. Close the
+      // socket it eventually produces so a late success cannot leak.
+      unawaited(
+        handshake.then((secured) {
+          if (released) {
+            discard(secured);
+          }
+        }, onError: (Object _) {}),
+      );
+      final secured = await handshake.timeout(
+        timeout,
+        onTimeout: () {
+          released = true;
+          discard(connected);
+          throw TimeoutException('TLS handshake timed out', timeout);
+        },
+      );
+      final wrapped = pinned = _PinnedSecureSocket(secured);
+      checkActive?.call();
+      if (released) {
+        throw const SocketException('Connection attempt cancelled');
+      }
+      return wrapped;
+    } catch (_) {
+      final socket = pinned;
+      if (socket != null) {
+        socket.destroy();
+      } else {
+        discard(connected);
+      }
+      rethrow;
+    }
+  }();
+
+  return ConnectionTask.fromSocket<Socket>(future, release);
+}
+
 class PluginHttpScope {
   PluginHttpScope(this.pluginId, this.hosts, this.checkActive);
   final String pluginId;
@@ -169,9 +443,13 @@ class PluginHttpScope {
               '连接目标不一致',
               'PERMISSION_DENIED',
             );
-            // A custom connectionFactory must perform TLS itself. Lookup
-            // addresses retain the DNS hostname for SNI/certificate validation.
-            return SecureSocket.startConnect(addresses.first, 443);
+            // Pin the validated address while keeping the DNS name for
+            // SNI and certificate validation.
+            return startPinnedHttpsConnection(
+              addresses.first,
+              target.host,
+              checkActive: checkRequest,
+            );
           };
           final request = await client.openUrl(method as String, uri);
           checkRequest();

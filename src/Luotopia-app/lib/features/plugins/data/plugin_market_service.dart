@@ -4,7 +4,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import '../domain/plugin_error.dart';
 import '../domain/plugin_manifest.dart';
-import '../runtime/plugin_http.dart' show isPublicPluginAddress;
+import '../runtime/plugin_http.dart'
+    show isPublicPluginAddress, startPinnedHttpsConnection;
 import 'plugin_package.dart';
 
 class PluginMarketAsset {
@@ -182,7 +183,7 @@ class PluginMarketService {
               '连接目标无效',
               'NETWORK_ERROR',
             );
-            return SecureSocket.startConnect(addresses.first, 443);
+            return startPinnedHttpsConnection(addresses.first, target.host);
           };
           final request = await client.getUrl(uri);
           request.followRedirects = false;
