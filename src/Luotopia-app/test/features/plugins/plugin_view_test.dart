@@ -50,6 +50,69 @@ Matcher error(String code) =>
     isA<PluginException>().having((e) => e.code, 'code', code);
 
 void main() {
+  testWidgets('long select labels fit a 320dp viewport and remain selectable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const material.Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final semantics = tester.ensureSemantics();
+    final first = '${'中文书名' * 15} · 归还 2026-12-01';
+    final second = '${'另一书名' * 15} · 归还 2026-12-02';
+    Map<String, dynamic>? submitted;
+    await tester.pumpWidget(
+      ui.ShadcnApp(
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        home: material.SingleChildScrollView(
+          child: PluginViewContent(
+            view: PluginView.fromJson({
+              'title': '归还历史',
+              'nodes': [
+                {
+                  'type': 'select',
+                  'id': 'history',
+                  'label': '选择归还历史',
+                  'value': 'first',
+                  'options': [
+                    {'value': 'first', 'label': first},
+                    {'value': 'second', 'label': second},
+                  ],
+                },
+                {
+                  'type': 'button',
+                  'id': 'confirm',
+                  'label': '确认',
+                  'actionId': 'confirm',
+                },
+              ],
+            }),
+            onAction: (_, input) async => submitted = input,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.bySemanticsLabel(RegExp(RegExp.escape(first))), findsWidgets);
+    await tester.tap(
+      find.byKey(const material.ValueKey('plugin-field-history')),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.bySemanticsLabel(RegExp(RegExp.escape(second))), findsWidgets);
+    await tester.tap(find.text(second).last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('确认'));
+    await tester.pumpAndSettle();
+    expect(submitted?['history'], 'second');
+    semantics.dispose();
+  });
   test('all form values are checked, including missing and foreign fields', () {
     final view = PluginView.fromJson(form());
     final input = {'minutes': '30,45', 'goal': 120, 'show': false, 'unit': 'm'};

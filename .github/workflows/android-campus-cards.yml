@@ -1,0 +1,46 @@
+name: Android campus cards
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/android-campus-cards.yml'
+      - 'src/Luotopia-app/integration_test/campus_card*.dart'
+      - 'src/Luotopia-app/assets/system_plugins/**'
+      - 'src/Luotopia-app/lib/features/plugins/**'
+      - 'src/Luotopia-app/lib/features/pages/campus/presentation/**'
+      - 'src/plugin/flutter_qjs_next/**'
+      - 'src/samples/bundled-plugins/**'
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.5'
+          channel: stable
+      - name: Prepare app
+        working-directory: src/Luotopia-app
+        run: |
+          cp .env.example .env
+          flutter pub get --enforce-lockfile
+      - name: Enable emulator acceleration
+        run: sudo setfacl -m "u:$(whoami):rw" /dev/kvm
+      - name: Exercise the packaged cards on Android 15
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          working-directory: src/Luotopia-app
+          script: flutter test --no-pub --reporter expanded -d emulator-5554 integration_test/campus_cards_test.dart
