@@ -72,15 +72,17 @@ class _PinnedSecureSocket extends Stream<Uint8List> implements Socket {
     }
     if (event == RawSocketEvent.write) {
       _flush();
-      final writable = _writable;
-      _writable = null;
-      if (writable != null && !writable.isCompleted) {
-        writable.complete();
-      }
+      _notifyWritable();
     }
     if (event == RawSocketEvent.closed) {
       _finish();
     }
+  }
+
+  void _notifyWritable() {
+    final writable = _writable;
+    _writable = null;
+    writable?.complete();
   }
 
   void _finish() {
@@ -90,6 +92,7 @@ class _PinnedSecureSocket extends Stream<Uint8List> implements Socket {
     if (!_done.isCompleted) {
       _done.complete();
     }
+    _notifyWritable();
   }
 
   void _flush() {
@@ -107,13 +110,18 @@ class _PinnedSecureSocket extends Stream<Uint8List> implements Socket {
 
   Future<void> _drain() async {
     while (_pending.length > 0) {
+      if (_done.isCompleted) {
+        throw const SocketException(
+          'TLS connection closed with pending writes',
+        );
+      }
       _raw.writeEventsEnabled = true;
       final writable = _writable ??= Completer<void>();
       try {
         await writable.future.timeout(const Duration(seconds: 5));
       } on TimeoutException {
-        _writable = null;
-        return;
+        destroy();
+        rethrow;
       }
     }
   }

@@ -150,6 +150,67 @@ void main() {
     );
   });
   test(
+    'backup enabling a system plugin recovers local retained records',
+    () async {
+      final target = PluginManager(bundledPackages: [_systemPackage()]);
+      final source = PluginManager(bundledPackages: [_systemPackage()]);
+      addTearDown(target.dispose);
+      addTearDown(source.dispose);
+
+      await target.storageWrite(
+        _systemId,
+        'record',
+        'old',
+        expectedGeneration: target.generation(_systemId),
+      );
+      await target.uninstall(_systemId);
+      await target.restoreBackup(source.exportBackup());
+
+      expect(target.isRemoved(_systemId), isFalse);
+      expect(target.storageGet(_systemId, 'record'), 'old');
+      expect(target.hasRetainedData(_systemId), isFalse);
+      await target.storageWrite(
+        _systemId,
+        'record',
+        'new',
+        expectedGeneration: target.generation(_systemId),
+      );
+      await target.restoreDefaultLayout();
+      expect(target.storageGet(_systemId, 'record'), 'new');
+    },
+  );
+
+  test(
+    'backup keeps removed system plugin records sealed until restored',
+    () async {
+      final target = PluginManager(bundledPackages: [_systemPackage()]);
+      final source = PluginManager(bundledPackages: [_systemPackage()]);
+      addTearDown(target.dispose);
+      addTearDown(source.dispose);
+
+      await source.storageWrite(
+        _systemId,
+        'record',
+        'backup',
+        expectedGeneration: source.generation(_systemId),
+      );
+      await source.uninstall(_systemId);
+      await target.storageWrite(
+        _systemId,
+        'record',
+        'local',
+        expectedGeneration: target.generation(_systemId),
+      );
+      await target.restoreBackup(source.exportBackup());
+
+      expect(target.isRemoved(_systemId), isTrue);
+      expect(target.storageGet(_systemId, 'record'), isNull);
+      expect(target.hasRetainedData(_systemId), isTrue);
+      await target.restoreBuiltin(_systemId);
+      expect(target.storageGet(_systemId, 'record'), 'backup');
+    },
+  );
+  test(
     'schema-2 backup restores system data and seals external data',
     () async {
       final backup = await populated();

@@ -339,14 +339,20 @@ class PluginManager extends ChangeNotifier {
     requirePlugin(details(id).source == PluginSource.system, '仅可恢复内置可选插件');
     (s['removedSystem'] as List).remove(id);
     (s['disabled'] as List).remove(id);
-    if ((s['sealedData'] as Map).containsKey(id)) {
-      (s['data'] as Map)[id] = (s['sealedData'] as Map).remove(id);
-    }
+    _unsealSystemData(s, id);
     for (final c in details(id).contributions) {
       (s['hidden'] as List).remove(c.key);
     }
     _bump(s, id);
   });
+
+  void _unsealSystemData(Map<String, dynamic> state, String id) {
+    final retained = (state['sealedData'] as Map).remove(id);
+    if (retained != null) {
+      (state['data'] as Map).putIfAbsent(id, () => retained);
+    }
+  }
+
   Future<void> setContributionVisible(String key, bool visible) => _mutate((s) {
     final c = contribution(key);
     requirePlugin(!c.protected, '核心入口必须保留', 'CORE_PLUGIN_LOCKED');
@@ -406,9 +412,8 @@ class PluginManager extends ChangeNotifier {
     // Restoring a bundled system plugin must also restore data sealed by its
     // earlier removal; external data remains sealed behind explicit reimport.
     for (final p in installed) {
-      if (p.source != PluginSource.external &&
-          (s['sealedData'] as Map).containsKey(p.id)) {
-        (s['data'] as Map)[p.id] = (s['sealedData'] as Map).remove(p.id);
+      if (p.source != PluginSource.external) {
+        _unsealSystemData(s, p.id);
       }
     }
     s['order'] = {};
@@ -763,17 +768,20 @@ class PluginManager extends ChangeNotifier {
       for (final p in installed)
         if (p.source != PluginSource.external) p.id,
     };
-    // External data stays sealed until the same package is imported again.
-    // Bundled system plugins are already present after restore, so their data
-    // can become active without granting any new code.
-    s['sealedData'] = {...(s['sealedData'] as Map), ...backupData};
-    for (final entry in backupSystemData.entries) {
-      final id = entry.key;
-      if (systemIds.contains(id)) {
-        (s['data'] as Map)[id] = entry.value;
-        (s['sealedData'] as Map).remove(id);
+    final removedSystem = layout['removedSystem'] as List? ?? [];
+    final data = s['data'] as Map;
+    final sealedData = s['sealedData'] as Map;
+    sealedData.addAll(backupData);
+    sealedData.addAll(backupSystemData);
+    for (final id in backupSystemData.keys) {
+      data.remove(id);
+    }
+    for (final id in systemIds) {
+      if (removedSystem.contains(id)) {
+        final active = data.remove(id);
+        if (active != null) sealedData[id] = active;
       } else {
-        (s['sealedData'] as Map)[id] = entry.value;
+        _unsealSystemData(s, id);
       }
     }
     s['retainedPackages'] = {
@@ -799,7 +807,7 @@ class PluginManager extends ChangeNotifier {
         (id) => (id as String).startsWith('luotopia.'),
       ),
     ];
-    s['removedSystem'] = layout['removedSystem'] ?? [];
+    s['removedSystem'] = removedSystem;
     s['hidden'] = layout['hidden'];
     s['order'] = layout['order'];
     s['presentation'] = layout['presentation'];
