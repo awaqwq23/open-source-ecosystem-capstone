@@ -13,6 +13,18 @@ import 'package:luotopia/shared/data/sync/sync_cursor_store.dart';
 import 'plugin_manifest_test.dart' show exampleManifest, pluginError;
 
 const _id = 'org.example.study-time';
+const _systemId = 'luotopia.system-test';
+PluginPackage _systemPackage() => PluginPackage(
+  PluginManifest.fromJson(
+    exampleManifest()
+      ..['id'] = _systemId
+      ..['name'] = '系统测试',
+    bundledAsset: true,
+  ),
+  'globalThis.luotopiaPlugin = {};',
+  'MIT',
+  'b' * 64,
+);
 PluginPackage _package({String id = _id}) => PluginPackage(
   PluginManifest.fromJson(exampleManifest()..['id'] = id),
   'globalThis.luotopiaPlugin = {};',
@@ -121,6 +133,89 @@ void main() {
     return source.exportBackup();
   }
 
+  test('external-only export retains the original schema-1 fields', () async {
+    final backup = await populated();
+    expect(backup['schema'], 1);
+    expect(
+      backup.keys,
+      unorderedEquals(['schema', 'data', 'packages', 'layout']),
+    );
+    PluginManager.validateBackup(backup);
+  });
+  test('schema-2 backup requires a system data object', () async {
+    final backup = (await populated())..['schema'] = 2;
+    expect(
+      () => PluginManager.validateBackup(backup),
+      throwsA(pluginError('INVALID_INPUT')),
+    );
+  });
+  test(
+    'schema-2 backup restores system data and seals external data',
+    () async {
+      final backup = await populated();
+      backup['schema'] = 2;
+      backup['systemData'] = {
+        _systemId: {
+          'records': [1, 2],
+        },
+      };
+      final restored = PluginManager(bundledPackages: [_systemPackage()]);
+      addTearDown(restored.dispose);
+      await restored.restoreBackup(backup);
+      expect(restored.storageGet(_systemId, 'records'), [1, 2]);
+      expect(restored.storageGet(_id, 'minutes'), isNull);
+      expect(restored.hasRetainedData(_id), isTrue);
+    },
+  );
+  test(
+    'legacy schema-1 mixed storage restores system data and seals external data',
+    () async {
+      final backup = await populated();
+      backup.remove('systemData');
+      (backup['data'] as Map)[_systemId] = {
+        'records': [1, 2],
+      };
+      final restored = PluginManager(bundledPackages: [_systemPackage()]);
+      addTearDown(restored.dispose);
+      PluginManager.validateBackup(backup);
+      await restored.restoreBackup(backup);
+      expect(restored.storageGet(_systemId, 'records'), [1, 2]);
+      expect(restored.hasRetainedData(_id), isTrue);
+      expect(restored.storageGet(_id, 'minutes'), isNull);
+      expect(backup.containsKey('systemData'), isFalse);
+    },
+  );
+  test(
+    'bundled system plugin data and config round-trip and unseal on default layout',
+    () async {
+      final package = _systemPackage();
+      final source = PluginManager(bundledPackages: [package]);
+      addTearDown(source.dispose);
+      await source.storageWrite(_systemId, 'records-v1', [
+        1,
+        2,
+      ], expectedGeneration: source.generation(_systemId));
+      await source.updateConfig(_systemId, {'targetMinutes': 240});
+      final backup = source.exportBackup();
+      expect(backup['schema'], 2);
+      expect(backup['data'], isEmpty);
+      expect((backup['systemData'] as Map)[_systemId], {
+        'records-v1': [1, 2],
+      });
+      PluginManager.validateBackup(backup);
+      final restored = PluginManager(bundledPackages: [package]);
+      addTearDown(restored.dispose);
+      await restored.restoreBackup(backup);
+      expect(restored.storageGet(_systemId, 'records-v1'), [1, 2]);
+      expect(restored.configuration(_systemId), {'targetMinutes': 240});
+      expect(restored.hasRetainedData(_systemId), isFalse);
+      await restored.uninstall(_systemId);
+      expect(restored.storageGet(_systemId, 'records-v1'), isNull);
+      await restored.restoreDefaultLayout();
+      expect(restored.storageGet(_systemId, 'records-v1'), [1, 2]);
+      expect(restored.configuration(_systemId), {'targetMinutes': 240});
+    },
+  );
   test(
     'backup contains layout/config/package identity/storage without executable code or grants',
     () async {
@@ -230,7 +325,9 @@ void main() {
   test(
     'storage namespace, key, size and package identity/digest are validated before restore',
     () async {
-      final valid = await populated();
+      final valid = await populated()
+        ..['schema'] = 2
+        ..['systemData'] = <String, dynamic>{};
       final bad = <Map<String, dynamic>>[];
       for (final id in ['luotopia.home', '../escape', 'a' * 97]) {
         bad.add(
