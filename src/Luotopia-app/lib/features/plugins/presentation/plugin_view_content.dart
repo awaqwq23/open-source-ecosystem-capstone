@@ -140,13 +140,18 @@ class _PluginViewContentState extends State<PluginViewContent> {
       case 'select':
         return DropdownButtonFormField<String>(
           key: key,
+          isExpanded: true,
           initialValue: _values[id] as String,
           decoration: InputDecoration(labelText: node['label'] as String),
           items: [
             for (final option in node['options'] as List)
               DropdownMenuItem(
                 value: option['value'] as String,
-                child: Text(option['label'] as String),
+                child: Text(
+                  option['label'] as String,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
           ],
           onChanged: _busy
