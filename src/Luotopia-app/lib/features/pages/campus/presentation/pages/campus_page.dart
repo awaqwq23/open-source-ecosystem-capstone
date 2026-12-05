@@ -4,7 +4,6 @@ import 'dart:ui' as dart_ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:luotopia/features/plugins/application/plugin_manager.dart';
 import 'package:luotopia/features/plugins/domain/plugin_manifest.dart';
 import 'package:luotopia/features/plugins/presentation/plugin_icons.dart';
@@ -942,7 +941,7 @@ class _CampusTile extends ConsumerWidget {
                   .details(entry.pluginId)
                   .script !=
               null) {
-            context.go(entry.route);
+            context.openSecondary(entry.detailRoute);
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
