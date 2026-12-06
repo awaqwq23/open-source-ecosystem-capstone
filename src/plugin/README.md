@@ -1,6 +1,6 @@
 # 插件SDK与运行后端
 
-当前App提供navigation、campusCard、settingsRow三个插件贡献位置。外部JavaScript包通过公开JSON协议返回原生界面，在Android经导入预览、授权和试运行后接入，无需重新构建宿主；其他平台保留内置功能和管理，外部执行报告UNSUPPORTED_RUNTIME。
+当前 App 提供 navigation、campusCard、settingsRow 三个插件贡献位置。外部 JavaScript 包通过公开 JSON 协议返回原生界面，在 Android 端经导入预览、授权和试运行后即可接入，无需重新构建宿主；其他平台保留内置功能与管理界面，外部执行会返回 UNSUPPORTED_RUNTIME。
 
 - [luotopia-plugin-sdk](luotopia-plugin-sdk/README.md)：index.d.ts、Python标准库pack.py、开发说明及CLI/桥接测试。
 - [学习时长示例](../samples/plugins/study-time/README.md)：独立三个载荷文件，三个贡献及preferences配置。

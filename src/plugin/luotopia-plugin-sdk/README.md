@@ -43,7 +43,7 @@ python src/plugin/luotopia-plugin-sdk/pack.py study-time-payload study-time-1.0.
 
 贡献和view ID均符合 `^[a-z][a-z0-9_-]{0,47}$`。单包最多32个贡献，局部贡献ID唯一；宿主生成 `pluginId/contributionId`。每个贡献有 `id,slot,title,icon,viewId,allowedViews`；slot只接受 `navigation/campusCard/settingsRow`。allowedViews必须包含根viewId并且全部属于本包views。导航不允许凭空跳到另一个贡献的设置页。卡片可设 `size:small|wide` 与宿主颜色名 `color`；设置行可设 `group:extensions`。图标、颜色最终由宿主支持列表验证。
 
-views数量为1..32，networkHosts最多16，config最多32，allowedViews最多32且唯一。当前公开图标为 `timer,tune,home,list,forum,school,settings,book,calendar,star,code,cloud,chart,info`；颜色为 `sky,blue,green,amber,purple,pink,slate`，打包预检同步拒绝未知值。可选size/color/group缺省或null表示使用默认值。networkHosts需使用规范小写DNS标签（每段1..63，整名最多253），顶级域名仅2..63个英文字母；不接受IP、URL、端口、通配符、尾点及当前宿主不支持的数字/连字符顶级域名。
+views 数量为 1..32，networkHosts 最多 16，config 最多 32，allowedViews 最多 32 且不可重复。当前公开图标为 `timer,tune,home,list,forum,school,settings,book,calendar,star,code,cloud,chart,info`，颜色为 `sky,blue,green,amber,purple,pink,slate`，打包预检会拒绝未知值。可选的 size/color/group 缺省或为 null 时使用默认值。networkHosts 须使用规范小写 DNS 标签（每段 1..63 字符，全长最多 253），顶级域名仅限 2..63 个英文字母；不接受 IP、URL、端口、通配符、尾点及当前宿主不支持的数字或连字符顶级域名。
 
 SDK配置字段采用以下有边界的JSON形状，全部需要 `key,type,label,default`，key唯一、符合 `^[a-zA-Z][a-zA-Z0-9_]{0,47}$`；默认值必须满足对应边界：
 
@@ -54,7 +54,7 @@ SDK配置字段采用以下有边界的JSON形状，全部需要 `key,type,label
 | boolean | 无 | `{"key":"showGoal","type":"boolean","label":"显示目标","default":true}` |
 | choice | options（1..100个唯一value/label） | `{"key":"unit","type":"choice","label":"单位","default":"minutes","options":[{"value":"minutes","label":"分钟"}]}` |
 
-配置是普通偏好，v1不支持秘密字段，勿保存令牌。宿主负责校验更新后的配置，并在context.config提供结果；preferences只是普通的声明view，示例通过它展示目标，实际修改在宿主插件管理配置中完成。
+配置仅用于普通偏好设置，v1 不支持敏感字段，请勿保存令牌。宿主负责校验更新后的配置，并在 context.config 中提供结果；preferences 只是普通的声明式 view，示例仅用它展示目标，实际修改需在宿主的插件管理配置中完成。
 
 ## 编写 main.js
 
@@ -88,7 +88,7 @@ storage key为1..128个 `[a-zA-Z0-9._-]` 字符，不是路径。networkHosts为
 
 HTTP默认10秒、最多3次重定向、请求体256KiB、响应1MiB，每请求最多32次能力调用（HTTP最多4次）；并发、缓冲、引擎实例和执行预算由宿主限制，超额会失败，不应自动无限重试。首版JS同步预算500ms、总请求15秒、清理100ms、引擎内存32MiB/栈1MiB，仍需真机校准。处理Promise拒绝和保存失败，勿先显示保存成功。
 
-宿主能力调用失败时，Promise以 `Error` 拒绝，`error.message` 为错误码；不提供phase、retryable或requestId字段。Dart宿主使用 `PluginException(code,message)`，界面保留输入并展示可读错误。PERMISSION_DENIED不能改为旁路访问；超时或内存超限会终止实例；RESOURCE_LIMIT_EXCEEDED拒绝新工作；失败更新保留旧版本。错误信息勿泄露输入、凭据或原始堆栈。
+宿主能力调用失败时，Promise 会以 `Error` 拒绝，其中 `error.message` 为错误码，不提供 phase、retryable 或 requestId 字段。Dart 宿主使用 `PluginException(code,message)`，界面会保留输入并展示可读错误。PERMISSION_DENIED 不可通过旁路绕过；超时或内存超限会终止实例；RESOURCE_LIMIT_EXCEEDED 会拒绝新任务；更新失败时保留旧版本。错误信息中请勿泄露用户输入、凭据或原始堆栈。
 
 ## 工具检查范围与交付验收
 
@@ -96,7 +96,7 @@ pack.py检查三个精确文件名、普通文件/链接、严格UTF-8、重复J
 
 `tests/bridge-security.mjs`从App实际runtime文件提取桥接源码，在Node VM执行原型toJSON攻击、1000次调用洪泛、绑定身份篡改及自定义toJSON结果拒绝检查。该开发回归测试需要仓库中的App源码，不是独立打包流程的依赖；它不能替代QuickJS硬中断、native资源释放和真机测试。
 
-在具有SPI v1实现的App中手动选择包、审阅权限和三个入口后安装。分别进入导航/卡片并输入30,45确认75，设置入口查看目标；只隐藏card不影响其他入口；停用后旧链接不可进入。第二版提高version后再导入并验证失败回滚。完整接入验收还需要同一已安装APK前后摘要不变、真实Android运行和故障隔离证据。本SDK的CLI/VM测试不声称完成这些App验收。
+在支持 SPI v1 的 App 中手动选择安装包，审阅权限和三个入口后完成安装。分别进入导航与卡片页面，输入 30,45 确认输出 75，并在设置入口查看目标；仅隐藏 card 不影响其他入口；停用插件后旧链接不可进入。提高第二版的 version 后再次导入，验证失败回滚行为。完整的接入验收还需提供同一已安装 APK 前后摘要一致、真实 Android 设备运行及故障隔离的证据。本 SDK 的 CLI/VM 测试不代表已完成上述 App 验收。
 
 本次开发检查及RED/GREEN记录见 `TESTING.md`。
 

@@ -9,7 +9,7 @@ python -m unittest discover -s src/plugin/luotopia-plugin-sdk/tests
 node src/samples/plugins/study-time/test.mjs
 ```
 
-RED：首次运行时manifest.json和main.js尚不存在，Python报FileNotFoundError，Node报ENOENT。补充样例后再次运行，Python正向包内容测试明确因pack.py不存在返回2而失败；Node VM脚本行为通过。这样确认打包成功路径不会被全拒绝实现蒙混通过。Windows上大小写等价文件名实际覆盖同一文件，曾导致该无效fixture预期错误；移除该不适用fixture，改测多余子目录，不把它记录成产品缺陷。
+RED：首次运行时 manifest.json 和 main.js 尚不存在，Python 报 FileNotFoundError，Node 报 ENOENT。补充样例后再次运行，Python 正向包内容测试因 pack.py 不存在返回 2 而失败，Node VM 脚本行为测试通过，从而确认打包成功路径不会被全拒绝实现蒙混通过。Windows 上大小写等价的文件名会覆盖同一文件，曾导致该无效 fixture 报出非预期错误；已移除该不适用 fixture，改测多余子目录，不将其记录为产品缺陷。
 
 GREEN：实现pack.py后，首轮3个unittest测试方法全部通过，其中invalid_manifest运行11项独立CLI负例，bad_files_and_limits运行4项独立CLI负例；随后补充重复JSON键和禁止覆盖发行物两项验证，最终5个测试方法全部通过。Node VM行为测试通过。unittest使用临时真实目录、subprocess启动实际CLI，并用zipfile读取产物内容；VM载入实际main.js、调用provider并断言返回值及异常。具体覆盖：
 
@@ -25,7 +25,7 @@ GREEN：实现pack.py后，首轮3个unittest测试方法全部通过，其中in
 
 ## 完整预检边界与桥接回归补充
 
-进一步先添加CLI测试：metadata/count/icon/color/DNS顶级域名/UTF16文本/选项和1MiB许可的18项负例，运行时均意外成功，得到18项RED；边界合法值测试通过。再实现对应打包校验，7个测试方法全部GREEN。另先添加BOM/Unicode空白脚本和许可两个CLI负例，得到2项RED；改为按Dart trim字符集判空后纳入最终测试。
+进一步先添加 CLI 测试：metadata/count/icon/color/DNS 顶级域名/UTF16 文本/选项和 1MiB 许可的 18 项负例运行时均意外成功，得到 18 项 RED；边界合法值测试通过。随后实现对应打包校验，7 个测试方法全部 GREEN。另先添加 BOM/Unicode 空白脚本和许可两个 CLI 负例，得到 2 项 RED；改为按 Dart trim 字符集判空后纳入最终测试。
 
 最终命令：`python -B -m unittest discover -s src/plugin/luotopia-plugin-sdk/tests`（8个测试方法）；`node src/samples/plugins/study-time/test.mjs`；`node src/plugin/luotopia-plugin-sdk/tests/bridge-security.mjs`。
 

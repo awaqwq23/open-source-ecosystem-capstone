@@ -30,7 +30,7 @@ node src/plugin/luotopia-plugin-sdk/tests/bridge-security.mjs
 | 真实Android后端 | 导入同一APK、死循环/内存/Promise/取消、native释放和其他核心功能可用性 |
 | 原业务和外观 | 原导航、校园、设置、主题/尺寸及认证/返回流程的实际操作与截图对比 |
 
-本轮执行数量、构建、实际UI和设备结果已记录在 [实现与验收说明](../../docs/plugins/IMPLEMENTATION.md)。命令和测试文件存在不表示执行通过；资源/设备未验项继续保留。A12故障注入使用独立临时副本，不在产品源码保留错误。
+本轮执行数量、构建、实际 UI 和设备结果已记录在 [实现与验收说明](../../docs/plugins/IMPLEMENTATION.md)。命令和测试文件存在不代表执行通过；资源或设备未验项继续保留。A12 故障注入使用独立临时副本，不在产品源码中保留错误逻辑。
 
 旧 [CSV合成样例](../samples/timetable-date-export.json) 仅为历史资料，未接入本轮插件，也不作为当前扩展验收结果。 [课程CI配置](../../.github/workflows/course-check.yml) 的实际远程结果需按提交核对。
 

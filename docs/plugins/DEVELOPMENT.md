@@ -10,7 +10,7 @@ Luotopia 的 Android 客户端可以直接导入 JavaScript 插件。你写一�
 | --- | --- |
 | [插件 SDK](../../src/plugin/luotopia-plugin-sdk/) | `index.d.ts` 给编辑器提供类型提示，`pack.py` 校验并生成安装包。 |
 | [外部插件示例](../../src/samples/plugins/) | `study-time` 演示表单、按钮和三个入口，`school-timetable` 演示经过授权读取本地教务课表。 |
-| [Flutter 客户端](../../src/Luotopia-app/) | Android 宿主在这里。其[插件模块](../../src/Luotopia-app/lib/features/plugins/)包含协议与数据类型（`domain`）、数据访问（`data`）、安装管理（`application`）、脚本运行（`runtime`）和界面（`presentation`）。 |
+| [Flutter 客户端](../../src/Luotopia-app/) | Android 宿主所在目录。其[插件模块](../../src/Luotopia-app/lib/features/plugins/)包含协议与数据类型（`domain`）、数据访问（`data`）、安装管理（`application`）、脚本运行（`runtime`）和界面（`presentation`）。 |
 | [QuickJS 绑定](../../src/plugin/flutter_qjs_next/) | Android 客户端通过它运行插件脚本。写插件只需使用 SDK 公开的接口。 |
 | [Go 服务端](../../src/Luotopia-server/) · [课表与校历数据](../../src/Luotopia-data/) · [项目工具](../../src/Luotopia-tools/) | 这些目录支撑 App 的其他功能。插件需要读取用户的教务课表时，调用宿主提供的 `context.host.schoolTimetable`。 |
 
@@ -27,7 +27,7 @@ flowchart LR
 
 ## 1. 写出第一张校园卡片
 
-在仓库外建一个名为 `study-counter` 的文件夹。里面放下面三个文件，使用 UTF-8 编码，清单请保存为无 BOM 的 UTF-8。
+在仓库外新建 `study-counter` 文件夹，放入下面三个 UTF-8 编码文件，其中清单请保存为无 BOM 的 UTF-8。
 
 **`manifest.json`** 告诉 App，插件的名字是「自习计数」，用户从校园页的一张卡片进入 `main` 页面。示例使用独立 ID，正式发布时换成自己持续使用的 ID。
 
@@ -105,7 +105,7 @@ python src/plugin/luotopia-plugin-sdk/pack.py $pluginDir $package
 
 ### 对照真实界面
 
-下面两张图来自仓库已有的 Android 验收记录，演示的是功能更完整的[学习时长统计插件](../../src/samples/plugins/study-time/)。左图能看到它声明的三个入口和权限，右图是输入 `30,45` 后点击「计算」的结果。
+下面两张图取自仓库已有的 Android 验收记录，演示[学习时长统计插件](../../src/samples/plugins/study-time/)：左图展示它声明的三个入口和权限，右图展示输入 `30,45` 后点击「计算」的结果。
 
 | 导入时核对入口和权限 | 打开插件后验证输入和结果 |
 | :---: | :---: |
@@ -119,12 +119,12 @@ python src/plugin/luotopia-plugin-sdk/pack.py $pluginDir $package
 | 让用户填写内容 | 在 `view.nodes` 中添加 `input` 等表单节点。点击按钮时用 `request.actionId` 区分动作，用节点 ID 取值。例如学习统计读取 `request.input.minutes`。 |
 | 保存用户偏好 | 在清单的 `config` 中声明字段，用户在插件管理中修改设置。脚本从 `context.config` 读取当前值。学习统计的每日目标就是 `targetMinutes`。 |
 | 从列表进入详情 | 把详情页 ID 加入清单的 `views` 和当前入口的 `allowedViews`，在 `onAction` 中调用 `await context.host.openView(viewId)`。 |
-| 读取武大教务课表 | 参考[我的教务课表示例](../../src/samples/plugins/school-timetable/)。声明 `schoolTimetable.read` 后，由用户点按钮触发读取。用户需要在当前武大登录会话里通过 App 的教务导入流程导入课表。 |
+| 读取武大教务课表 | 参考[我的教务课表示例](../../src/samples/plugins/school-timetable/)。声明 `schoolTimetable.read` 后，由用户点按钮触发读取；用户需先在当前武大登录会话中通过 App 的教务导入流程完成课表导入。 |
 | 请求自己的服务 | 声明 `network.https`，把目标域名加入 `networkHosts`，在 `onAction` 中调用 `context.host.http.request`。 |
 
 ## 4. 测试、排错和发布
 
-从仓库根目录运行这两条命令，可以看到现成插件如何在本地验证行为。学习统计覆盖了正常输入和错误输入，课表示例用模拟数据验证登录提示与课程显示。自己的插件可以参照同目录的 `test.mjs` 写测试，再用 Android 核对真实入口和授权。
+在仓库根目录运行下面两条命令，可在本地验证示例插件的行为：学习统计覆盖正常输入和错误输入，课表示例用模拟数据检查登录提示与课程显示。开发自己的插件时，可参照同目录的 `test.mjs` 编写测试，再到 Android 客户端核对真实入口和授权。
 
 ```powershell
 node src/samples/plugins/study-time/test.mjs
@@ -134,7 +134,7 @@ node src/samples/plugins/school-timetable/test.mjs
 | 遇到的问题 | 检查方法 |
 | --- | --- |
 | 打包时提示文件数量不对 | 暂存目录只放 `manifest.json`、`main.js`、`LICENSE.txt` 三个普通文件。README、测试和生成的安装包都放在外面。输出路径应使用尚未存在的文件名。 |
-| 打包成功，导入时试运行失败 | 宿主会实际执行脚本。检查 `globalThis.luotopiaPlugin`、两个必填方法，以及每个入口首次渲染的节点和状态。网络请求、写存储和跳转应放在用户动作中。 |
+| 打包成功，导入时试运行失败 | 导入时宿主会实际执行脚本。请检查 `globalThis.luotopiaPlugin`、两个必填方法，以及每个入口首次渲染返回的节点和状态；网络请求、写存储和跳转应放在用户动作中。 |
 | 已安装却找不到入口 | 在插件管理中检查插件是否启用、指定入口是否可见。底部导航放不下时可横向滑动。 |
 | 安装新版本时被拒绝 | 保留插件 ID 和已有配置字段的定义，把版本从 `1.0.0` 升到 `1.0.1`，再点「导入外部插件」选择新文件。App 识别到相同 ID 后会显示「更新插件与授权」。 |
 

@@ -1,49 +1,34 @@
-# 本次版本交付
+# 课程版本交付记录
 
-## 从验收包到公开 Release
+## 源码与版本
 
-1. **构建**。推送或合并到 `main` 会运行 **Build signed APK**。全套 CI 通过后，签名并校验 APK、插件内容和 SHA-256。打开该次运行的 **Artifacts**，下载 `signed-apk-<完整提交 SHA>-<运行尝试序号>`。PR 和 `devops` 推送执行课程 CI。
-2. **验收**。解压得到 `luotopia.apk`、`luotopia.apk.sha256`。安装 APK 测试，用 `Get-FileHash .\luotopia.apk -Algorithm SHA256` 比对摘要，记录运行链接、提交 SHA、产物 ID 和摘要。产物 ID 可在上传步骤输出的 artifact URL 末尾找到。有仓库读取权限并已登录 GitHub 的用户可下载有效期内的 Actions 产物。
-3. **发布**。确认分发授权与验收结果后，给已验收的 SHA 创建标签并推送。将下面示例中的 SHA 和产物 ID 替换为实际值：
+官方源码基线及 `v1.1.0` 标签目标：`5043073a52378968e5f67327cb3752b515d5faa9`。公开入口：[仓库](https://github.com/awaqwq23/open-source-ecosystem-capstone)、[v1.1.0](https://github.com/awaqwq23/open-source-ecosystem-capstone/releases/tag/v1.1.0)。课程副本在这一基线上补充文档；最终文档提交和本地课程标签由外层交付说明登记，官方标签保持原样。
 
-   ```powershell
-   git tag -a course-v0.1.0 <已验收的提交SHA> -m "发布课程验收版" -m "Artifact-ID: 123456789"
-   git push origin refs/tags/course-v0.1.0
-   ```
+## 直接实测的验收制品
 
-4. **领取**。**Publish tagged APK** 会核对标签提交、成功的 main 构建、产物 ID 与摘要，将原 APK 和校验文件上传到草稿后公开。最终下载入口是 **Releases → 对应标签 → Assets**。标签发布不重新签名或编译。
+- 文件：`已验证交付物/luotopia.apk`，101866215 字节。
+- SHA-256：`1866e55cd93e03752bc47fec9f4de33180be516a1300c814d7c617ca36fd2c24`。
+- 来源：[成功构建47538021733](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47538021733)，artifact `15939859839`，名称 `signed-apk-5043073a52378968e5f67327cb3752b515d5faa9-1`。
+- 内部版本：1.0.0 / versionCode 22。该制品与官方 v1.1.0 对应同一源码提交，课程包按模拟器直接实测结果选用此制品。
+- 第三台 MuMu Android 15 模拟器完成五卡测试。图书借阅保存后重开可读，课程给分保存 87.5 后均值为 87.50，学习资料可检索和分享，蹭课可往返翻页，校园新闻可刷新并打开原文链接。前两次借阅用例失败，最后一次五项全部通过（20261206012243-results.json）。测试后已清理样例。
 
-**命名与重试**。支持 `v1.2.3`、`course-v0.1.0` 及 `-rc.1` 等预发布后缀。一个提交只有一份有效候选产物时可省略 `Artifact-ID`。有多份时，使用附注标签明确选择验收过的那份。来源不符、构建失败、产物过期或摘要有误时停止发布；若仅上传中断，在原标签运行中选择 **Re-run failed jobs**。产物过期后须重新构建并验收，再以有效的版本标签发布。
+## 正式 v1.1.0 的关系
 
-**版本与权限**。APK 内部版本在构建时确定，默认版本名取自 `src/Luotopia-app/pubspec.yaml` 的 `version` 字段中 `+` 前的部分，Android 版本号默认使用构建运行序号。可在 main 手动运行 **Build signed APK** 覆盖这两个值。仓库的 Actions Secrets 需配置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。公开发布作业需要读取 Actions 产物并写入 Release 的权限。
+[正式 APK](https://github.com/awaqwq23/open-source-ecosystem-capstone/releases/download/v1.1.0/luotopia.apk) 与[摘要文件](https://github.com/awaqwq23/open-source-ecosystem-capstone/releases/download/v1.1.0/luotopia.apk.sha256)均可公开下载；正式 APK 实算 SHA-256 为 `5a99d42a1ce50f0a9c37bffa63a533ed19b7107f4d6ea2c4b2723ab821602d4c`。构建 [47545989092](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47545989092) 运行成功；标签发布运行 [47547545741](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47547545741) 记录为 failure，公开 Release 资产虽已另行核实可用，但不能将该工作流记为成功。
 
-## 本次修复验证
+两份 APK 各含 2254 个 ZIP 条目，其中 2253 项未压缩内容摘要一致。唯一差异在于 AndroidManifest.xml 的 versionName 1.0.0→1.1.0、versionCode 22→23；classes.dex、15 项原生 lib、842 项 assets、1292 项 res 与 resources.arsc 均相同。v2 签名块不同，但签名证书相同（SHA-256 `1ccebf4e8128dc91c56b15310b1a65abcb37fcbb6f7421d4b9e259ffc5f90780`，CN=Luotopia）。正式 APK 未另行安装重测五卡，模拟器通过结论仅对应上节的验收制品。
 
-签名 Secrets 已配置，main 构建 [46268819468](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/46268819468) 已通过测试、签名与产物上传。此运行不包含后续本地许可证补充，合并后需重新构建和验收。发布校验会检查 APK 内插件及完整许可声明。签名预检仅检查输入存在与 Base64 格式，实际密钥和密码由构建验证。
+## 使用与检查
 
-## 课程验收记录
+在 Windows PowerShell 中进入交付物目录：
 
-> 2026-11-21插件重构已完成本地测试构建和独立模拟器验证，实际结果见 [插件实现与验收说明](../docs/plugins/IMPLEMENTATION.md)。以下保留课程正式发布模板与历史记录，不代表当前本地验证状态；最终提交、Tag、组员Review及许可确认仍未完成，发布决定保持HOLD。
+```powershell
+Get-FileHash .\luotopia.apk -Algorithm SHA256
+adb install -r .\luotopia.apk
+```
 
-- **版本及选择理由** `course-v0.1.0` 为计划中的首次课程验收版本。
-- **最终 Commit（完整 SHA）** 待冻结并验证最终提交。原项目基线为 `e40a726a2aff07fdd17be15668f8180bebecac53`。
-- **Tag 及其目标 Commit（完整 SHA）** 待打 Tag 后填写。
-- **工作区状态、构建／测试结果及 CI 真实状态** [devops 基线 CI](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/44892904164) 成功。最终课程版本的 main 发布运行及安装结果待登记。
-- **交付物名称、环境要求与运行命令** 计划交付 Android APK。实际文件名、系统版本、安装命令及 App 样例入口待实测。 [交付物目录](已验证交付物/README.md)
-- **交付物 SHA-256、原件／副本一致性** 待取得制品并解包后填写实际摘要和比对结果。
-- **核心场景及扩展操作的实际结果** 最终 APK 需复核插件导入、启停、入口展示与原业务回归。
-- **本次变化、已知限制与未验证范围** 项目目录、设计初稿和合成样例已整理。运行时插件已合入，最终签名制品及课程验收记录待核对。
-- **发布决定** **HOLD**。课程场景、质量检查和制品一致性尚未完成验收。
+需使用可运行 APK 的 Android 环境；本次模拟器实测证据对应 MuMu 模拟器第三台。构建环境与源码测试入口见根目录 README；本次整理未重跑全套 Flutter 测试，CI 结果以链接记录为准。五卡测试结束后，已清理借阅、给分及收藏样例。
 
-## 提交前自检
+交付范围包括源码、完整可达的 Git 协作历史、文档、依赖声明、许可证、样例，以及唯一经模拟器直接实测的 APK。根目录 README 已登记实质贡献与交叉审查证据；目前尚缺成员个人身份信息、部分独立审查记录及个人 AI 使用说明。
 
-- [ ] 设计 Word 包含架构图、关键流程图、扩展示例，与最终代码一致。
-- [ ] 核心场景有可重复样例，独立扩展可单独打包、启用、禁用并按约定处理错误。
-- [ ] 正常、边界／失败和扩展接入有断言，已验证故意改错能触发测试失败。
-- [ ] 构建与测试命令经实测，基础检查已执行，CI 有真实成功记录。
-- [ ] 四人均有实质代码或测试提交，留存真实交叉审查及 AI 核验。
-- [ ] 工作区干净，Tag 对应最终 Commit。实际安装和运行已验证，制品副本摘要一致。
-- [ ] ZIP 包含 `.git`、源码、测试、设计 Word、依赖声明、许可、小样例和运行配置。清理秘密、缓存、IDE 文件和无关大文件。
-- [ ] 从新目录解压最终 ZIP，按 README 复跑并核对 APK 摘要。
-
-从干净的最终提交构建。核对 Tag 后，在提交 ZIP 的暂存副本填写本文件，并把 APK 放在 `project/release/已验证交付物/`。仓库以根目录 `release/` 管理课程模板。上传前以老师确认的外层 ZIP 结构为准。
+本次对验收 APK 运行仓库内的插件包一致性检查并通过；Python SDK 的 8 项测试与课程工具的 11 项测试均通过，学习统计、模拟课表、随包插件及桥接检查也已通过。

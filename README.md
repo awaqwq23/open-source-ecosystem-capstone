@@ -4,11 +4,11 @@
 
 ## 用户、场景与范围
 
-本轮在原 Flutter App 中实现统一插件机制，覆盖导航大模块（navigation）、校园卡片（campusCard）、设置功能行（settingsRow）。内置功能继续复用原生页面和业务服务；Android可导入独立JavaScript插件包，经预览、授权、试运行后生效，无需因导入、启用或停用重新打包宿主。其他平台保留原内置功能和插件管理，外部执行返回UNSUPPORTED_RUNTIME。
+本轮在原 Flutter App 中实现统一插件机制，覆盖导航大模块（navigation）、校园卡片（campusCard）、设置功能行（settingsRow）。内置功能继续复用原生页面和业务服务；Android 可导入独立 JavaScript 插件包，经预览、授权、试运行后生效，无需因导入、启用或停用重新打包宿主。其他平台保留原内置功能和插件管理，外部执行返回 UNSUPPORTED_RUNTIME。
 
-本仓库是 [Enchograph/Luotopia](https://github.com/Enchograph/Luotopia) 的课程 fork，基线为 `e40a726`。通过 [课程仓库](https://github.com/awaqwq23/open-source-ecosystem-capstone) 访问。实现位置、使用步骤和验收记录见 [插件实现与验收说明](docs/plugins/IMPLEMENTATION.md)，已在Android 35独立模拟器验证同一APK导入外部插件运行。
+本仓库是 [Enchograph/Luotopia](https://github.com/Enchograph/Luotopia) 的课程 fork，基线为 `e40a726`，可通过[课程仓库](https://github.com/awaqwq23/open-source-ecosystem-capstone)访问。实现位置、使用步骤和验收记录见[插件实现与验收说明](docs/plugins/IMPLEMENTATION.md)，已在 Android 35 独立模拟器上验证同一 APK 导入并运行外部插件。
 
-原“课表日期展开/CSV单扩展”属于旧方案资料，未作为本轮插件接入。`docs/DESIGN.docx` 仍是旧方案，最终提交教师的Word需要与当前 [系统插件设计](docs/superpowers/specs/2026-11-21-system-plugin-design.md) 和 [SPI](docs/plugins/SPI-v1.md) 统一更新，不能把旧Word当作当前实现说明。
+当前设计见[系统设计文档](docs/DESIGN.docx)、[系统插件设计](docs/superpowers/specs/2026-11-21-system-plugin-design.md) 和 [SPI](docs/plugins/SPI-v1.md)。历史 CSV 样例保留为旧方案资料。
 
 ```text
 project/                        仓库根目录
@@ -30,7 +30,7 @@ project/                        仓库根目录
 │  └─ samples/                 学习时长插件示例；另保留旧CSV资料
 ├─ .github/workflows/           CI
 └─ release/
-   ├─ 已验证交付物/              APK 放置位置
+   ├─ 已验证交付物/              验收制品索引
    └─ RELEASE.md
 ```
 
@@ -47,9 +47,9 @@ flutter analyze
 flutter build apk --debug
 ```
 
-在干净目录准备 `.env`，其中只填环境地址等公开示例配置。上述为本地命令，不代表当前提交已经完成测试或构建；实际结果见实现与验收说明。 [原项目开发说明](docs/UPSTREAM-DEVELOPMENT.md)
+在干净目录准备 `.env`，其中只填环境地址等公开示例配置。构建记录与设备验收结果见[课程发布记录](release/RELEASE.md)。 [原项目开发说明](docs/UPSTREAM-DEVELOPMENT.md)
 
-独立 [学习时长示例](src/samples/plugins/study-time/README.md) 同时贡献三个入口，输入30,45计算75分钟，并通过preferences展示目标配置。打包命令见 [SDK说明](src/plugin/luotopia-plugin-sdk/README.md)。旧 [CSV合成样例](src/samples/timetable-date-export.json) 只保留为历史资料，未接入App。当前本地测试APK、插件包及摘要见 [实现与验收说明](docs/plugins/IMPLEMENTATION.md)；[课程发布记录](release/RELEASE.md) 仍用于最终提交，尚未发布。
+独立[学习时长示例](src/samples/plugins/study-time/README.md)同时贡献三个入口，输入 30,45 计算 75 分钟，并通过 preferences 展示目标配置。打包命令见 [SDK 说明](src/plugin/luotopia-plugin-sdk/README.md)。旧 [CSV 合成样例](src/samples/timetable-date-export.json) 只保留为历史资料，未接入 App。开发阶段的本地测试 APK、插件包及摘要见[实现与验收说明](docs/plugins/IMPLEMENTATION.md)；[课程发布记录](release/RELEASE.md)记录源码、实际验收 APK 和公开 v1.1.0 制品的对应关系。
 
 ## 首页课表和教务文件
 
@@ -57,40 +57,42 @@ flutter build apk --debug
 
 新建或编辑课程时，先填课程名、老师、地点和备注。需要批量排课时，设置开学日期，再选择周次、星期和节次。开学日期所在周的周一是第一周的起点，相邻节次合为一次上课，跳开的节次分别排课。
 
-通过「课程方格模式设置 → 课程表管理」导入教务 JSON 文件，或点课程表右侧的导出按钮分享文件。文件沿用武大教务个人课表的 `kbList`。一行可包含课程名 `kcmc`、教师 `xm`、地点 `cdmc`、备注 `bz`、周次 `zcd`、星期 `xqj`、节次 `jcs` 和精确起止时间 `kssj`、`jssj`。导出的文件附带第一周周一 `weekOneMonday`；导入时可确认日期，原课表保留。文件交换在本机完成。
+通过「课程方格模式设置 → 课程表管理」导入教务 JSON 文件，或点击课程表右侧的导出按钮分享文件。文件沿用武大教务个人课表的 `kbList`，一条记录可包含课程名 `kcmc`、教师 `xm`、地点 `cdmc`、备注 `bz`、周次 `zcd`、星期 `xqj`、节次 `jcs` 及精确起止时间 `kssj`、`jssj`。导出文件附带第一周周一 `weekOneMonday`；导入时可确认日期并保留原课表。文件交换均在本机完成。
 
 ## 核心与扩展
 
-主页、校园和设置是受保护核心导航，账户、通用设置、备份和插件管理保持可达。清单、论坛、AI及其他可选贡献可在允许范围内管理。稳定ID决定身份与路由，改显示名不改变业务；隐藏单入口与停用/卸载整个插件分开处理。
+主页、校园和设置属于受保护的核心导航，账户、通用设置、备份和插件管理始终可达；清单、论坛、AI 及其他可选扩展可在允许范围内调整。身份与路由由稳定 ID 决定，修改显示名不影响原有功能；隐藏单个入口与停用/卸载整个插件分别处理。
 
-外部包固定manifest.json、main.js、LICENSE.txt三个载荷，通过SDK的Python标准库工具生成 `.luoplugin`。宿主校验JSON界面和权限、限制执行与资源；备份不携带脚本和执行授权，恢复数据先封存，同ID重新导入仍需确认复用。SQLite与插件文件的失败补偿不等于真实断电原子提交。 [扩展入口](src/plugin/README.md) · [实现与限制](docs/plugins/IMPLEMENTATION.md)
+外部插件包固定包含 manifest.json、main.js、LICENSE.txt 三个文件，通过 SDK 的 Python 标准库工具生成 `.luoplugin`。宿主校验 JSON 界面与权限，并限制脚本执行和资源占用；备份不包含脚本与执行授权，恢复的数据先封存，同 ID 插件重新导入时仍需确认才可复用。SQLite 与插件文件的失败补偿不等于真实断电下的原子提交。[扩展入口](src/plugin/README.md) · [实现与限制](docs/plugins/IMPLEMENTATION.md)
 
 ## 测试与检查
 
-从 `src/Luotopia-app/` 运行 `flutter test`、`flutter analyze` 和 `flutter build apk --debug`。工具测试从仓库根目录运行，命令见 [测试说明](src/test/README.md)。测试覆盖声明、管理、包校验、表单和故障行为；单元或工具检查不能替代Android实际导入、资源释放与原页面截图验收。
+在 `src/Luotopia-app/` 下运行 `flutter test`、`flutter analyze` 和 `flutter build apk --debug`；在仓库根目录运行工具测试，命令见 [测试说明](src/test/README.md)。测试覆盖声明、管理、包校验、表单和故障处理；单元测试或工具检查不能替代 Android 端的实际导入、资源释放与原页面截图验收。
 
-本轮Flutter全套83项测试、全App静态分析及Android原生运行时4项测试通过；实际UI与44对受控视觉比较的范围和限制见 [实现与验收说明](docs/plugins/IMPLEMENTATION.md)。
+插件机制早期验收记录中，Flutter 全套 83 项测试、全 App 静态分析及 Android 原生运行时 4 项测试通过；实际 UI 验证与 44 对受控视觉比对的范围和限制见 [实现与验收说明](docs/plugins/IMPLEMENTATION.md)。
 
-[课程 CI 配置](.github/workflows/course-check.yml) 和 [GitHub运行记录](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/workflows/course-check.yml) 可用于核对对应提交。历史运行不代表本轮提交状态；远程CI与最终制品结果需记录实际提交和日志。
+可通过 [课程 CI 配置](.github/workflows/course-check.yml) 和 [GitHub 运行记录](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/workflows/course-check.yml) 核对对应提交。历史运行记录不代表本轮提交状态；核验远程 CI 与最终制品时，需记录对应的实际提交和日志。
 
 推送或合并到 `main` 后，[构建工作流](.github/workflows/release-apk.yml) 执行全套 CI，并将签名 APK 与 SHA-256 保存到 Actions 的 Artifacts 供验收。给该提交推送版本标签后，[发布工作流](.github/workflows/publish-tagged-apk.yml) 才将同一份文件公开到 Releases。签名配置、打标签示例和重试见[发布说明](release/RELEASE.md)。
 
 ## 协作与贡献入口
 
-在 GitHub Issues 或 PR 说明问题与验收条件，在个人分支提交改动。由另一位实际组员审查，作者回应或修正后由审查人复核，再由小组确认合并。保存实际作者、审查人、审查提交、意见和处理结果。平台不可用时把同样信息写入 README。
+在 GitHub Issues 或 PR 中说明问题与验收条件，并在个人分支提交改动。由另一位组员审查，作者回应或修改后交审查人复核，再由小组确认合并。需保存作者、审查人、所审提交、审查意见及处理结果；平台不可用时将上述信息写入 README。
 
-当前代表性改动为 [交付结构 PR #1](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/1)。真实组内 Review 及处理结果待成员完成后登记。
+组号：________。下表依据公开 PR、审查意见和 Git 提交整理。
 
-## 成员贡献与AI核验
+## 成员贡献与 AI 核验
 
-| 姓名／学号 | 本人实质改动及 Commit／PR | 审查他人的改动及结果 | 关键决策与 AI 核验 |
-| --- | --- | --- | --- |
-| 陈同学／待填 | 本次课程核心改动待填写 | 待填写 | 待本人填写 |
-| 曾同学／待填 | 独立扩展改动待填写 | 待填写 | 待本人填写 |
-| awa／待填 | 页面与测试改动待填写 | 待填写 | 待本人填写 |
-| 李同学／待填 | 测试与发布改动待填写 | 待填写 | 待本人填写 |
+| 姓名 | 学号 | 公开账号 | 可核对实质贡献 | 公开审查记录 |
+| --- | --- | --- | --- | --- |
+|  |  | awaqwq23（Git 提交亦见 awaqwq233） | [#2](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/2) 插件机制；[#15](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/15) 开发指南；[#16](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/16) SPI 示例与预检测试；[#25](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/25) 校园五卡补全 | [#19 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19#pullrequestreview-6185026729) 指出旧版备份兼容问题；[#18 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6185345910) 复核 TLS 并登记后续读端修复 |
+|  |  | xiaoxiaolanfeng（Git 作者 lyh221） | [#7](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/7) 图书；[#8](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8) 蹭课；[#9](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/9) 给分；[#10](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/10) 资料；[#11–14](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/11) 返回栈与记账、作业、空档插件 | [#18 请求修改](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6166408852) 指出 TLS 握手取消和超时资源释放问题 |
+|  |  | Enchograph | [#18](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18) TLS/SNI；[#19](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19) 内置插件备份；[#20](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20) 核心导航默认顺序 | [#18 回复](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#issuecomment-7398273360) 解释 RawSecureSocket 修复及149 passed / 1 skipped；独立审查他人的公开证据尚未确认 |
+|  |  | Mushayuki | [#4](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/4)、[#5](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/5) CI/签名发布；[#17](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/17) 许可；提交 `1a7f51c` 项目版本构建 | [#17 自审](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/17#pullrequestreview-6103238820) 登记11项检查；独立审查他人的公开证据尚未确认 |
 
-填写实际修改和审查结果。AI 核验记录一项建议、采用或拒绝的决定、验证方法及结果。未使用填写“未使用”。
+Review 处理结果：已按评审意见补齐 TLS 取消/超时处理，后续读端关闭修复提交于 `9ae40c7` 并合入 `3d92805`；备份兼容修复提交于 `5f6dc0f` 并合入 `dd0cc10`。核对时 #22、#24 仍显示未合并，但对应修复已通过集成提交合入当前基线，核验时需结合提交记录查看。
+
+AI 辅助核验的已知记录：本次交付整理使用 AI 比对公开 PR/Actions、Git 提交和 APK 摘要，发现同一源码的两份 APK 版本字段不同，因此选择五卡直接实测的 APK 作课程验收物，并分别登记正式版。测试记录保留早期失败和后续通过结果。各成员开发阶段采用或拒绝 AI 建议的个人记录尚未取得，需由本人补充；不据此登记“未使用”。
 
 ## 许可与已知限制
 

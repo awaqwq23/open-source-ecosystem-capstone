@@ -1,12 +1,12 @@
 # Luotopia 插件 SPI v1 接口设计
 
-状态：2026-11-21实现契约，按当前App与独立SDK对齐；不是全部验收完成的声明。外部JavaScript执行目前仅开放Android，其余平台保留原内置功能和插件管理，外部导入/执行返回 `UNSUPPORTED_RUNTIME`。真机、资源故障、发行包导入和视觉检查仍按第9节逐项取证。需求与默认模块清单见[系统插件重构设计](../superpowers/specs/2026-11-21-system-plugin-design.md)。
+状态：2026-11-21实现契约，已与当前App及独立SDK对齐，不代表全部验收已经完成。外部JavaScript执行目前仅向Android开放，其余平台保留原有内置功能和插件管理，外部导入/执行返回 `UNSUPPORTED_RUNTIME`。真机、资源故障、发行包导入和视觉检查仍须按第9节逐项取证。需求与默认模块清单见[系统插件重构设计](../superpowers/specs/2026-11-21-system-plugin-design.md)。
 
 ## 1. 契约边界
 
 统一三个贡献位置：`navigation`、`campusCard`、`settingsRow`。内置原生插件与外部JavaScript插件共享身份、贡献、管理状态和错误语义；原生插件内部可复用原Flutter Widget，外部包只能通过JSON协议与宿主能力通信。
 
-宿主启动时注册受信内置目录，读取已经验证的外部包索引，按用户配置生成三个入口集合。外部插件按需激活，不在启动时无条件执行所有包。导入后更新注册表和界面，不重编译App。
+宿主启动时注册受信内置目录，读取已校验的外部包索引，并按用户配置生成三个入口集合。外部插件按需激活，启动时不无条件执行所有包；导入后直接更新注册表和界面，无需重新编译App。
 
 “注册了导航项”不等于“插件业务运行成功”：发现、校验、启用、渲染、交互是独立阶段，分别报告失败。
 
@@ -21,7 +21,7 @@ study-time.luoplugin
 └─ LICENSE.txt             # 作者提供的许可说明
 ```
 
-图标先使用宿主公开的图标名，不加载外部字体、HTML、SVG或原生库；脚本可由作者自己的构建工具提前打包，但App不执行npm安装，也不下载运行时模块。只接受源码，不接收与引擎版本绑定的JS字节码。
+图标当前仅使用宿主公开的图标名，不加载外部字体、HTML、SVG或原生库；脚本可由作者用构建工具预先打包，但App不执行npm安装，也不在运行时下载模块。仅接受源码，不接受与引擎版本绑定的JS字节码。
 
 ```json
 {
@@ -51,23 +51,23 @@ study-time.luoplugin
 约定：
 
 - `id` 为小写反向域名形式，最长96字符，符合 `^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$`；禁止 `luotopia.` 保留前缀。显示名与作者不是身份凭据。
-- 贡献ID与viewId符合 `^[a-z][a-z0-9_-]{0,47}$`。唯一键由宿主计算为 `pluginId/contributionId`，包不能指定别的插件的键。
+- 贡献ID与viewId须符合 `^[a-z][a-z0-9_-]{0,47}$`。唯一键由宿主按 `pluginId/contributionId` 计算生成，插件包不能指定其他插件的键。
 - 首版 `schemaVersion=1`、`apiVersion=1` 必须精确匹配；未知能力或节点类型明确拒绝，不猜测执行。
-- `version` 使用发布版 `major.minor.patch` 三个非负整数，字符串最长32字符，不接受前导零/预发布标识；更新必须更高版本。此规则服务于首版明确版本比较，不冒充完整SemVer解析器。
-- `entry` 固定 `main.js`。不可包含路径穿越、绝对路径、盘符、反斜杠、符号链接或重复/大小写等价条目。
-- 首版包必须恰好有这3个文件，压缩包最多5MiB，解压总量最多10MiB，manifest最多64KiB，脚本最多2MiB，LICENSE.txt最多1MiB；脚本/许可不能仅有空白或BOM。解压时按实际流量计数，不信任ZIP声称的大小；manifest拒绝重复JSON键。活动包、保留包元信息、活动数据与封存数据按pluginId去重后合计最多16个命名空间，卸载保留数据仍占名额；整个插件状态文件最多64MiB。可在插件管理“待重新导入”行永久删除不再需要的保留数据释放名额。
+- `version` 采用发布版 `major.minor.patch` 三个非负整数格式，字符串最长32字符，不接受前导零/预发布标识；更新时必须提供更高版本。该规则用于首版确定性版本比较，不作为完整SemVer解析器。
+- `entry` 固定为 `main.js`。包内条目不可包含路径穿越、绝对路径、盘符、反斜杠、符号链接，也不允许重复或大小写等价条目。
+- 首版包必须恰好包含这3个文件：压缩包最多5MiB，解压总量最多10MiB，manifest最多64KiB，脚本最多2MiB，LICENSE.txt最多1MiB；脚本/许可不能仅含空白字符或BOM。解压时按实际读取字节计数，不信任ZIP头声称的大小；manifest拒绝重复JSON键。活动包、保留包元信息、活动数据与封存数据按pluginId去重后合计最多16个命名空间，卸载后保留的数据仍占名额；整个插件状态文件最多64MiB。可在插件管理“待重新导入”行永久删除不再需要的保留数据以释放名额。
 - 外部包不能提供 `core`、`nativeBuilder`、`route`、`protected` 等宿主字段；外部贡献只指向本包声明的viewId。
 - 每个贡献必须声明 `allowedViews`，包含自己的根viewId且只能引用包内views。子页面导航继承当前贡献身份；共享页面必须被多个贡献分别显式允许，隐藏其中一个入口不关闭另一个合法共享入口。
-- `group` 外部只允许 `extensions`；内置设置组由宿主定义。卡片 `size` 仅 `small`/`wide`；新增贡献默认值由安装预览确认。
+- 外部插件的 `group` 只允许 `extensions`；内置设置组由宿主定义。卡片 `size` 仅支持 `small`/`wide`；新增贡献的默认值在安装预览时确认。
 - views为1..32项，单包贡献为1..32项，每个allowedViews最多32项，config最多32项，networkHosts最多16项；各ID列表不得重复。
 - name/author/license为1..128个UTF-16代码单元，description为1..2000，贡献title为1..64；配置label、选项value/label为1..128。Dart/JavaScript以UTF-16计数，SDK的Python工具采用相同规则。
 - 公开图标：`timer,tune,home,list,forum,school,settings,book,calendar,star,code,cloud,chart,info`；颜色：`sky,blue,green,amber,purple,pink,slate`。可选size/color/group缺省或null使用默认值。
 - 配置字段支持 `text`、`number`、`boolean`、`choice`，共同字段为key/type/label/default。key符合 `^[a-zA-Z][a-zA-Z0-9_]{0,47}$` 且唯一。text须有1..4096的maxLength（default允许空串）；number须有有限min/max且default在闭区间内；boolean的default必须为布尔值；choice须有1..100个 `{value,label}` 选项、value唯一且default属于其中。v1不支持秘密配置字段，不让插件把Token写入普通偏好或备份。
-- `networkHosts` 只有声明 `network.https` 才有效，使用规范小写的精确DNS主机名，不接受通配符/IP/URL/端口/尾点；整名最多253字符，每段1..63字符，当前顶级域名只接受2..63个英文字母。
+- `networkHosts` 仅在声明 `network.https` 时有效，须使用规范小写的精确DNS主机名，不接受通配符/IP/URL/端口/尾点；整名最多253字符，每段1..63字符，当前顶级域名只接受2..63个英文字母。
 
 ## 3. 外部 provider 方法
 
-`main.js` 定义一个对象 `globalThis.luotopiaPlugin`。不使用反射寻找任意函数名，不执行包自带的初始化Shell命令。
+`main.js` 须定义对象 `globalThis.luotopiaPlugin`。宿主不使用反射查找任意函数名，也不执行包自带的初始化Shell命令。
 
 ```typescript
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -107,12 +107,12 @@ interface LuotopiaPlugin {
 ```
 
 - `activate`：每次打开入口时，宿主在该页面的新引擎中调用一次，随后调用 `render`。安装和更新时，宿主也为每个贡献入口单独加载脚本，用该入口的 `contributionId` 和根 `viewId` 依次试运行这两个方法。试运行期间仅允许已获存储权限的插件读取空存储。宿主释放当前引擎后再检查下一个入口。任一入口失败即终止安装或更新，已安装的旧版本继续可用。
-- `render`：只读地生成当前声明view，允许读插件自己的数据；禁止网络请求、存储写入和导航。界面不应在每次Flutter build时重复执行脚本，只在进入/显式刷新/配置变更时发起。
+- `render`：以只读方式生成当前声明的view，允许读取插件自身数据；禁止网络请求、存储写入和导航。界面不在每次Flutter build时重复执行脚本，仅在进入/显式刷新/配置变更时调用。
 - `onAction`：由明确用户操作触发，可以使用已授权能力；返回新状态和完整新view。宿主重新验证输入、actionId、插件状态和授权，不能信任脚本传来的身份。
 - `deactivate`：尽力清理；有独立清理时限，不能依赖插件配合才真正关闭引擎。进程退出不保证调用，应使用host.storage主动保存需要保留的业务状态。
 - 同一view实例串行处理动作并防重复提交；引擎使用宿主请求序号，PluginSession对象绑定贡献身份与generation，不向插件开放自报身份的参数。卸载、停用或更新后旧generation的结果一律丢弃，不能写回新实例。
-- 一包多个入口可以有多个view实例，state按instance隔离；共享信息只通过该插件自己的storage交换。渲染器产生的输入不包含其他表单或账户字段。
-- 初始化、调用或Promise异常被转换为统一错误，不把堆栈和用户输入直接展示给普通用户。
+- 同一插件包的多个入口可拥有多个view实例，state按instance隔离；实例间仅通过该插件自身的storage共享信息。渲染器产生的输入不包含其他表单或账户字段。
+- 初始化、调用或Promise异常均转换为统一错误，不向普通用户直接展示堆栈和用户输入。
 
 ## 4. 原生界面协议
 
@@ -134,7 +134,7 @@ type ViewNode =
   | {type:"list"; id:string; items:{id:string;title:string;subtitle?:string}[]};
 ```
 
-view由宿主用现有设置/卡片/表单组件渲染，颜色引用宿主主题。校园卡片本身的封面使用manifest与用户覆盖；短按后打开插件view，避免每个列表卡片都运行脚本或抢占手势。原内置天气卡例外，继续使用原生实时组件。
+view由宿主复用现有设置/卡片/表单组件渲染，颜色引用宿主主题。校园卡片封面采用manifest声明与用户覆盖配置，短按后再打开插件view，避免列表中的每张卡片直接运行脚本或抢占手势。原内置天气卡例外，继续使用原生实时组件。
 
 每个view最多100个节点，list最多200行；总返回JSON不超过256KiB，深度不超过16；所有数值有限，所有节点ID唯一，列表行ID在本列表内唯一，字段和动作ID不得为空。拒绝未知字段/节点、函数、循环对象、BigInt、NaN、Infinity、带自定义原型或toJSON的结果。input的maxLength必须为1..4096个UTF-16代码单元，表单总量64KiB，当前view所有表单字段必须完整提供，不能夹带其他字段。超限输入应提示，不能截断业务输入后静默执行。
 
@@ -182,7 +182,7 @@ interface HostApi {
 - 停用/超时/销毁view时取消其在途请求；完成回调再次验证generation，防止取消后结果写回。
 - 宿主资源另设上限：每请求最多32次能力调用，其中HTTP最多4次；每插件HTTP最多2个并发、全局最多8个；待处理桥接请求每插件最多16个、全局最多64个。超过上限立即返回 `RESOURCE_LIMIT_EXCEEDED`，不无限排队。每动作累计网络收发最多2MiB，单插件所有在途网络缓冲最多4MiB，全局最多16MiB；按流式实际字节计费，在读取完整响应前执行限额。
 - 同时最多4个外部引擎，每插件最多3个view实例，每引擎一次只执行一个请求。当前达到上限即拒绝新激活并提示关闭一个插件，不自动驱逐实例或丢弃输入。总额度覆盖所有插件，不只依赖每引擎32MiB。
-- 配额按宿主持有的pluginId/requestId计数，不能由脚本重置；请求完成、取消或异常必须释放缓冲、并发名额和句柄。上限是首版默认值，真实设备校准时同步更新测试与文档。
+- 配额按宿主持有的pluginId/requestId计数，不能由脚本重置；请求完成、取消或异常必须释放缓冲、并发名额和句柄。上述上限为首版默认值，真实设备校准时需同步更新测试与文档。
 - v1不提供应用账户、教务Cookie、AI密钥、完整数据库、文件系统、任意URL跳转、共享事项写入等能力。以后若要新增，须单独定义最小数据模型、授权和兼容策略，不通过通用“执行命令”绕过契约。
 
 ## 6. 宿主侧 Dart SPI 与管理方法
@@ -234,7 +234,7 @@ void dispose();
 static Future<void> validatePackage(PluginPackage package);
 ```
 
-导入预览直接使用 `PluginPackage.decode` 的结果（manifest、script、license、SHA-256 digest），管理页保留该对象并展示权限/贡献/摘要；确认后把同一对象、明确授权集合和 `PluginSession.validatePackage` 传给install。更新使用同一方法的 `update:true`，没有独立update方法。install记录试运行前revision，提交时再次核对；试运行失败或revision改变不覆盖活动状态。管理层供受信宿主调用，外部JS不能提供自己的validate回调或直接调用管理API。
+导入预览直接使用 `PluginPackage.decode` 的结果（manifest、script、license、SHA-256 digest），管理页保留该对象并展示权限/贡献/摘要；确认后将同一对象、明确授权集合与 `PluginSession.validatePackage` 一并传入install。更新使用同一方法的 `update:true`，没有独立update方法。install记录试运行前revision，提交时再次核对；试运行失败或revision改变时不覆盖活动状态。管理层供受信宿主调用，外部JS不能提供自己的validate回调或直接调用管理API。
 
 实际数据类型为PluginSummary、PluginManifest、PluginContribution、PluginView/PluginResult等；source和protected由内置目录/安装路径赋值。JSON边界使用Map/List并由解析器完整校验及快照冻结，不能据Map类型推断数据已经可信。
 
@@ -248,8 +248,8 @@ static Future<void> validatePackage(PluginPackage package);
 - `setEnabled(false)`拒绝核心，解除全部贡献并终止执行；设置可选入口隐藏仅影响该贡献的公共入口，原必要共享服务仍在。
 - `restoreBuiltin`只针对内置可选目录；外部插件不能伪装调用它。
 - `uninstall`拒绝核心；内置可选插件转成停用，外部插件从活动索引移除。默认封存本插件数据和包元信息；deleteData只删除本插件数据。`restoreDefaultLayout`恢复内置项、清除覆盖/顺序，隐藏所有外部贡献但保留包与数据，外部停用状态不被自动授权恢复。
-- `forgetRetainedData(id)`清除该ID的封存数据、保留包元信息与待恢复配置；未安装时也清除其旧配置，使不再占用命名空间名额。它不删除其他插件，不能以此清理仍安装插件的活动数据。
-- 更新试运行限制副作用；v1更新不支持任意插件数据迁移钩子，配置变更只接受兼容新增可选字段，破坏性schema变更明确拒绝并说明。这样失败可真正保留旧数据，不能用仅替换包文件冒充完整回滚。
+- `forgetRetainedData(id)`清除该ID的封存数据、保留包元信息与待恢复配置；未安装时也清除其旧配置，使其不再占用命名空间名额。它不删除其他插件，不能以此清理已安装插件的活动数据。
+- 更新试运行限制副作用；v1更新不支持任意插件数据迁移钩子，配置变更只接受兼容新增可选字段，破坏性schema变更明确拒绝并说明。由此在更新失败时可完整保留旧数据，不能仅靠替换包文件冒充完整回滚。
 
 数据库备份导出为v4，兼容读取v3。插件备份区保存包ID、名称、版本、摘要、布局、非敏感配置和业务数据，不包含脚本或运行权限。没有内置插件数据时沿用schema 1并省略systemData。有内置插件数据时使用schema 2，通过systemData保存这部分数据，旧版应用无法导入。当前版本可读取两种格式，也支持历史schema 1在data中混存内置和外部插件数据。
 
@@ -280,7 +280,7 @@ sequenceDiagram
   end
 ```
 
-实际持久化区分已安装/停用，隐藏是贡献级状态；未安装不在活动目录，试运行未通过不暴露贡献。执行失败在当前session显示错误，超时等终止引擎；当前没有持久化 `installed.faulted` 状态枚举，不能把管理页仍显示已启用误当作引擎仍在运行。
+实际持久化区分已安装/停用，隐藏是贡献级状态；未安装插件不进入活动目录，试运行未通过不暴露贡献。执行失败在当前session显示错误，超时等异常会终止引擎；当前没有持久化 `installed.faulted` 状态枚举，不能把管理页仍显示已启用误当作引擎仍在运行。
 
 每次进入入口依次验证：安装→启用→贡献可见→view属于该贡献allowedViews→权限→执行。外部页面统一路由，禁止通过旧链接或伪造贡献/view组合绕过隐藏、停用或卸载。`openView`不能修改当前贡献身份；切换贡献必须由宿主合法入口触发。内部受信业务链接若使用同一功能，必须显式登记它是公开入口还是核心内部服务，不能靠未登记路由绕过规则。
 
@@ -306,7 +306,7 @@ type PluginError = Error;
 | `PERSISTENCE_FAILED` / `REVISION_CONFLICT` | 不报保存成功；保留旧状态或重新读取后提示 |
 | `UPDATE_FAILED` | 保留旧版本、配置与数据 |
 
-当前后端为仓库补丁版QuickJS绑定1.5.1：每次native调用100ms中断窗口、每请求累计JS工作500ms、含异步等待总15秒；每引擎内存32MiB、栈1MiB。调用、Promise微任务及结果序列化都在预算内，工作在独立Dart isolate。空闲session关闭时对deactivate尽力给100ms，正在执行时直接停止；补丁使native关闭不再执行pending jobs。worker在native dispose完成后才回报closed，宿主只在确认释放后归还引擎名额；1秒看门狗未收到确认则强制结束isolate并隔离保留该容量，提示重启，而不是仅凭Isolate.kill宣称native堆已释放。当前外部后端只开放Android，其他平台报告UNSUPPORTED_RUNTIME。上述上限仍需真机死循环/无限微任务/巨大getter/分配及资源释放校准，不在本文登记通过。
+当前后端为仓库补丁版QuickJS绑定1.5.1：每次native调用100ms中断窗口、每请求累计JS工作500ms、含异步等待总15秒；每引擎内存32MiB、栈1MiB。调用、Promise微任务及结果序列化都在预算内，均在独立Dart isolate中运行。空闲session关闭时尽量为deactivate预留100ms，正在执行时直接停止；补丁使native关闭不再执行pending jobs。worker在native dispose完成后才回报closed，宿主只在确认释放后归还引擎名额；1秒看门狗未收到确认则强制结束isolate并隔离保留该容量，提示重启，而不是仅凭Isolate.kill宣称native堆已释放。当前外部后端只开放Android，其他平台报告UNSUPPORTED_RUNTIME。上述上限仍需真机死循环/无限微任务/巨大getter/分配及资源释放校准，不在本文登记通过。
 
 ## 8. 最小行为示例
 
