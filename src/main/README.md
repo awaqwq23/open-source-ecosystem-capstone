@@ -9,4 +9,4 @@
 - [Go 服务端源码](../Luotopia-server)
 - [Astro 展示站源码](../Luotopia-website)
 
-外部插件运行于 Android。其他平台保留内置功能和管理界面。当前架构见[系统设计](../../docs/DESIGN.docx)，开发阶段的设备测试见[实现与验收说明](../../docs/plugins/IMPLEMENTATION.md)。
+外部插件运行于 Android。其他平台保留内置功能和管理界面。当前架构见[系统设计](../../docs/Luotopia.docx)，开发阶段的设备测试见[实现与验收说明](../../docs/plugins/IMPLEMENTATION.md)。

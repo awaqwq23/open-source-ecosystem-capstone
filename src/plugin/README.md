@@ -7,4 +7,4 @@
 - [flutter_qjs_next](flutter_qjs_next)：1.5.1仓库补丁后端，由App path依赖装配；不是外部包可携带的原生库。
 - [实现与验收说明](../../docs/plugins/IMPLEMENTATION.md)、[SPI](../../docs/plugins/SPI-v1.md)：实际使用、边界、测试与Android模拟器验证结果。
 
-旧日期CSV扩展和 `packages/timetable_date_export/` 是历史方案，未作为本轮插件实现接入。`docs/DESIGN.docx` 仍需在教师最终Word中统一更新。独立真实业务插件、作者贡献和真实组员Review由实际成员完成并登记，SDK示例不替代这些记录。
+旧日期CSV扩展和 `packages/timetable_date_export/` 是历史方案，未作为本轮插件实现接入。当前扩展的接入方式见[系统设计文档](../../docs/Luotopia.docx)，独立插件的实现和代码审查见[成员贡献记录](../../README.md)。

@@ -4,11 +4,13 @@
 
 ## 用户、场景与范围
 
+学生在校园页选择需要的工具，例如导入学习统计插件后，输入两段学习时间 30 和 45，可查看合计 75 分钟。安装前，校园页保留原有工具；安装后新增学习统计入口。输入非法时，页面显示校验提示。
+
 本轮在原 Flutter App 中实现统一插件机制，覆盖导航大模块（navigation）、校园卡片（campusCard）、设置功能行（settingsRow）。内置功能继续复用原生页面和业务服务；Android 可导入独立 JavaScript 插件包，经预览、授权、试运行后生效，无需因导入、启用或停用重新打包宿主。其他平台保留原内置功能和插件管理，外部执行返回 UNSUPPORTED_RUNTIME。
 
 本仓库是 [Enchograph/Luotopia](https://github.com/Enchograph/Luotopia) 的课程 fork，基线为 `e40a726`，可通过[课程仓库](https://github.com/awaqwq23/open-source-ecosystem-capstone)访问。实现位置、使用步骤和验收记录见[插件实现与验收说明](docs/plugins/IMPLEMENTATION.md)，已在 Android 35 独立模拟器上验证同一 APK 导入并运行外部插件。
 
-当前设计见[系统设计文档](docs/DESIGN.docx)、[系统插件设计](docs/superpowers/specs/2026-11-21-system-plugin-design.md) 和 [SPI](docs/plugins/SPI-v1.md)。历史 CSV 样例保留为旧方案资料。
+当前设计见[系统设计文档](docs/Luotopia.docx)、[系统插件设计](docs/superpowers/specs/2026-11-21-system-plugin-design.md) 和 [SPI](docs/plugins/SPI-v1.md)。历史 CSV 样例保留为旧方案资料。
 
 ```text
 project/                        仓库根目录
@@ -16,7 +18,7 @@ project/                        仓库根目录
 ├─ README.md
 ├─ LICENSE
 ├─ .gitignore
-├─ docs/DESIGN.docx
+├─ docs/Luotopia.docx
 ├─ src/
 │  ├─ Luotopia-app/             Flutter 客户端、测试与依赖
 │  ├─ Luotopia-data/            课表和校历数据
@@ -79,16 +81,16 @@ flutter build apk --debug
 
 在 GitHub Issues 或 PR 中说明问题与验收条件，并在个人分支提交改动。由另一位组员审查，作者回应或修改后交审查人复核，再由小组确认合并。需保存作者、审查人、所审提交、审查意见及处理结果；平台不可用时将上述信息写入 README。
 
-组号：________。下表依据公开 PR、审查意见和 Git 提交整理。
+本项目由第二组完成。下表依据公开 PR、审查意见和 Git 提交整理。
 
 ## 成员贡献与 AI 核验
 
-| 姓名 | 学号 | 公开账号 | 可核对实质贡献 | 公开审查记录 |
-| --- | --- | --- | --- | --- |
-|  |  | awaqwq23（Git 提交亦见 awaqwq233） | [#2](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/2) 插件机制；[#15](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/15) 开发指南；[#16](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/16) SPI 示例与预检测试；[#25](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/25) 校园五卡补全 | [#19 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19#pullrequestreview-6185026729) 指出旧版备份兼容问题；[#18 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6185345910) 复核 TLS 并登记后续读端修复 |
-|  |  | xiaoxiaolanfeng（Git 作者 lyh221） | [#7](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/7) 图书；[#8](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8) 蹭课；[#9](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/9) 给分；[#10](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/10) 资料；[#11–14](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/11) 返回栈与记账、作业、空档插件 | [#18 请求修改](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6166408852) 指出 TLS 握手取消和超时资源释放问题 |
-|  |  | Enchograph | [#18](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18) TLS/SNI；[#19](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19) 内置插件备份；[#20](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20) 核心导航默认顺序 | [#18 回复](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#issuecomment-7398273360) 解释 RawSecureSocket 修复及149 passed / 1 skipped；独立审查他人的公开证据尚未确认 |
-|  |  | Mushayuki | [#4](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/4)、[#5](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/5) CI/签名发布；[#17](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/17) 许可；提交 `1a7f51c` 项目版本构建 | [#17 自审](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/17#pullrequestreview-6103238820) 登记11项检查；独立审查他人的公开证据尚未确认 |
+| 姓名 | 学号 | 公开账号 | 可核对实质贡献 | 公开审查记录 | 本人 AI 核验记录 |
+| --- | --- | --- | --- | --- | --- |
+|  |  | awaqwq23（Git 提交亦见 awaqwq233） | [#2](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/2) 插件机制；[#15](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/15) 开发指南；[#16](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/16) SPI 示例与预检测试；[#25](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/25) 校园五卡补全 | [#19 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19#pullrequestreview-6185026729) 指出旧版备份兼容问题；[#18 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6185345910) 复核 TLS 并登记后续读端修复 | 尚未提供 |
+|  |  | xiaoxiaolanfeng（PR 发起账号） | [#7](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/7) 图书；[#8](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8) 蹭课；[#9](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/9) 给分；[#10](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/10) 资料；[#11–14](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/11) 返回栈与记账、作业、空档插件 | [#18 请求修改](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6166408852) 指出 TLS 握手取消和超时资源释放问题 | 尚未提供 |
+|  |  | Enchograph | [#18](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18) TLS/SNI；[#19](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19) 内置插件备份；[#20](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20) 核心导航默认顺序 | [#18 回复](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#issuecomment-7398273360) 解释 RawSecureSocket 修复及149 passed / 1 skipped；独立审查他人的公开证据尚未确认 | 尚未提供 |
+|  |  | Mushayuki | [#4](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/4)、[#5](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/5) CI/签名发布；[#17](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/17) 许可；提交 `1a7f51c` 项目版本构建 | [#8 班号归并审查](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8#pullrequestreview-6103531040) 指出 662 条排课记录包含 513 个教学班，并要求将共同授课教师纳入搜索。作者在提交 `b37fbc4` 修复，两项改动通过[后续 CI](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47060468966)。 | 尚未提供 |
 
 Review 处理结果：已按评审意见补齐 TLS 取消/超时处理，后续读端关闭修复提交于 `9ae40c7` 并合入 `3d92805`；备份兼容修复提交于 `5f6dc0f` 并合入 `dd0cc10`。核对时 #22、#24 仍显示未合并，但对应修复已通过集成提交合入当前基线，核验时需结合提交记录查看。
 

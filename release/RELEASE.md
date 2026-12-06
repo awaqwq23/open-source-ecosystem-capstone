@@ -2,7 +2,7 @@
 
 ## 源码与版本
 
-官方源码基线及 `v1.1.0` 标签目标：`5043073a52378968e5f67327cb3752b515d5faa9`。公开入口：[仓库](https://github.com/awaqwq23/open-source-ecosystem-capstone)、[v1.1.0](https://github.com/awaqwq23/open-source-ecosystem-capstone/releases/tag/v1.1.0)。课程副本在这一基线上补充文档；最终文档提交和本地课程标签由外层交付说明登记，官方标签保持原样。
+官方源码基线及 `v1.1.0` 标签目标：`5043073a52378968e5f67327cb3752b515d5faa9`。公开入口：[仓库](https://github.com/awaqwq23/open-source-ecosystem-capstone)、[v1.1.0](https://github.com/awaqwq23/open-source-ecosystem-capstone/releases/tag/v1.1.0)。第二组在这一基线上更新课程文档。提交 ZIP 中的外层 release/RELEASE.md 记录最终文档提交和标签；程序基线仍为 v1.1.0。
 
 ## 直接实测的验收制品
 
@@ -32,3 +32,7 @@ adb install -r .\luotopia.apk
 交付范围包括源码、完整可达的 Git 协作历史、文档、依赖声明、许可证、样例，以及唯一经模拟器直接实测的 APK。根目录 README 已登记实质贡献与交叉审查证据；目前尚缺成员个人身份信息、部分独立审查记录及个人 AI 使用说明。
 
 本次对验收 APK 运行仓库内的插件包一致性检查并通过；Python SDK 的 8 项测试与课程工具的 11 项测试均通过，学习统计、模拟课表、随包插件及桥接检查也已通过。
+
+## 课程验收决定
+
+RELEASE。提交包选用直接完成设备验收的签名 APK，配套提供学习统计插件及运行说明。课程文档更新不涉及程序源码。个人 AI 核验和部分成员互审的证据情况见项目 README。
