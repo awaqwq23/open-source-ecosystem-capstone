@@ -117,6 +117,7 @@ func (s *Service) prepareItems(items []domain.Item) []domain.Item {
 		if item.GUID == "" {
 			continue
 		}
+		extractedImages := extractImageURLs(item.ContentHTML)
 		item.ContentHTML = s.sanitizer.Sanitize(item.ContentHTML)
 		if item.ContentText == "" {
 			item.ContentText = htmlToText(item.ContentHTML)
@@ -135,7 +136,7 @@ func (s *Service) prepareItems(items []domain.Item) []domain.Item {
 		if item.PublishedAt.IsZero() {
 			item.PublishedAt = s.clock()
 		}
-		item.Images = dedupeStrings(item.Images)
+		item.Images = dedupeStrings(append(item.Images, extractedImages...))
 		item.Categories = dedupeStrings(item.Categories)
 		if item.CoverURL == "" && len(item.Images) > 0 {
 			item.CoverURL = item.Images[0]
@@ -173,6 +174,49 @@ func htmlToText(raw string) string {
 	text := inlineWhitespacePattern.ReplaceAllString(builder.String(), " ")
 	text = blankLinePattern.ReplaceAllString(text, "\n")
 	return strings.TrimSpace(text)
+}
+
+func extractImageURLs(raw string) []string {
+	if !strings.Contains(raw, "<img") {
+		return nil
+	}
+	doc, err := xhtml.Parse(strings.NewReader(raw))
+	if err != nil {
+		return nil
+	}
+	urls := make([]string, 0, 4)
+	var walk func(*xhtml.Node)
+	walk = func(node *xhtml.Node) {
+		if node.Type == xhtml.ElementNode && node.Data == "img" {
+			source := ""
+			for _, attribute := range node.Attr {
+				switch attribute.Key {
+				case "data-src":
+					source = attribute.Val
+				case "data-original":
+					if source == "" {
+						source = attribute.Val
+					}
+				case "src":
+					if source == "" {
+						source = attribute.Val
+					}
+				}
+			}
+			source = strings.TrimSpace(source)
+			if strings.HasPrefix(source, "http://") || strings.HasPrefix(source, "https://") {
+				urls = append(urls, source)
+			}
+		}
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			walk(child)
+		}
+	}
+	walk(doc)
+	if len(urls) > 30 {
+		urls = urls[:30]
+	}
+	return urls
 }
 
 func escapeHTML(value string) string {
