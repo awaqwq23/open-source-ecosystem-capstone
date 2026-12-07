@@ -149,3 +149,35 @@ func (c *Client) FetchEmptyRooms(ctx context.Context, userID, campus string, wee
 	return EmptyRoomResult{Term: termData, Rooms: rooms}, nil
 }
 
+
+// FetchClassroomFilters 返回智慧珞珈空闲教室的学期信息与楼栋筛选数据。
+func (c *Client) FetchClassroomFilters(ctx context.Context, userID string) (map[string]any, error) {
+	casCookie, _, err := c.source.SessionCookies(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	client, err := c.authorizeSmartCampus(ctx, casCookie)
+	if err != nil {
+		return nil, err
+	}
+	termText, err := c.zhljGet(ctx, client, emptyRoomTermAPI)
+	if err != nil {
+		return nil, err
+	}
+	var termDecoded map[string]any
+	if err := json.Unmarshal([]byte(termText), &termDecoded); err != nil {
+		return nil, upstreamError("智慧珞珈学期信息返回格式异常。")
+	}
+	floorText, err := c.zhljGet(ctx, client, zhljBase+"/whdxEmptyRoom/getFloor")
+	if err != nil {
+		return nil, err
+	}
+	var floorDecoded map[string]any
+	if err := json.Unmarshal([]byte(floorText), &floorDecoded); err != nil {
+		return nil, upstreamError("智慧珞珈楼栋信息返回格式异常。")
+	}
+	return map[string]any{
+		"term":     termDecoded["data"],
+		"campuses": floorDecoded["data"],
+	}, nil
+}

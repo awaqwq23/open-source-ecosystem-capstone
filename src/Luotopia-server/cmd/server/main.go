@@ -245,12 +245,10 @@ func registerOpenClaw(server *httpserver.Server, cfg config.Config, log *slog.Lo
 	vault := openclawapp.NewVaultService(repo, cipher, cfg.OpenClaw.SessionTTL, log)
 	conv := openclawapp.NewConversationService(repo, openclawapp.NewDeltaHub())
 	notiSvc := notiapp.NewService(notiinfra.NewGormRepository(db))
-	schoolRepo := schoolinfra.NewGormRepository(db)
 	tools := openclawapp.NewToolRegistry(openclawapp.ToolDeps{
 		Weather:       weatherSvc,
 		Notifications: notiSvc,
 		School:        schoolTimetableSvc,
-		SchoolRepo:    schoolRepo,
 		CourseReview:  courseReviewSvc,
 		WHU:           openclawwhu.NewClient(vault),
 	}, repo, log)

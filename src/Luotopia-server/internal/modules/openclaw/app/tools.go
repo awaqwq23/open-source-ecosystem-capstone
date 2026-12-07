@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"sort"
 	"strings"
@@ -12,8 +13,6 @@ import (
 	coursereviewapp "github.com/openwhu/luotopia/server/internal/modules/sub_apps/course_review/app"
 	coursereviewdomain "github.com/openwhu/luotopia/server/internal/modules/sub_apps/course_review/domain"
 	schoolapp "github.com/openwhu/luotopia/server/internal/modules/sub_apps/school_timetable/app"
-	schooldomain "github.com/openwhu/luotopia/server/internal/modules/sub_apps/school_timetable/domain"
-	schoolinfra "github.com/openwhu/luotopia/server/internal/modules/sub_apps/school_timetable/infra"
 	notiapp "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/notification/app"
 	notidomain "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/notification/domain"
 	weatherapp "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/weather/app"
@@ -52,7 +51,6 @@ type ToolDeps struct {
 	Weather      *weatherapp.Service
 	Notifications *notiapp.Service
 	School       *schoolapp.Service
-	SchoolRepo   *schoolinfra.GormRepository
 	CourseReview *coursereviewapp.Service
 	WHU          *whufetch.Client
 }
@@ -77,6 +75,18 @@ func NewToolRegistry(deps ToolDeps, repo *infra.Repository, log *slog.Logger) *T
 	registry.register("timetable_current", registry.timetableCurrent)
 	registry.register("scores_list", registry.scoresList)
 	registry.register("classroom_search", registry.classroomSearch)
+	registry.register("classroom_filters", registry.classroomFilters)
+	registry.register("school_timetable_terms", registry.schoolTimetableTerms)
+	registry.register("school_timetable_class_detail", registry.schoolTimetableClassDetail)
+	registry.register("scores_summary", registry.scoresSummary)
+	registry.register("timetable_import_preview", registry.timetableImportPreview)
+	registry.register("sports_projects", registry.sportsProjects)
+	registry.register("sports_venues", registry.sportsVenues)
+	registry.register("sports_availability", registry.sportsAvailability)
+	registry.register("sports_orders", registry.sportsOrders)
+	registry.register("sports_rules", registry.sportsRules)
+	registry.register("sports_bulletins", registry.sportsBulletins)
+	registry.register("sports_blacklist", registry.sportsBlacklist)
 	return registry
 }
 
@@ -161,85 +171,330 @@ func (r *ToolRegistry) notificationsList(ctx context.Context, _ string, params m
 	return map[string]any{"total": total, "items": result}, nil
 }
 
+func (r *ToolRegistry) latestSchoolTermKey(ctx context.Context) string {
+	if r.deps.School == nil {
+		return ""
+	}
+	terms, err := r.deps.School.ListTerms(ctx)
+	if err != nil || len(terms) == 0 {
+		return ""
+	}
+	return terms[0].TermKey
+}
+
 func (r *ToolRegistry) schoolTimetableSearch(ctx context.Context, _ string, params map[string]any) (any, *ToolError) {
-	if r.deps.SchoolRepo == nil {
+	if r.repo == nil {
 		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "全校课表模块未启用。"}
 	}
-	keyword := strings.ToLower(strings.TrimSpace(paramString(params, "keyword")))
-	if keyword == "" {
-		return nil, invalidArgument("缺少 keyword。")
-	}
-	limit := clamp(paramInt(params, "limit", 20), 1, 50)
 	termKey := strings.TrimSpace(paramString(params, "term_key"))
-	if termKey == "" && r.deps.School != nil {
-		terms, err := r.deps.School.ListTerms(ctx)
-		if err == nil && len(terms) > 0 {
-			termKey = terms[0].TermKey
-		}
+	if termKey == "" {
+		termKey = r.latestSchoolTermKey(ctx)
 	}
 	if termKey == "" {
 		return nil, invalidArgument("缺少 term_key，且服务端没有可用的全校课表学期。")
 	}
-	entities, err := r.deps.SchoolRepo.ListEntitiesByTerm(ctx, termKey)
+	offset := paramInt(params, "offset", 0)
+	if offset < 0 {
+		offset = 0
+	}
+	query := infra.SchoolOfferingsQuery{
+		TermKey:             termKey,
+		Keyword:             paramString(params, "keyword"),
+		CourseName:          paramString(params, "course_name"),
+		Teacher:             paramString(params, "teacher"),
+		TeachingClass:       paramString(params, "teaching_class"),
+		OpenDepartment:      paramString(params, "open_department"),
+		StudentCollege:      paramString(params, "student_college"),
+		Grade:               paramString(params, "grade"),
+		Major:               paramString(params, "major"),
+		CourseCategory:      paramString(params, "course_category"),
+		DepartmentOrCollege: paramString(params, "department_or_college"),
+		OpenType:            paramString(params, "open_type"),
+		CourseNature:        paramString(params, "course_nature"),
+		Limit:               clamp(paramInt(params, "limit", 20), 1, 80),
+		Offset:              offset,
+	}
+	items, total, err := r.repo.SearchSchoolCourseHeads(ctx, query)
 	if err != nil {
 		return nil, internalError("读取全校课表失败。")
 	}
-	courses := make(map[string]schooldomain.Course)
-	offerings := make([]schooldomain.CourseOffering, 0)
-	for _, entity := range entities {
-		switch entity.EntityType {
-		case "course":
-			var course schooldomain.Course
-			if err := json.Unmarshal(entity.Payload, &course); err == nil {
-				courses[course.ID] = course
-			}
-		case "offering":
-			var offering schooldomain.CourseOffering
-			if err := json.Unmarshal(entity.Payload, &offering); err == nil {
-				offerings = append(offerings, offering)
-			}
-		}
+	return map[string]any{
+		"term_key": termKey,
+		"total":    total,
+		"offset":   offset,
+		"has_more": offset+len(items) < total,
+		"items":    items,
+	}, nil
+}
+
+func (r *ToolRegistry) schoolTimetableTerms(ctx context.Context, _ string, _ map[string]any) (any, *ToolError) {
+	if r.deps.School == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "全校课表模块未启用。"}
 	}
-	items := make([]map[string]any, 0, limit)
-	for id, course := range courses {
-		if len(items) >= limit {
-			break
+	terms, err := r.deps.School.ListTerms(ctx)
+	if err != nil {
+		return nil, internalError("读取学期列表失败。")
+	}
+	return map[string]any{"items": terms}, nil
+}
+
+func (r *ToolRegistry) schoolTimetableClassDetail(ctx context.Context, _ string, params map[string]any) (any, *ToolError) {
+	if r.repo == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "全校课表模块未启用。"}
+	}
+	offeringID := strings.TrimSpace(paramString(params, "offering_id"))
+	if offeringID == "" {
+		return nil, invalidArgument("缺少 offering_id。")
+	}
+	termKey := strings.TrimSpace(paramString(params, "term_key"))
+	if termKey == "" {
+		termKey = r.latestSchoolTermKey(ctx)
+	}
+	if termKey == "" {
+		return nil, invalidArgument("缺少 term_key，且服务端没有可用的全校课表学期。")
+	}
+	detail, err := r.repo.SchoolClassDetail(ctx, termKey, offeringID)
+	if err != nil {
+		return nil, internalError("读取教学班详情失败。")
+	}
+	if detail == nil {
+		return nil, &ToolError{Code: ErrCodeNotFound, Message: "教学班不存在。"}
+	}
+	return detail, nil
+}
+
+func (r *ToolRegistry) classroomFilters(ctx context.Context, userID string, _ map[string]any) (any, *ToolError) {
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	result, err := r.deps.WHU.FetchClassroomFilters(ctx, userID)
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return result, nil
+}
+
+func gpaPointFor(score int) float64 {
+	switch {
+	case score >= 90:
+		return 4.0
+	case score >= 85:
+		return 3.7
+	case score >= 82:
+		return 3.3
+	case score >= 78:
+		return 3.0
+	case score >= 75:
+		return 2.7
+	case score >= 72:
+		return 2.3
+	case score >= 68:
+		return 2.0
+	case score >= 64:
+		return 1.5
+	case score >= 60:
+		return 1.0
+	default:
+		return 0
+	}
+}
+
+type scoreTermSummary struct {
+	Year     int     `json:"year"`
+	Semester int     `json:"semester"`
+	Courses  int     `json:"courses"`
+	Credits  float64 `json:"credits"`
+	GPA      float64 `json:"gpa"`
+}
+
+// scoresSummary 按 App 的 4.0 绩点公式汇总成绩。
+func (r *ToolRegistry) scoresSummary(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	year := paramInt(params, "year", 0)
+	semester := paramInt(params, "semester", 0)
+	result, err := r.deps.WHU.FetchScores(ctx, userID, year, semester)
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	termCredits := map[int]map[int][2]float64{}
+	termCourses := map[int]map[int]int{}
+	totalPoints, totalCredits, weightedScoreSum := 0.0, 0.0, 0.0
+	included := 0
+	for _, item := range result.Items {
+		if item.Score < 60 || item.Credit <= 0 {
+			continue
 		}
-		if strings.Contains(strings.ToLower(course.CourseName), keyword) ||
-			strings.Contains(strings.ToLower(course.CourseNo), keyword) {
-			items = append(items, map[string]any{
-				"type": "course", "id": id, "course_no": course.CourseNo,
-				"course_name": course.CourseName, "credits": course.Credits,
+		point := gpaPointFor(item.Score)
+		if termCredits[item.Year] == nil {
+			termCredits[item.Year] = map[int][2]float64{}
+			termCourses[item.Year] = map[int]int{}
+		}
+		acc := termCredits[item.Year][item.Semester]
+		acc[0] += point * item.Credit
+		acc[1] += item.Credit
+		termCredits[item.Year][item.Semester] = acc
+		termCourses[item.Year][item.Semester]++
+		totalPoints += point * item.Credit
+		totalCredits += item.Credit
+		weightedScoreSum += float64(item.Score) * item.Credit
+		included++
+	}
+	terms := make([]scoreTermSummary, 0)
+	for year, byTerm := range termCredits {
+		for semester, acc := range byTerm {
+			gpa := 0.0
+			if acc[1] > 0 {
+				gpa = acc[0] / acc[1]
+			}
+			terms = append(terms, scoreTermSummary{
+				Year: year, Semester: semester, Courses: termCourses[year][semester],
+				Credits: acc[1], GPA: gpa,
 			})
 		}
 	}
-	sort.Slice(items, func(i, j int) bool {
-		return items[i]["course_name"].(string) < items[j]["course_name"].(string)
-	})
-	for _, offering := range offerings {
-		if len(items) >= limit*2 {
-			break
+	for i := 0; i < len(terms); i++ {
+		for j := i + 1; j < len(terms); j++ {
+			left, right := terms[i], terms[j]
+			if right.Year > left.Year || (right.Year == left.Year && right.Semester > left.Semester) {
+				terms[i], terms[j] = terms[j], terms[i]
+			}
 		}
-		haystack := strings.ToLower(offering.TeachingClassName + " " + offering.OpenCollege + " " + offering.SearchText)
-		if !strings.Contains(haystack, keyword) {
-			continue
-		}
-		courseName := ""
-		if course, ok := courses[offering.CourseID]; ok {
-			courseName = course.CourseName
-		}
-		items = append(items, map[string]any{
-			"type": "offering", "id": offering.ID, "course_id": offering.CourseID,
-			"course_name": courseName, "teaching_class": offering.TeachingClassName,
-			"open_college": offering.OpenCollege, "course_nature": offering.CourseNature,
-			"course_category": offering.CourseCategory, "people_raw": offering.PeopleRaw,
-			"capacity": offering.Capacity, "selected_count": offering.SelectedCount,
-		})
 	}
-	if len(items) > limit {
-		items = items[:limit]
+	gpa := 0.0
+	average := 0.0
+	if totalCredits > 0 {
+		gpa = totalPoints / totalCredits
+		average = weightedScoreSum / totalCredits
 	}
-	return map[string]any{"term_key": termKey, "items": items}, nil
+	return map[string]any{
+		"course_count":  included,
+		"total_credits": totalCredits,
+		"gpa":           gpa,
+		"average_score": average,
+		"terms":         terms,
+	}, nil
+}
+
+func (r *ToolRegistry) timetableImportPreview(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	year, semester := resolveTerm(params)
+	includeDates := paramBool(params, "include_dates", true)
+	firstWeekMonday := ""
+	if includeDates && r.deps.School != nil {
+		termKey := fmt.Sprintf("%d-%d-%d", year, year+1, semester)
+		if terms, err := r.deps.School.ListTerms(ctx); err == nil {
+			for _, term := range terms {
+				if term.TermKey == termKey {
+					firstWeekMonday = term.FirstWeekMonday
+					break
+				}
+			}
+		}
+	}
+	preview, err := r.deps.WHU.FetchTimetablePreview(ctx, userID, year, semester, firstWeekMonday)
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	if !includeDates {
+		for i := range preview.Occurrences {
+			preview.Occurrences[i].Dates = nil
+		}
+	}
+	return preview, nil
+}
+
+func (r *ToolRegistry) sportsProjects(ctx context.Context, userID string, _ map[string]any) (any, *ToolError) {
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	result, err := r.deps.WHU.SportsProjects(ctx, userID)
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return result, nil
+}
+
+func (r *ToolRegistry) sportsVenues(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	result, err := r.deps.WHU.SportsVenues(ctx, userID, strings.TrimSpace(paramString(params, "keyword")), paramInt(params, "venue_id", 0))
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return result, nil
+}
+
+func (r *ToolRegistry) sportsAvailability(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	result, err := r.deps.WHU.SportsAvailability(
+		ctx, userID,
+		paramInt(params, "sports_type_id", 0),
+		paramInt(params, "venue_id", 0),
+		paramInt(params, "area_id", 0),
+		strings.TrimSpace(paramString(params, "date")),
+	)
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return result, nil
+}
+
+func (r *ToolRegistry) sportsOrders(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	result, err := r.deps.WHU.SportsOrders(
+		ctx, userID,
+		strings.TrimSpace(paramString(params, "order_no")),
+		paramString(params, "sports_type_title"),
+		paramString(params, "status"),
+		paramInt(params, "page", 1),
+		paramInt(params, "page_size", 10),
+	)
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return result, nil
+}
+
+func (r *ToolRegistry) sportsRules(ctx context.Context, userID string, _ map[string]any) (any, *ToolError) {
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	result, err := r.deps.WHU.SportsRules(ctx, userID)
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return result, nil
+}
+
+func (r *ToolRegistry) sportsBulletins(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	result, err := r.deps.WHU.SportsBulletins(ctx, userID, paramInt(params, "page", 1), paramInt(params, "page_size", 10))
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return result, nil
+}
+
+func (r *ToolRegistry) sportsBlacklist(ctx context.Context, userID string, _ map[string]any) (any, *ToolError) {
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	result, err := r.deps.WHU.SportsBlacklist(ctx, userID)
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return result, nil
 }
 
 func mapCourseReviewError(err error) *ToolError {
@@ -343,6 +598,8 @@ func mapWhuError(err error) *ToolError {
 			return &ToolError{Code: ErrCodeLoginRequired, Message: whuErr.Message}
 		case whufetch.CodeTimeout:
 			return &ToolError{Code: ErrCodeTimeout, Message: whuErr.Message}
+		case ErrCodeInvalidArgument:
+			return invalidArgument(whuErr.Message)
 		default:
 			return &ToolError{Code: ErrCodeUpstreamUnavailable, Message: whuErr.Message}
 		}
@@ -414,6 +671,26 @@ func paramInt(params map[string]any, key string, fallback int) int {
 		}
 	}
 	return fallback
+}
+
+func paramBool(params map[string]any, key string, fallback bool) bool {
+	if params == nil {
+		return fallback
+	}
+	value, ok := params[key]
+	if !ok || value == nil {
+		return fallback
+	}
+	switch typed := value.(type) {
+	case bool:
+		return typed
+	case string:
+		return typed == "true" || typed == "1"
+	case float64:
+		return typed != 0
+	default:
+		return fallback
+	}
 }
 
 func clamp(value, low, high int) int {
