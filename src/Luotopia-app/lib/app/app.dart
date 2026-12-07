@@ -20,7 +20,7 @@ class LuotopiaApp extends ConsumerWidget {
     final locale = ref.watch(appLocaleProvider);
 
     return ui.ShadcnApp.router(
-      title: 'Luotopia',
+      title: '开源生态大作业',
       debugShowCheckedModeBanner: false,
       locale: locale,
       supportedLocales: AppLocale.supportedLocales,
