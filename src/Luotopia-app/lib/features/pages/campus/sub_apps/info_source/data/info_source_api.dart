@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/models/info_source_models.dart';
 import 'package:luotopia/features/unified_pull/presentation/providers/pull_providers.dart';
 import 'package:luotopia/shared/data/api_client.dart';
+import 'package:luotopia/shared/data/ttl_cache.dart';
 
 /// 信息源 HTTP 层，复用统一 apiClientProvider。
 class InfoSourceApi {
@@ -11,13 +12,34 @@ class InfoSourceApi {
 
   final ApiClient _api;
 
-  Future<List<InfoFeed>> listFeeds() async {
+  final _feedsCache = TtlCache<String, List<InfoFeed>>(
+    ttl: const Duration(minutes: 2),
+  );
+  final _articleCache = TtlCache<int, InfoArticle>(
+    ttl: const Duration(minutes: 30),
+    maxEntries: 32,
+  );
+  final _timelineCache = TtlCache<String, InfoArticlePageResult>(
+    ttl: const Duration(seconds: 45),
+    maxEntries: 48,
+  );
+  final _feedItemsCache = TtlCache<String, InfoArticlePageResult>(
+    ttl: const Duration(seconds: 60),
+    maxEntries: 48,
+  );
+
+  Future<List<InfoFeed>> listFeeds({bool refresh = false}) async {
+    if (!refresh) {
+      final cached = _feedsCache.read('feeds');
+      if (cached != null) return cached;
+    }
     final json = await _api.get('$_base/feeds');
-    final feeds = json['feeds'] as List? ?? const [];
-    return feeds
+    final feeds = (json['feeds'] as List? ?? const [])
         .whereType<Map>()
         .map((item) => InfoFeed.fromJson(Map<String, dynamic>.from(item)))
         .toList(growable: false);
+    _feedsCache.write('feeds', feeds);
+    return feeds;
   }
 
   Future<InfoFeed> getFeed(String feedId) async {
@@ -34,7 +56,13 @@ class InfoSourceApi {
     String cursor = '',
     int limit = 20,
     String query = '',
+    bool refresh = false,
   }) async {
+    final key = '$feedId|$cursor|$limit|$query';
+    if (!refresh) {
+      final cached = _feedItemsCache.read(key);
+      if (cached != null) return cached;
+    }
     final params = <String, String>{'limit': '$limit'};
     if (cursor.isNotEmpty) params['cursor'] = cursor;
     if (query.isNotEmpty) params['q'] = query;
@@ -42,7 +70,9 @@ class InfoSourceApi {
       path: '$_base/feeds/$feedId/items',
       queryParameters: params,
     ).toString();
-    return _parseArticlePage(await _api.get(path));
+    final page = _parseArticlePage(await _api.get(path));
+    _feedItemsCache.write(key, page);
+    return page;
   }
 
   Future<InfoArticlePageResult> listTimeline({
@@ -51,18 +81,26 @@ class InfoSourceApi {
     String cursor = '',
     int limit = 20,
     String query = '',
+    bool refresh = false,
   }) async {
+    final sources = sourceIds.where((id) => id.isNotEmpty).join(',');
+    final key = '$sources|$platform|$cursor|$limit|$query';
+    if (!refresh) {
+      final cached = _timelineCache.read(key);
+      if (cached != null) return cached;
+    }
     final params = <String, String>{'limit': '$limit'};
     if (cursor.isNotEmpty) params['cursor'] = cursor;
     if (query.isNotEmpty) params['q'] = query;
     if (platform.isNotEmpty) params['platform'] = platform;
-    final sources = sourceIds.where((id) => id.isNotEmpty).join(',');
     if (sources.isNotEmpty) params['sources'] = sources;
     final path = Uri(
       path: '$_base/timeline',
       queryParameters: params,
     ).toString();
-    return _parseArticlePage(await _api.get(path));
+    final page = _parseArticlePage(await _api.get(path));
+    _timelineCache.write(key, page);
+    return page;
   }
 
   InfoArticlePageResult _parseArticlePage(Map<String, dynamic> json) {
@@ -79,13 +117,26 @@ class InfoSourceApi {
     );
   }
 
-  Future<InfoArticle> getArticle(int articleId) async {
+  Future<InfoArticle> getArticle(int articleId, {bool refresh = false}) async {
+    if (!refresh) {
+      final cached = _articleCache.read(articleId);
+      if (cached != null) return cached;
+    }
     final json = await _api.get('$_base/items/$articleId');
     final article = json['article'];
     if (article is Map) {
-      return InfoArticle.fromJson(Map<String, dynamic>.from(article));
+      final parsed = InfoArticle.fromJson(Map<String, dynamic>.from(article));
+      _articleCache.write(articleId, parsed);
+      return parsed;
     }
     throw const FormatException('文章数据格式异常');
+  }
+
+  void clearCache() {
+    _feedsCache.clear();
+    _articleCache.clear();
+    _timelineCache.clear();
+    _feedItemsCache.clear();
   }
 }
 

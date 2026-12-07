@@ -8,7 +8,6 @@ import 'package:luotopia/features/plugins/application/plugin_manager.dart';
 import 'package:luotopia/features/plugins/domain/plugin_manifest.dart';
 import 'package:luotopia/features/plugins/presentation/plugin_icons.dart';
 import 'package:luotopia/app/router/app_navigator.dart';
-import 'package:luotopia/app/router/app_route_paths.dart';
 import 'package:luotopia/features/components/wallpaper/presentation/widgets/app_wallpaper_background.dart';
 import 'package:luotopia/features/weather/presentation/providers/weather_providers.dart';
 import 'package:luotopia/features/weather/presentation/widgets/qweather_icon.dart';
@@ -724,8 +723,6 @@ class _CampusInfoCard extends StatelessWidget {
                 },
               ),
             ),
-          const SizedBox(height: 12),
-          const _CampusNoticeSection(),
         ],
       ),
     );
@@ -759,56 +756,6 @@ class _CampusInfoCard extends StatelessWidget {
     if (aqi <= 150) return Icons.warning_amber;
     if (aqi <= 200) return Icons.error_outline;
     return Icons.dangerous_outlined;
-  }
-}
-
-class _CampusNoticeSection extends ConsumerWidget {
-  const _CampusNoticeSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final manager = ref.watch(pluginManagerProvider);
-    final cards = {
-      for (final card in manager.entries(ContributionSlot.campusCard))
-        if (manager.details(card.pluginId).script != null) card.key: card,
-    };
-    return Column(
-      children: [
-        for (final (key, icon, color, label) in const [
-          (
-            'luotopia.audit-course/card',
-            Icons.school,
-            Colors.indigo,
-            '按时段查找可蹭课程',
-          ),
-          (
-            'luotopia.library/card',
-            Icons.local_library,
-            Colors.teal,
-            '查看借阅到期与归还记录',
-          ),
-        ])
-          if (cards[key] case final card?)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: _ReminderTile(
-                icon: icon,
-                iconColor: color,
-                text: label,
-                onTap: () => context.openSecondary(card.detailRoute),
-              ),
-            ),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: _ReminderTile(
-            icon: Icons.newspaper,
-            iconColor: Colors.blue,
-            text: '浏览校园信息',
-            onTap: () => context.openSecondary(AppRoutePaths.info),
-          ),
-        ),
-      ],
-    );
   }
 }
 
@@ -846,59 +793,6 @@ Color _weatherIconColor(String? code) {
   if (id == 104 || id == 154) return Colors.blueGrey.shade300;
   if (id >= 101 && id <= 103) return Colors.amber.shade200;
   return Colors.orange.shade300;
-}
-
-/// Compact single-line reminder tile
-class _ReminderTile extends StatelessWidget {
-  const _ReminderTile({
-    required this.icon,
-    required this.iconColor,
-    required this.text,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String text;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.onSurface.withValues(alpha: 0.04),
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Icon(icon, size: 18, color: iconColor),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  text,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: colors.onSurface.withValues(alpha: 0.75),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right,
-                size: 16,
-                color: colors.onSurface.withValues(alpha: 0.25),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _CampusTile extends ConsumerWidget {

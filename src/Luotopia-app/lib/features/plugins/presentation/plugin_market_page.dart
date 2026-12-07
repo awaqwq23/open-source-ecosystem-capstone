@@ -35,7 +35,7 @@ class PluginMarketPage extends ConsumerStatefulWidget {
 }
 
 class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
-  static const _sections = ['发现', '已安装', '系统功能'];
+  static const _sections = ['发现', '已安装'];
 
   late final PluginMarketService _service;
   List<MarketPlugin> _remote = const [];
@@ -292,31 +292,6 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
           ),
         );
       }
-    } else {
-      for (final p in installed.values.where(
-        (p) =>
-            p.source == PluginSource.system &&
-            p.contributions.any(
-              (c) => c.nativeRoute != null || p.script != null,
-            ),
-      )) {
-        final entry = p.contributions.first;
-        rows.add(
-          _MarketRow(
-            title: p.name,
-            version: p.manifest?.version ?? '',
-            description: p.manifest?.description ?? '',
-            icon: pluginIcon(entry.icon),
-            accent: pluginColor(entry.color, theme.brightness),
-            status: manager.isRemoved(p.id)
-                ? _PluginStatus.removed
-                : p.enabled
-                ? _PluginStatus.installed
-                : _PluginStatus.disabled,
-            onTap: () => _openDetail(pluginId: p.id),
-          ),
-        );
-      }
     }
     return ui.Scaffold(
       headers: [
@@ -394,9 +369,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                             ? sources.selected.isEmpty
                                   ? '未选择任何仓库，请在「仓库源选择」中勾选。'
                                   : '仓库中没有可安装的插件。'
-                            : _section == 1
-                            ? '还没有安装插件，去「发现」选一个吧。'
-                            : '暂无系统功能',
+                            : '还没有安装插件，去「发现」选一个吧。',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -424,7 +397,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
   }
 }
 
-enum _PluginStatus { notInstalled, installed, update, disabled, removed }
+enum _PluginStatus { notInstalled, installed, update, disabled }
 
 class _MarketRow extends StatelessWidget {
   const _MarketRow({
@@ -540,11 +513,6 @@ class _StatusChip extends StatelessWidget {
       ),
       _PluginStatus.disabled => (
         '未启用',
-        colors.onSurfaceVariant,
-        colors.onSurfaceVariant.withValues(alpha: 0.08),
-      ),
-      _PluginStatus.removed => (
-        '已移除',
         colors.onSurfaceVariant,
         colors.onSurfaceVariant.withValues(alpha: 0.08),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/app/router/app_navigator.dart';
 import 'package:luotopia/app/router/app_route_paths.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/study_materials/data/study_materials_api.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/domain/models/study_material_models.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/providers/study_materials_providers.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/widgets/study_material_widgets.dart';
@@ -37,6 +38,7 @@ class _StudyMaterialCoursePageState
   }
 
   Future<void> _refresh() async {
+    ref.read(studyMaterialsApiProvider).clearCache();
     ref.invalidate(studyMaterialCourseProvider(widget.courseId));
     ref.invalidate(
       studyMaterialEntriesProvider(

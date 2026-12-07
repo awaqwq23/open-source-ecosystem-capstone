@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/app/router/app_navigator.dart';
 import 'package:luotopia/app/router/app_route_paths.dart';
 import 'package:luotopia/core/theme/app_icons.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/study_materials/data/study_materials_api.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/domain/models/study_material_models.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/providers/study_materials_providers.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/widgets/study_material_widgets.dart';
@@ -40,7 +41,10 @@ class StudyMaterialsPage extends ConsumerWidget {
               title: '学习资料加载失败',
               message: error.toString(),
               actionText: '重试',
-              onAction: () => ref.invalidate(studyMaterialCoursesProvider('')),
+              onAction: () {
+                ref.read(studyMaterialsApiProvider).clearCache();
+                ref.invalidate(studyMaterialCoursesProvider(''));
+              },
             ),
           ),
         ),
@@ -60,6 +64,7 @@ class StudyMaterialsPage extends ConsumerWidget {
           final groups = _groupByCategory(courses);
           return RefreshIndicator(
             onRefresh: () async {
+              ref.read(studyMaterialsApiProvider).clearCache();
               ref.invalidate(studyMaterialCoursesProvider(''));
               await ref.read(studyMaterialCoursesProvider('').future);
             },
