@@ -91,6 +91,7 @@ export class LuotopiaClient {
             runId: params.runId ?? "",
             text: params.text ?? "",
             delta: params.delta ?? "",
+            reset: params.reset ?? false,
             final: params.final ?? false,
         });
     }

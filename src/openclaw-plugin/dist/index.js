@@ -11,13 +11,33 @@ export default defineChannelPluginEntry({
         agentEvents?.registerAgentEventSubscription?.({
             id: "luotopia-tool-events",
             description: "把 agent 工具事件回传为 Luotopia 会话中的工具卡片",
-            streams: ["tool"],
+            streams: ["tool", "assistant"],
             handle: async (event) => {
                 const binding = bindingForSession(event?.sessionKey);
                 if (!binding) {
                     return;
                 }
                 const data = event.data ?? {};
+                if (event.stream === "assistant") {
+                    const delta = typeof data.delta === "string" ? data.delta : "";
+                    const replace = data.replace === true;
+                    if (!delta && !replace) {
+                        return;
+                    }
+                    try {
+                        await binding.client.sendReply({
+                            conversationId: binding.conversationId,
+                            runId: event.runId ?? "",
+                            delta,
+                            reset: replace,
+                            final: false,
+                        });
+                    }
+                    catch {
+                        // 流式增量丢失可由最终消息兜底。
+                    }
+                    return;
+                }
                 const phase = String(data.phase ?? "");
                 if (phase !== "start" && phase !== "result") {
                     return;

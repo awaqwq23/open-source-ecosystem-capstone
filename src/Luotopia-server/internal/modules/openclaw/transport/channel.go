@@ -121,6 +121,7 @@ type channelMessageBody struct {
 	RunID          string `json:"runId"`
 	Delta          string `json:"delta"`
 	Text           string `json:"text"`
+	Reset          bool   `json:"reset"`
 	Final          bool   `json:"final"`
 	ToolCallID     string `json:"toolCallId"`
 	Name           string `json:"name"`
@@ -153,6 +154,9 @@ func (h *ChannelHandler) postMessage(c *gin.Context) {
 
 	switch body.Type {
 	case "reply":
+		if body.Reset {
+			h.conv.ResetDelta(conversation.ID)
+		}
 		if body.Final {
 			text := body.Text
 			if text == "" {

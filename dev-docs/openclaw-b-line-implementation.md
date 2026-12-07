@@ -169,7 +169,8 @@
 ```
 
 服务端校验 `conversation.user_id` 与 sender 映射（`luotopia:<user_id>`）一致且状态为 `linked`，否则 403。
-`final=true` 时落库 assistant 消息并清空增量缓冲。
+`final=true` 时落库 assistant 消息并清空增量缓冲；`reset=true` 清空流式缓冲（对应 Gateway assistant 事件的 `replace` 语义）。
+插件同时订阅 agent 的 `assistant` 事件，把增量 `delta` 与 `replace` 原样转发，App 侧表现为逐字流式输出。
 
 ## 4. 内部面 API
 

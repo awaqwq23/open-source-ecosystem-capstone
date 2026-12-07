@@ -129,6 +129,11 @@ func (s *ConversationService) AppendDelta(conversationID, text string) {
 	s.hub.Append(conversationID, text)
 }
 
+// ResetDelta 清空流式缓冲（对应上游 assistant 事件的 replace 语义）。
+func (s *ConversationService) ResetDelta(conversationID string) {
+	s.hub.Clear(conversationID)
+}
+
 func (s *ConversationService) PeekDelta(conversationID string) string {
 	return s.hub.Peek(conversationID)
 }

@@ -121,6 +121,7 @@ export class LuotopiaClient {
     runId?: string;
     text?: string;
     delta?: string;
+    reset?: boolean;
     final?: boolean;
   }): Promise<void> {
     await this.postChannel({
@@ -129,6 +130,7 @@ export class LuotopiaClient {
       runId: params.runId ?? "",
       text: params.text ?? "",
       delta: params.delta ?? "",
+      reset: params.reset ?? false,
       final: params.final ?? false,
     });
   }
