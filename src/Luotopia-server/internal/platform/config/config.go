@@ -21,8 +21,21 @@ type Config struct {
 	Weather         WeatherConfig
 	SchoolTimetable SchoolTimetableConfig
 	CourseReview    CourseReviewConfig
+	Info            InfoConfig
 	SMS             SMSConfig
 	Email           EmailConfig
+}
+
+type InfoConfig struct {
+	CommunityRepoOwner    string
+	CommunityRepoName     string
+	CommunityBranch       string
+	CommunityPath         string
+	CommunityToken        string
+	CommunitySyncInterval time.Duration
+	ArchiveDSN            string
+	FetchWorkers          int
+	FetchBatchSize        int
 }
 
 type WeatherConfig struct {
@@ -143,6 +156,17 @@ func Load() Config {
 			AccessCostPerDay: optionalIntEnv("LUOTOPIA_COURSE_REVIEW_ACCESS_COST_PER_DAY", 3),
 			MaxRedeemDays:    optionalIntEnv("LUOTOPIA_COURSE_REVIEW_MAX_REDEEM_DAYS", 90),
 		},
+		Info: InfoConfig{
+			CommunityRepoOwner:    optionalEnv("LUOTOPIA_INFO_COMMUNITY_REPO_OWNER", "Enchograph"),
+			CommunityRepoName:     optionalEnv("LUOTOPIA_INFO_COMMUNITY_REPO_NAME", "luotopia-plugins"),
+			CommunityBranch:       optionalEnv("LUOTOPIA_INFO_COMMUNITY_BRANCH", "main"),
+			CommunityPath:         optionalEnv("LUOTOPIA_INFO_COMMUNITY_PATH", "inform-plugins"),
+			CommunityToken:        optionalEnv("LUOTOPIA_INFO_COMMUNITY_TOKEN", ""),
+			CommunitySyncInterval: optionalDurationEnv("LUOTOPIA_INFO_COMMUNITY_SYNC_INTERVAL", 900),
+			ArchiveDSN:            optionalEnv("LUOTOPIA_INFO_ARCHIVE_DSN", ""),
+			FetchWorkers:          optionalIntEnv("LUOTOPIA_INFO_FETCH_WORKERS", 2),
+			FetchBatchSize:        optionalIntEnv("LUOTOPIA_INFO_FETCH_BATCH_SIZE", 100),
+		},
 		SMS: SMSConfig{
 			TencentSecretID:   declaredEnv("LUOTOPIA_TENCENT_SMS_SECRET_ID"),
 			TencentSecretKey:  declaredEnv("LUOTOPIA_TENCENT_SMS_SECRET_KEY"),
@@ -243,6 +267,18 @@ func parseCommaList(raw string) []string {
 		}
 	}
 	return result
+}
+
+func optionalDurationEnv(key string, fallbackSeconds int) time.Duration {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return time.Duration(fallbackSeconds) * time.Second
+	}
+	seconds, err := strconv.Atoi(raw)
+	if err != nil || seconds <= 0 {
+		panic(fmt.Sprintf("环境变量 %s 必须是正整数秒数", key))
+	}
+	return time.Duration(seconds) * time.Second
 }
 
 func requiredDurationEnv(key string) time.Duration {

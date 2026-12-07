@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	adminapp "github.com/openwhu/luotopia/server/internal/backend/admin/app"
 	admininfra "github.com/openwhu/luotopia/server/internal/backend/admin/infra"
@@ -18,6 +19,9 @@ import (
 	syncapp "github.com/openwhu/luotopia/server/internal/modules/agenda-sync/app"
 	syncinfra "github.com/openwhu/luotopia/server/internal/modules/agenda-sync/infra"
 	synctransport "github.com/openwhu/luotopia/server/internal/modules/agenda-sync/transport"
+	infoapp "github.com/openwhu/luotopia/server/internal/modules/info/app"
+	infoinfra "github.com/openwhu/luotopia/server/internal/modules/info/infra"
+	infotransport "github.com/openwhu/luotopia/server/internal/modules/info/transport"
 	hotapp "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/hot_update/app"
 	hotinfra "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/hot_update/infra"
 	hottransport "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/hot_update/transport"
@@ -71,6 +75,7 @@ func main() {
 	registerCourseReviewAPI(server, cfg, db)
 	registerNotificationAPI(server, cfg, db)
 	registerHotUpdateAPI(server, cfg, db)
+	registerInfo(ctx, server, cfg, log, db)
 	registerWeatherRefresh(ctx, cfg, weatherSvc, log)
 
 	// Graceful shutdown
@@ -296,6 +301,81 @@ func registerWeatherRefresh(ctx context.Context, cfg config.Config, weatherSvc *
 		}
 	}()
 	log.Info("天气定时刷新已启动", slog.Duration("interval", cfg.Weather.CacheTTL))
+}
+
+func registerInfo(ctx context.Context, server *httpserver.Server, cfg config.Config, log *slog.Logger, db *gorm.DB) {
+	if db == nil {
+		log.Warn("信息源模块未启用：缺少数据库连接")
+		return
+	}
+	repo := infoinfra.NewGormRepository(db)
+
+	var archive infoapp.ArchiveReader
+	if cfg.Info.ArchiveDSN != "" {
+		store, err := infoinfra.NewArchiveStore(ctx, cfg.Info.ArchiveDSN)
+		if err != nil {
+			log.Warn("信息源归档库不可用", slog.String("error", err.Error()))
+		} else {
+			archive = store
+		}
+	}
+
+	var community infoapp.CommunityClient
+	if cfg.Info.CommunityRepoOwner != "" && cfg.Info.CommunityRepoName != "" {
+		community = infoinfra.NewGitHubCommunityClient(
+			cfg.Info.CommunityRepoOwner,
+			cfg.Info.CommunityRepoName,
+			cfg.Info.CommunityBranch,
+			cfg.Info.CommunityPath,
+			cfg.Info.CommunityToken,
+		)
+	}
+
+	service := infoapp.NewService(infoapp.ServiceConfig{
+		Repository:     repo,
+		Community:      community,
+		Archive:        archive,
+		RSSFetcher:     infoinfra.NewRSSFetcher(),
+		Logger:         log,
+		FetchWorkers:   cfg.Info.FetchWorkers,
+		FetchBatchSize: cfg.Info.FetchBatchSize,
+	})
+	infotransport.NewHandler(service).Register(server.ClientAPI())
+
+	sched := scheduler.NewTickerScheduler()
+	if community != nil {
+		_ = sched.RegisterWithInterval(infoinfra.NewCommunitySyncJob(service), cfg.Info.CommunitySyncInterval)
+		go func() {
+			if _, err := service.SyncCommunitySources(ctx); err != nil {
+				log.Warn("社区信息源首次同步失败", slog.String("error", err.Error()))
+			}
+		}()
+	}
+	_ = sched.RegisterWithInterval(infoinfra.NewFetchJob(service), time.Minute)
+	go func() {
+		if err := sched.Start(ctx); err != nil {
+			log.Error("信息源调度器异常", slog.String("error", err.Error()))
+		}
+	}()
+
+	go func() {
+		timer := time.NewTimer(15 * time.Second)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+		}
+		if _, err := service.FetchDueSources(ctx); err != nil {
+			log.Warn("信息源首次抓取失败", slog.String("error", err.Error()))
+		}
+	}()
+
+	log.Info("信息源模块已启动",
+		slog.Bool("community", community != nil),
+		slog.Bool("archive", archive != nil),
+		slog.Duration("community_sync_interval", cfg.Info.CommunitySyncInterval),
+	)
 }
 
 // syncCheckAdapter adapts syncinfra.GormRepository to pullapp.SyncChecker
