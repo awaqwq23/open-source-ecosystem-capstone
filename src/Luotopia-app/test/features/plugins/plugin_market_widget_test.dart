@@ -45,7 +45,8 @@ void main() {
       await tester.tap(find.text('打开市场'));
       await tester.pumpAndSettle();
       expect(find.text('番茄钟'), findsOneWidget);
-      expect(find.textContaining('离线可安装'), findsNWidgets(3));
+      expect(find.textContaining('离线可安装'), findsNWidgets(4));
+      expect(find.text('今天吃什么'), findsOneWidget);
       expect(find.text('课表空档'), findsOneWidget);
       expect(find.text('我的教务课表'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
@@ -84,6 +85,6 @@ void main() {
       find.widgetWithText(TextButton, '已安装'),
     );
     expect(button.onPressed, isNull);
-    expect(find.text('预览并授权安装'), findsNWidgets(2));
+    expect(find.text('预览并授权安装'), findsNWidgets(3));
   });
 }
