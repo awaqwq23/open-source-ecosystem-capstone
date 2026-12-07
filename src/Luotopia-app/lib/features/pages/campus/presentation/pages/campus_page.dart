@@ -36,22 +36,6 @@ class _CampusPageState extends ConsumerState<CampusPage> {
   bool _saving = false;
   int _edgeDirection = 0;
 
-  bool _visible = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final visible = TickerMode.of(context);
-    if (visible && !_visible) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _visible) {
-          unawaited(ref.read(weatherProvider.notifier).refreshIfNeeded());
-        }
-      });
-    }
-    _visible = visible;
-  }
-
   RenderBox get _box =>
       _viewport.currentContext!.findRenderObject() as RenderBox;
   double get _small => (_box.size.width - 56) / 3;
@@ -312,8 +296,7 @@ class _CampusPageState extends ConsumerState<CampusPage> {
       return _CampusInfoCard(
         weather: weather.weather,
         loading: weather.loading,
-        failed: weather.failed,
-        retry: () => ref.read(weatherProvider.notifier).refresh(),
+        isMock: weather.isMock,
       );
     }
     const ids = [
@@ -542,42 +525,28 @@ class _CampusInfoCard extends StatelessWidget {
   const _CampusInfoCard({
     required this.weather,
     required this.loading,
-    required this.failed,
-    required this.retry,
+    this.isMock = false,
   });
 
   final WeatherBlock? weather;
   final bool loading;
-  final bool failed;
-  final VoidCallback retry;
+  final bool isMock;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    if (weather?.data == null) {
+    if (loading && weather == null) {
       return _CampusGlassCard(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(loading ? '正在更新武大天气…' : '武汉大学 · 暂无天气数据')),
-                if (!loading)
-                  TextButton(onPressed: retry, child: const Text('刷新')),
-              ],
-            ),
-            const _CampusNoticeSection(),
-          ],
+        child: SizedBox(
+          height: 286,
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
         ),
       );
     }
-    final seconds = weather?.cachedAt;
-    final updated = seconds == null
-        ? null
-        : DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+
     final temp = weather?.data?['temperature'];
     final feelsLike = weather?.data?['feels_like'];
     final tempHigh = weather?.data?['temp_high'];
@@ -589,10 +558,7 @@ class _CampusInfoCard extends StatelessWidget {
     final metaLine = [
       '${_formatTemp(tempLow)}/${_formatTemp(tempHigh)}',
       '体感${_formatTemp(feelsLike)}',
-      if (updated != null)
-        '更新于 ${updated.month}/${updated.day} ${TimeOfDay.fromDateTime(updated).format(context)}',
-      if (weather?.data?['source'] == 'Open-Meteo') 'Open-Meteo',
-      if (failed) '刷新失败',
+      if (isMock) '待更新',
     ].join('·');
 
     return _CampusGlassCard(
@@ -642,13 +608,13 @@ class _CampusInfoCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       metaLine,
-                      maxLines: 3,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: failed
+                        color: isMock
                             ? Colors.orange.shade400
                             : colors.onSurface.withValues(alpha: 0.55),
-                        fontWeight: failed ? FontWeight.w600 : null,
+                        fontWeight: isMock ? FontWeight.w600 : null,
                       ),
                     ),
                   ],
@@ -751,6 +717,7 @@ class _CampusInfoCard extends StatelessWidget {
                 },
               ),
             ),
+          const SizedBox(height: 12),
           const _CampusNoticeSection(),
         ],
       ),
