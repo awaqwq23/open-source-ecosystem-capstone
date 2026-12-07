@@ -27,6 +27,13 @@ abstract final class AppRoutePaths {
   static const campusCourseReviewSubject = '/campus/course-review/subject';
   static const campusCourseReviewWrite = '/campus/course-review/write';
   static const campusCourseReviewWallet = '/campus/course-review/wallet';
+  static const info = '/info';
+
+  static String infoFeed(String feedId) =>
+      '$info/feed/${Uri.encodeComponent(feedId)}';
+
+  static String infoArticle(String feedId, int articleId) =>
+      '${infoFeed(feedId)}/article/$articleId';
   static const campusTimetableManage = '/campus/timetable/manage';
   static const campusTimetableImportWhu = '/campus/timetable/import/whu';
   static const campusTimetableImportWakeup = '/campus/timetable/import/wakeup';

@@ -27,6 +27,9 @@ import 'package:luotopia/features/pages/campus/sub_apps/course_review/presentati
 import 'package:luotopia/features/pages/campus/sub_apps/course_review/presentation/pages/course_review_wallet_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/course_review/presentation/pages/course_review_write_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/empty_classroom/presentation/pages/empty_classroom_page.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_article_page.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_feed_page.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_market_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/luojia_ecard/presentation/pages/luojia_ecard_webview_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/score/presentation/pages/score_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/seat_reservation/presentation/pages/seat_reservation_page.dart';
@@ -470,6 +473,43 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   state,
                   const RepositorySourcesPage(),
                 ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutePaths.info,
+        pageBuilder: (context, state) =>
+            AppRouteTransitions.sharedAxisPage<void>(
+              context,
+              state,
+              const InfoMarketPage(),
+            ),
+        routes: [
+          GoRoute(
+            path: 'feed/:feedId',
+            pageBuilder: (context, state) =>
+                AppRouteTransitions.sharedAxisPage<void>(
+                  context,
+                  state,
+                  InfoFeedPage(feedId: state.pathParameters['feedId'] ?? ''),
+                ),
+            routes: [
+              GoRoute(
+                path: 'article/:articleId',
+                pageBuilder: (context, state) =>
+                    AppRouteTransitions.sharedAxisPage<void>(
+                      context,
+                      state,
+                      InfoArticlePage(
+                        articleId:
+                            int.tryParse(
+                              state.pathParameters['articleId'] ?? '',
+                            ) ??
+                            0,
+                      ),
+                    ),
+              ),
+            ],
           ),
         ],
       ),

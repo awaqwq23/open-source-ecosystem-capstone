@@ -32,6 +32,7 @@ final builtinPlugins = <BuiltinPlugin>[
     ('grading', '课程给分', ''),
     ('course-review', '课程评价', '/campus/course-review'),
     ('study-materials', '学习资料共享', ''),
+    ('info-source', '信息源', '/info'),
   ])
     BuiltinPlugin('luotopia.${card.$1}', card.$2, PluginSource.system, [
       PluginContribution(

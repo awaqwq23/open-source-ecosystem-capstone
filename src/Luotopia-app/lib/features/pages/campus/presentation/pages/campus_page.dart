@@ -8,6 +8,7 @@ import 'package:luotopia/features/plugins/application/plugin_manager.dart';
 import 'package:luotopia/features/plugins/domain/plugin_manifest.dart';
 import 'package:luotopia/features/plugins/presentation/plugin_icons.dart';
 import 'package:luotopia/app/router/app_navigator.dart';
+import 'package:luotopia/app/router/app_route_paths.dart';
 import 'package:luotopia/features/components/wallpaper/presentation/widgets/app_wallpaper_background.dart';
 import 'package:luotopia/features/weather/presentation/providers/weather_providers.dart';
 import 'package:luotopia/features/weather/presentation/widgets/qweather_icon.dart';
@@ -288,6 +289,11 @@ class _CampusPageState extends ConsumerState<CampusPage> {
       name: '学习资料共享',
       colorAssoc: ItemColorOption.slate,
     ),
+    _CampusApp(
+      icon: Icons.rss_feed,
+      name: '信息源',
+      colorAssoc: ItemColorOption.sky,
+    ),
   ];
 
   Widget _card(PluginContribution entry) {
@@ -313,6 +319,7 @@ class _CampusPageState extends ConsumerState<CampusPage> {
       'grading',
       'course-review',
       'study-materials',
+      'info-source',
     ];
     final index = ids.indexOf(entry.pluginId.replaceFirst('luotopia.', ''));
     return _CampusTile(
@@ -775,12 +782,6 @@ class _CampusNoticeSection extends ConsumerWidget {
             '按时段查找可蹭课程',
           ),
           (
-            'luotopia.campus-news/card',
-            Icons.newspaper,
-            Colors.blue,
-            '查看武大近期新闻',
-          ),
-          (
             'luotopia.library/card',
             Icons.local_library,
             Colors.teal,
@@ -797,6 +798,15 @@ class _CampusNoticeSection extends ConsumerWidget {
                 onTap: () => context.openSecondary(card.detailRoute),
               ),
             ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: _ReminderTile(
+            icon: Icons.rss_feed,
+            iconColor: Colors.blue,
+            text: '浏览校园信息源',
+            onTap: () => context.openSecondary(AppRoutePaths.info),
+          ),
+        ),
       ],
     );
   }

@@ -111,13 +111,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   title: '信息源市场',
                   subtitle: '发现与管理信息源',
                   icon: Icons.rss_feed,
-                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('信息源市场 尚未接入功能'),
-                      behavior: SnackBarBehavior.floating,
-                      duration: Duration(seconds: 2),
-                    ),
-                  ),
+                  onTap: () => context.openSecondary(AppRoutePaths.info),
                 ),
               ],
             ),
