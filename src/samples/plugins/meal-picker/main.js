@@ -200,6 +200,19 @@ function nearbyMerchants(user) {
 }
 
 /**
+ * Baidu thumbnails are requested at 120px by default; the result card asks the
+ * same service for a larger render so the hero image is not upscaled.
+ * @param {Merchant} merchant
+ */
+function heroImage(merchant) {
+  if (!merchant.image) return "";
+  return merchant.image.replace(
+    /([?&])width=120&height=120/,
+    "$1width=640&height=640",
+  );
+}
+
+/**
  * @param {Merchant} merchant
  * @param {Point|null} user
  */
@@ -237,7 +250,8 @@ function homeResult(state) {
       title: truncate(chosen.name, 80),
       subtitle: joinParts([statsText(chosen, state.user), chosen.kind]),
     };
-    if (chosen.image) media.image = chosen.image;
+    const hero = heroImage(chosen);
+    if (hero) media.image = hero;
     if (chosen.address) media.caption = truncate(chosen.address, 120);
     nodes.push({
       type: "card",
