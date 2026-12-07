@@ -249,7 +249,7 @@ func (r *ToolRegistry) infoListArticles(ctx context.Context, _ string, params ma
 		}
 		return map[string]any{"feed_id": feedID, "items": items, "next_cursor": next}, nil
 	}
-	items, next, err := r.deps.Info.ListTimeline(ctx, platform, query, cursor, limit)
+	items, next, err := r.deps.Info.ListTimeline(ctx, platform, "", query, cursor, limit)
 	if err != nil {
 		return nil, mapInfoError(err)
 	}
