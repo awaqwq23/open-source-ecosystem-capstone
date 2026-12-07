@@ -263,13 +263,25 @@ class _ToolCard extends StatelessWidget {
 
   static const _labels = {
     'luotopia_timetable_current': '查询我的课表',
+    'luotopia_timetable_import_preview': '预览课表导入',
     'luotopia_scores_list': '查询我的成绩',
+    'luotopia_scores_summary': '汇总成绩与绩点',
     'luotopia_classroom_search': '查询空闲教室',
+    'luotopia_classroom_filters': '获取空闲教室筛选器',
     'luotopia_weather_current': '查询校园天气',
     'luotopia_notifications_list': '查询校园通知',
+    'luotopia_school_timetable_terms': '查询全校课表学期',
     'luotopia_school_timetable_search_courses': '检索全校课表',
+    'luotopia_school_timetable_class_detail': '查询教学班详情',
     'luotopia_course_review_subject': '查询课程评价概览',
     'luotopia_course_review_list_reviews': '查询课程评价正文',
+    'luotopia_sports_projects': '查询运动项目',
+    'luotopia_sports_venues': '查询运动场馆',
+    'luotopia_sports_availability': '查询场馆可约时段',
+    'luotopia_sports_orders': '查询场馆订单',
+    'luotopia_sports_rules': '查询场馆预约规则',
+    'luotopia_sports_bulletins': '查询场馆公告',
+    'luotopia_sports_blacklist': '查询场馆预约限制',
     'whu_http': '访问武大系统',
   };
 
