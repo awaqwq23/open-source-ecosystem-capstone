@@ -1,0 +1,410 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:luotopia/app/router/app_navigator.dart';
+import 'package:luotopia/app/router/app_route_paths.dart';
+import 'package:luotopia/core/theme/app_icons.dart';
+import 'package:luotopia/features/luotopia_auth/presentation/providers/luotopia_auth_provider.dart';
+import 'package:luotopia/features/openclaw/application/openclaw_auth_controller.dart';
+import 'package:luotopia/features/openclaw/application/openclaw_chat_controller.dart';
+import 'package:luotopia/features/openclaw/domain/openclaw_models.dart';
+import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
+import 'package:luotopia/shared/presentation/widgets/app_markdown.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
+
+class OpenClawChatPage extends ConsumerStatefulWidget {
+  const OpenClawChatPage({super.key});
+
+  @override
+  ConsumerState<OpenClawChatPage> createState() => _OpenClawChatPageState();
+}
+
+class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
+  final TextEditingController _input = TextEditingController();
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(openClawAuthProvider);
+    final luotopia = ref.watch(luotopiaAuthProvider);
+    final state = ref.watch(openClawChatProvider);
+    ref.listen<OpenClawChatState>(openClawChatProvider, (previous, next) {
+      final changed =
+          (previous?.messages.length ?? 0) != next.messages.length ||
+          (previous?.streamingText ?? '') != next.streamingText;
+      if (changed) {
+        _scrollToBottom();
+      }
+    });
+
+    return ui.Scaffold(
+      headers: [
+        buildSecondaryAppBar(
+          context,
+          title: 'OpenClaw',
+          trailing: [
+            ui.Tooltip(
+              tooltip: (context) => Text(_text(context, zh: '会话列表', en: 'Conversations')),
+              child: ui.IconButton.ghost(
+                icon: const Icon(AppIcons.openTimePicker),
+                onPressed: () =>
+                    context.openSecondary(AppRoutePaths.openclawSessions),
+              ),
+            ),
+            ui.Tooltip(
+              tooltip: (context) => Text(_text(context, zh: '新对话', en: 'New chat')),
+              child: ui.IconButton.ghost(
+                icon: const Icon(AppIcons.add),
+                onPressed: () =>
+                    ref.read(openClawChatProvider.notifier).newConversation(),
+              ),
+            ),
+          ],
+        ),
+      ],
+      child: SafeArea(
+        top: false,
+        child: auth.authorized
+            ? _buildChat(context, state)
+            : _buildAuthorizationGate(context, auth, luotopia.isAuthenticated),
+      ),
+    );
+  }
+
+  Widget _buildAuthorizationGate(
+    BuildContext context,
+    OpenClawAuthState auth,
+    bool luotopiaAuthenticated,
+  ) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(AppIcons.aiOutlined, size: 42),
+            const SizedBox(height: 16),
+            Text(
+              luotopiaAuthenticated
+                  ? _text(
+                      context,
+                      zh: '尚未授权 OpenClaw 使用武大会话',
+                      en: 'OpenClaw is not authorized yet',
+                    )
+                  : _text(context, zh: '请先登录 Luotopia 账户', en: 'Sign in to Luotopia first'),
+              style: Theme.of(context).textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              auth.message ??
+                  _text(
+                    context,
+                    zh: '在“设置 → AI → OpenClaw”中开启授权后即可在此对话。',
+                    en: 'Enable it in Settings → AI → OpenClaw, then chat here.',
+                  ),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 12,
+              children: [
+                if (!luotopiaAuthenticated)
+                  ui.PrimaryButton(
+                    onPressed: () =>
+                        context.openSecondary(AppRoutePaths.luotopiaLogin),
+                    child: Text(_text(context, zh: '登录 Luotopia', en: 'Sign in')),
+                  ),
+                ui.OutlineButton(
+                  onPressed: () =>
+                      context.openSecondary(AppRoutePaths.settingsAi),
+                  child: Text(_text(context, zh: '打开设置', en: 'Open settings')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChat(BuildContext context, OpenClawChatState state) {
+    final items = <Widget>[
+      for (final message in state.messages) _buildMessage(context, message),
+      if (state.streamingText.isNotEmpty)
+        _AssistantBubble(text: state.streamingText, streaming: true),
+    ];
+    return Column(
+      children: [
+        if (state.error != null) _ErrorBanner(message: state.error!),
+        Expanded(
+          child: state.loading && items.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : items.isEmpty
+              ? _EmptyHint()
+              : ListView(
+                  controller: _scroll,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  children: items,
+                ),
+        ),
+        _Composer(
+          controller: _input,
+          sending: state.sending,
+          onSend: (text) {
+            ref.read(openClawChatProvider.notifier).send(text);
+            _input.clear();
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMessage(BuildContext context, OpenClawMessage message) {
+    switch (message.role) {
+      case OpenClawMessageRole.user:
+        return _UserBubble(text: message.text);
+      case OpenClawMessageRole.assistant:
+        if (message.text.trim().isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return _AssistantBubble(text: message.text, streaming: false);
+      case OpenClawMessageRole.tool:
+        return _ToolCard(message: message);
+      case OpenClawMessageRole.unknown:
+        return const SizedBox.shrink();
+    }
+  }
+}
+
+class _UserBubble extends StatelessWidget {
+  const _UserBubble({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        margin: const EdgeInsets.only(top: 8, bottom: 4, left: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primary,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(
+          text,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            height: 1.5,
+            color: theme.colorScheme.onPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AssistantBubble extends StatelessWidget {
+  const _AssistantBubble({required this.text, required this.streaming});
+
+  final String text;
+  final bool streaming;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 4, right: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppMarkdown(data: text),
+            if (streaming)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  '▍',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolCard extends StatelessWidget {
+  const _ToolCard({required this.message});
+
+  final OpenClawMessage message;
+
+  static const _labels = {
+    'luotopia_timetable_current': '查询我的课表',
+    'luotopia_scores_list': '查询我的成绩',
+    'luotopia_classroom_search': '查询空闲教室',
+    'luotopia_weather_current': '查询校园天气',
+    'luotopia_notifications_list': '查询校园通知',
+    'luotopia_school_timetable_search_courses': '检索全校课表',
+    'luotopia_course_review_subject': '查询课程评价概览',
+    'luotopia_course_review_list_reviews': '查询课程评价正文',
+    'whu_http': '访问武大系统',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final done = message.toolPhase == 'result';
+    final title = _labels[message.toolName] ?? message.toolName;
+    final statusText = !done
+        ? '执行中…'
+        : message.toolIsError
+        ? '失败'
+        : '已完成';
+    final statusColor = !done
+        ? theme.colorScheme.onSurfaceVariant
+        : message.toolIsError
+        ? theme.colorScheme.error
+        : theme.colorScheme.primary;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(AppIcons.quickActions, size: 18, color: statusColor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Text(
+            statusText,
+            style: theme.textTheme.bodySmall?.copyWith(color: statusColor),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Composer extends StatelessWidget {
+  const _Composer({
+    required this.controller,
+    required this.sending,
+    required this.onSend,
+  });
+
+  final TextEditingController controller;
+  final bool sending;
+  final ValueChanged<String> onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: ui.TextField(
+              controller: controller,
+              minLines: 1,
+              maxLines: 5,
+              hintText: _text(context, zh: '问问 OpenClaw…', en: 'Ask OpenClaw…'),
+              textInputAction: TextInputAction.send,
+              onSubmitted: (value) {
+                if (!sending && value.trim().isNotEmpty) {
+                  onSend(value);
+                }
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          ui.Tooltip(
+            tooltip: (context) => Text(_text(context, zh: '发送', en: 'Send')),
+            child: ui.IconButton.primary(
+              icon: Icon(sending ? Icons.hourglass_empty : Icons.send_outlined),
+              onPressed: sending
+                  ? null
+                  : () {
+                      final text = controller.text;
+                      if (text.trim().isNotEmpty) {
+                        onSend(text);
+                      }
+                    },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyHint extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        _text(
+          context,
+          zh: '向 OpenClaw 询问课表、成绩、空闲教室等校园信息。',
+          en: 'Ask OpenClaw about your timetable, scores, or empty classrooms.',
+        ),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.55),
+      child: Text(message, style: Theme.of(context).textTheme.bodySmall),
+    );
+  }
+}
+
+String _text(BuildContext context, {required String zh, required String en}) {
+  return Localizations.localeOf(context).languageCode.startsWith('zh') ? zh : en;
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/core/localization/locale_extensions.dart';
 import 'package:luotopia/core/theme/app_semantic_colors.dart';
+import 'package:luotopia/features/openclaw/presentation/openclaw_settings_section.dart';
 import 'package:luotopia/features/pages/settings/domain/models/ai_settings.dart';
 import 'package:luotopia/features/pages/settings/presentation/viewmodels/settings_view_model.dart';
 import 'package:luotopia/features/pages/settings/presentation/widgets/settings_flat_list.dart';
@@ -140,6 +141,7 @@ class _SettingsAiPageState extends ConsumerState<SettingsAiPage> {
                   ),
               ],
             ),
+            const OpenClawSettingsSection(),
           ],
         ),
       ),

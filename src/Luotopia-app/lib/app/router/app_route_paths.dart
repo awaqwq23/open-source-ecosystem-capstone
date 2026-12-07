@@ -28,6 +28,8 @@ abstract final class AppRoutePaths {
   static const campusCourseReviewWrite = '/campus/course-review/write';
   static const campusCourseReviewWallet = '/campus/course-review/wallet';
   static const info = '/info';
+  static const openclaw = '/openclaw';
+  static const openclawSessions = '/openclaw/sessions';
 
   static String infoFeed(String feedId) =>
       '$info/feed/${Uri.encodeComponent(feedId)}';

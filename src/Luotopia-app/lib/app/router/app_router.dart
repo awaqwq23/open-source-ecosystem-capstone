@@ -1,4 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:luotopia/features/openclaw/presentation/openclaw_chat_page.dart';
+import 'package:luotopia/features/openclaw/presentation/openclaw_sessions_page.dart';
 import 'package:luotopia/features/plugins/application/plugin_manager.dart';
 import 'package:luotopia/features/plugins/presentation/plugin_page.dart';
 import 'package:luotopia/features/plugins/presentation/plugin_management_page.dart';
@@ -510,6 +512,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ),
               ),
             ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutePaths.openclaw,
+        pageBuilder: (context, state) => AppRouteTransitions.sharedAxisPage<void>(
+          context,
+          state,
+          const OpenClawChatPage(),
+        ),
+        routes: [
+          GoRoute(
+            path: 'sessions',
+            pageBuilder: (context, state) =>
+                AppRouteTransitions.sharedAxisPage<void>(
+                  context,
+                  state,
+                  const OpenClawSessionsPage(),
+                ),
           ),
         ],
       ),
