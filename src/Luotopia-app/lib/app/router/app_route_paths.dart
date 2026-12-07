@@ -29,6 +29,15 @@ abstract final class AppRoutePaths {
   static const campusCourseReviewWallet = '/campus/course-review/wallet';
   static const info = '/info';
 
+  static const campusStudyMaterials = '/campus/study-materials';
+
+  static String campusStudyMaterialCourse(String courseId) =>
+      '$campusStudyMaterials/course/${Uri.encodeComponent(courseId)}';
+
+  static String campusStudyMaterialFile(String courseId, String path) =>
+      '$campusStudyMaterials/file/${Uri.encodeComponent(courseId)}'
+      '?path=${Uri.encodeComponent(path)}';
+
   static String infoFeed(String feedId) =>
       '$info/feed/${Uri.encodeComponent(feedId)}';
 

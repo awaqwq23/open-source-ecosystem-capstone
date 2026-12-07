@@ -21,9 +21,19 @@ type Config struct {
 	Weather         WeatherConfig
 	SchoolTimetable SchoolTimetableConfig
 	CourseReview    CourseReviewConfig
+	StudyMaterials  StudyMaterialsConfig
 	Info            InfoConfig
 	SMS             SMSConfig
 	Email           EmailConfig
+}
+
+type StudyMaterialsConfig struct {
+	Enabled      bool
+	RepoOwner    string
+	RepoName     string
+	ReleaseTag   string
+	SyncInterval time.Duration
+	Token        string
 }
 
 type InfoConfig struct {
@@ -155,6 +165,14 @@ func Load() Config {
 			PointsPerReview:  optionalIntEnv("LUOTOPIA_COURSE_REVIEW_POINTS_PER_REVIEW", 100),
 			AccessCostPerDay: optionalIntEnv("LUOTOPIA_COURSE_REVIEW_ACCESS_COST_PER_DAY", 3),
 			MaxRedeemDays:    optionalIntEnv("LUOTOPIA_COURSE_REVIEW_MAX_REDEEM_DAYS", 90),
+		},
+		StudyMaterials: StudyMaterialsConfig{
+			Enabled:      optionalBoolEnv("LUOTOPIA_STUDY_MATERIALS_ENABLED", true),
+			RepoOwner:    optionalEnv("LUOTOPIA_STUDY_MATERIALS_REPO_OWNER", "openwhu"),
+			RepoName:     optionalEnv("LUOTOPIA_STUDY_MATERIALS_REPO_NAME", "OpenWHU"),
+			ReleaseTag:   optionalEnv("LUOTOPIA_STUDY_MATERIALS_RELEASE_TAG", "courses-latest"),
+			SyncInterval: optionalDurationEnv("LUOTOPIA_STUDY_MATERIALS_SYNC_INTERVAL", 86400),
+			Token:        optionalEnv("LUOTOPIA_STUDY_MATERIALS_GITHUB_TOKEN", ""),
 		},
 		Info: InfoConfig{
 			CommunityRepoOwner:    optionalEnv("LUOTOPIA_INFO_COMMUNITY_REPO_OWNER", "Enchograph"),

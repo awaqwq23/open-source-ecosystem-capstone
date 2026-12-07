@@ -40,6 +40,9 @@ import (
 	schoolapp "github.com/openwhu/luotopia/server/internal/modules/sub_apps/school_timetable/app"
 	schoolinfra "github.com/openwhu/luotopia/server/internal/modules/sub_apps/school_timetable/infra"
 	schooltransport "github.com/openwhu/luotopia/server/internal/modules/sub_apps/school_timetable/transport"
+	studymaterialsapp "github.com/openwhu/luotopia/server/internal/modules/sub_apps/study-materials/app"
+	studymaterialsinfra "github.com/openwhu/luotopia/server/internal/modules/sub_apps/study-materials/infra"
+	studymaterialstransport "github.com/openwhu/luotopia/server/internal/modules/sub_apps/study-materials/transport"
 	weathercache "github.com/openwhu/luotopia/server/internal/platform/cache"
 	"github.com/openwhu/luotopia/server/internal/platform/config"
 	"github.com/openwhu/luotopia/server/internal/platform/database"
@@ -76,6 +79,7 @@ func main() {
 	registerNotificationAPI(server, cfg, db)
 	registerHotUpdateAPI(server, cfg, db)
 	registerInfo(ctx, server, cfg, log, db)
+	registerStudyMaterials(ctx, server, cfg, log, db)
 	registerWeatherRefresh(ctx, cfg, weatherSvc, log)
 
 	// Graceful shutdown
@@ -375,6 +379,63 @@ func registerInfo(ctx context.Context, server *httpserver.Server, cfg config.Con
 		slog.Bool("community", community != nil),
 		slog.Bool("archive", archive != nil),
 		slog.Duration("community_sync_interval", cfg.Info.CommunitySyncInterval),
+	)
+}
+
+func registerStudyMaterials(ctx context.Context, server *httpserver.Server, cfg config.Config, log *slog.Logger, db *gorm.DB) {
+	settings := cfg.StudyMaterials
+	if db == nil || !settings.Enabled {
+		log.Warn("学习资料模块未启用")
+		return
+	}
+	store, err := newObjectStore(cfg.Storage)
+	if err != nil {
+		log.Error("学习资料对象存储配置无效", slog.String("error", err.Error()))
+		return
+	}
+	if store == nil {
+		log.Warn("学习资料模块未启用：缺少对象存储配置")
+		return
+	}
+	repo := studymaterialsinfra.NewGormRepository(db)
+	source := studymaterialsinfra.NewGitHubReleaseSource(
+		settings.RepoOwner, settings.RepoName, settings.ReleaseTag, settings.Token)
+	service := studymaterialsapp.NewService(repo, store, source, log)
+	studymaterialstransport.NewHandler(service).Register(server.ClientAPI())
+
+	sched := scheduler.NewTickerScheduler()
+	_ = sched.RegisterWithInterval(studymaterialsinfra.NewSyncJob(service), settings.SyncInterval)
+	go func() {
+		if err := sched.Start(ctx); err != nil {
+			log.Error("学习资料调度器异常", slog.String("error", err.Error()))
+		}
+	}()
+	go func() {
+		timer := time.NewTimer(30 * time.Second)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+		}
+		report, err := service.Sync(ctx, false)
+		if err != nil {
+			log.Warn("学习资料首次同步失败", slog.String("error", err.Error()))
+			return
+		}
+		log.Info("学习资料首次同步完成",
+			slog.Int("total", report.Total),
+			slog.Int("synced", report.Synced),
+			slog.Int("skipped", report.Skipped),
+			slog.Int("deleted", report.Deleted),
+			slog.Duration("elapsed", report.Elapsed),
+		)
+	}()
+
+	log.Info("学习资料模块已启动",
+		slog.String("repo", settings.RepoOwner+"/"+settings.RepoName),
+		slog.String("release", settings.ReleaseTag),
+		slog.Duration("sync_interval", settings.SyncInterval),
 	)
 }
 

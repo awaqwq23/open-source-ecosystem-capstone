@@ -30,6 +30,9 @@ import 'package:luotopia/features/pages/campus/sub_apps/empty_classroom/presenta
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_article_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_feed_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_market_page.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/pages/study_material_course_page.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/pages/study_material_file_page.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/pages/study_materials_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/luojia_ecard/presentation/pages/luojia_ecard_webview_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/score/presentation/pages/score_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/seat_reservation/presentation/pages/seat_reservation_page.dart';
@@ -367,6 +370,43 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                           state,
                           const CourseReviewWalletPage(),
                         ),
+                  ),
+                  GoRoute(
+                    path: 'study-materials',
+                    pageBuilder: (context, state) =>
+                        AppRouteTransitions.sharedAxisPage<void>(
+                          context,
+                          state,
+                          const StudyMaterialsPage(),
+                        ),
+                    routes: [
+                      GoRoute(
+                        path: 'course/:courseId',
+                        pageBuilder: (context, state) =>
+                            AppRouteTransitions.sharedAxisPage<void>(
+                              context,
+                              state,
+                              StudyMaterialCoursePage(
+                                courseId:
+                                    state.pathParameters['courseId'] ?? '',
+                              ),
+                            ),
+                      ),
+                      GoRoute(
+                        path: 'file/:courseId',
+                        pageBuilder: (context, state) =>
+                            AppRouteTransitions.sharedAxisPage<void>(
+                              context,
+                              state,
+                              StudyMaterialFilePage(
+                                courseId:
+                                    state.pathParameters['courseId'] ?? '',
+                                path:
+                                    state.uri.queryParameters['path'] ?? '',
+                              ),
+                            ),
+                      ),
+                    ],
                   ),
                 ],
               ),
