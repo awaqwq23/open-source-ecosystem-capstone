@@ -4,7 +4,7 @@
 > 日期：2026-12-08
 > 基线：`dev/chy`
 > 适用范围：`src/Luotopia-app`、`src/Luotopia-server`、OpenClaw Gateway 部署配置
-> 关联文档：`dev-docs/` 下本文件；实施时以此为准
+> 关联文档：接入形态、token 下发、channel 插件与分步实施以 `dev-docs/dual-execution-implementation.md` 为准；本文件保留 Gateway 协议细节（工具事件、审批、历史同步）与工具 schema 参考
 
 ---
 
@@ -16,10 +16,10 @@
 4. 术语与组件职责
 5. OpenClaw 侧标准与配置
 6. Flutter 客户端实现
-7. Luotopia Go 后端 MCP Server
+7. Luotopia Go 后端封装工具与 MCP（可选）
 8. 数据、会话与同步
 9. 安全与隐私
-10. 分期计划与验收
+10. 分期计划与验收（实施以双执行线方案 N0–N8 为准）
 11. 风险与待决问题
 12. 参考资料
 13. 附录（A-F）：协议帧、配置、工具 Schema、飞书摘要、文件清单、检查清单
@@ -50,29 +50,29 @@
 
 把全部 AI 能力委托给远端 OpenClaw Gateway：
 
-1. App 只负责显示：连接、会话、消息、工具状态、审批、附件、离线历史；
+1. 线 B（AI）中 App 只负责显示：会话、消息、工具状态、审批、附件、离线历史；线 A（插件与校园页面）保持本地执行不动；
 2. 所有 agent 推理、模型密钥、会话持久化、工具策略、审批都在 Gateway；
-3. 校园能力统一收口到 Luotopia Go 后端，以 **MCP Server** 形式暴露给 OpenClaw；
-4. App 不再执行任何 AI 工具，不再保存模型 API Key，不再解析 `<data>` 协议；
-5. 单用户优先，多用户预留 per-requester OAuth 与一租户一 Gateway 的扩展路径。
+3. 校园能力**封装优先**：能封装的由 Luotopia Go 后端实现为工具（MCP / 内部 API 暴露），未封装场景才使用兜底爬取工具；
+4. App 不再保存模型 API Key、不再解析 `<data>` 协议；线 B 不执行 AI 工具；
+5. 接入采用 channel 插件模式（与飞书/QQ bot 同构），App 不直连 Gateway；单用户优先，多用户预留 per-requester OAuth 与一租户一 Gateway 的扩展路径。
 
 ### 1.3 成功标准
 
-- 手机通过设备配对连接远端 Gateway，能收发消息、流式显示、断线重连；
-- 模型能调用 `luotopia__*` 工具，App 能显示工具开始/结果/失败；
-- 成绩、课表、空闲教室、课程评价等校园工具在 Gateway 侧执行；
-- App 内不存在模型密钥、工具执行代码、本地 agent 循环；
+- App 通过 Luotopia Server 的 `luotopia` channel 与 Gateway 收发消息，流式显示、断线重连；不需要设备配对；
+- 模型能调用 `luotopia__*` 封装工具（服务端执行），App 能显示工具开始/结果/失败；
+- 成绩、课表、空闲教室、课程评价等优先由服务端封装工具提供；未封装场景才走兜底工具；
+- App 内不存在模型密钥、AI 工具执行代码、本地 agent 循环；
 - 敏感工具默认关闭，写操作必须审批；
 - 多用户场景下每个用户只能看到自己的数据。
 
 ### 1.4 非目标
 
 - 不在 App 内嵌 OpenClaw、pi-agent-core、nodejs-mobile 或 QuickJS agent；
-- 不把 Luotopia 做成 OpenClaw channel plugin（除非未来转型为多用户聊天平台）；
+- 不把线 A 的插件与校园逻辑搬到服务端（线 A 保持本地执行，见 `dual-execution-implementation.md`）；
 - 不做 OpenAI `/v1/chat/completions` 客户端工具（前端没有执行方）；
 - 不做 node-hosted tools（App 不是节点，不提供设备工具）；
-- 不自动执行 E 卡、自习座位、运动支付等纯 WebView 流程；
-- 不重写 OpenClaw 的协议栈或 MCP 实现。
+- 不重写 OpenClaw 的协议栈或 MCP 实现；
+- App 不直连 Gateway WebSocket（直连仅作为开发调试选项）。
 
 ---
 
@@ -81,30 +81,31 @@
 ### 2.1 决策表
 
 | # | 决策点 | 选择 | 不选与原因 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | AI 归属 | 全部在远端 OpenClaw；App 零 agent、零模型密钥、零工具执行 | 不嵌 pi/OpenClaw/QuickJS；避免 Node/QuickJS 运行时、bundle 和工具桥成本 |
-| 2 | 前端接入 | Gateway WebSocket Protocol v4，WebChat 风格客户端，设备配对 | 不把 OpenAI HTTP 作为最终架构：看不到服务端工具事件/审批，共享 token 等于 Gateway owner 权限；仅可用于早期连通性验证 |
-| 3 | 工具注入 | Gateway 侧 MCP Server，部署在 Luotopia Go 后端 | 不做前端 client tools（无执行方）、不做 node tools（无设备执行器）、暂不写 TS 工具插件（除非需要 OpenClaw requester/session 上下文） |
+| 2 | 前端接入 | **channel 插件模式（飞书/QQ bot 同构）**：App ↔ Luotopia Server ↔ Gateway 的 `luotopia` channel | 不让 App 直连 Gateway WS（仅保留为开发调试选项）：channel 模式无需设备配对、多端天然一致、审计集中 |
+| 3 | 工具注入 | **封装优先**：服务端实现校园工具（MCP / 内部 API 暴露）；`whu_http` 兜底仅用于未封装场景，默认关闭 | 不做前端 client tools、不做 node tools；不让 Claw 直接爬所有页面：封装工具可结构化、可审计、token 不离开服务端 |
 | 4 | 校园后端 | Luotopia Go Server 作为校园能力唯一来源；App 页面与 MCP 工具共用同一套 API | 不接受长期双实现；迁移期允许 App 页面暂时直连 WHU，但需逐步收敛 |
-| 5 | App ↔ Gateway 认证 | 设备配对（Ed25519 设备身份 + device token） | 不在手机保存共享 Gateway operator token；不把 Gateway 暴露到公网 |
+| 5 | App ↔ Gateway 认证 | **channel token（配置一次）+ sender 映射（首次授权一次，永久有效）** | 不做设备配对与逐连接审批；token 映射与 WHU 会话解耦；解绑即删 |
 | 6 | OpenClaw ↔ MCP 认证 | 单用户静态 Bearer；多用户 per-requester OAuth | 不用共享 token 服务多个学生；OpenClaw 不是多租户 SaaS |
-| 7 | 校园认证 | WHU CAS 登录在服务端完成，按 Luotopia 用户绑定会话 | 不把 CAS cookie 交给 Gateway 或模型；不在前端执行校园工具 |
+| 7 | 校园认证 | App 将当前 WHU 会话加密上报到服务端 token vault（单值、短期）；封装工具在服务端使用，兜底工具经内部接口取用 | 不把 CAS cookie 交给模型；不落日志；不在前端执行 AI 工具 |
 | 8 | 工具范围 | 先只读：天气、通知、课程评价、全校课表、成绩、空闲教室、场馆可约查询；写操作后置并审批 | 不做预约/支付/E 卡的自动执行 |
 | 9 | 会话模型 | Gateway 拥有 session/history；App 只缓存展示 | 删除本地 AI session 存储、`<data>` 意图协议、本地 AI 草稿流 |
-| 10 | 前端职责 | 聊天 UI、流式文本、工具卡片、审批卡片、连接/配对、离线历史 | 前端不再配置模型 provider、不再执行业务工具 |
-| 11 | 工具策略 | MCP 工具走 `bundle-mcp` / `group:plugins`；敏感工具族默认关闭；sandbox 加 `bundle-mcp` | 不假设注册即可见；不让工具绕过 policy |
-| 12 | 协议实现 | 协议 v4，声明 `tool-events`、`approvals`、`session-scoped-stream-deltas`；参考 ClawOn（MIT）的 Dart 实现 | 不长期兼容 v3；不自研协议语义 |
-| 13 | 部署 | Gateway 跑 PC/服务器/WSL2；App 通过 LAN/Tailscale/WSS 连接 | 不在 Android App 内托管 Gateway；Termux 方案约 500MB，不可分发 |
+| 10 | 前端职责 | 线 B：聊天/授权页、流式文本、工具卡片、审批卡片、离线历史；不直连 Gateway | 前端不再配置模型 provider、不执行 AI 工具 |
+| 11 | 工具策略 | 封装工具 `tools.allow`；兜底 `whu_http` 默认 deny；MCP 时走 `bundle-mcp`；敏感工具族默认关闭；sandbox 按需 | 不假设注册即可见；不让工具绕过 policy |
+| 12 | 协议实现 | Server ↔ Gateway 为自有 channel 协议（WS/SSE + HTTP）；工具事件、审批、历史语义参考 Gateway 协议 v4 | 不长期兼容 v3；WS v4 仅作为调试与事件语义参考 |
+| 13 | 部署 | Gateway 跑 PC/服务器/WSL2；App 经 Luotopia Server channel 访问，不再要求 LAN/Tailscale 直连 | 不在 Android App 内托管 Gateway；Termux 方案约 500MB，不可分发 |
 | 14 | 多用户 | 一个 Gateway 一个信任域；多用户每人独立 Gateway 或 per-requester OAuth | 不共享一个 Gateway 给多个互不信任的用户 |
 
 ### 2.2 不可违反的不变量
 
-1. App 源码中不得出现模型 provider Key、OpenAI baseUrl、`<data>` 解析、工具执行器。
-2. 工具只在 Gateway/MCP Server 侧执行；App 只显示。
-3. 校园凭据只在 Luotopia Server 侧保存，绝不下发给模型、MCP 客户端日志或 App 聊天内容。
+1. App 源码中不得出现模型 provider Key、OpenAI baseUrl、`<data>` 解析、AI 工具执行器。
+2. 线 B 的工具只在服务端封装工具或 Gateway 兜底工具中执行；App 只显示。
+3. WHU 会话由 App 加密上报到服务端 vault，绝不下发给模型、日志或聊天内容；兜底工具经内部接口取用。
 4. 所有写操作必须经过 OpenClaw 审批或工具策略显式放行；敏感工具族默认关闭。
 5. Gateway 只监听 loopback、Tailscale 或私网；不得直接暴露公网。
 6. 多用户部署不得共享 Gateway 凭据；每用户独立 Gateway 或 per-requester OAuth。
+7. 线 A 的插件与校园页面保持本地执行；线 B 不得读写其本地数据。
 
 ---
 
@@ -114,55 +115,54 @@
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
-│ Luotopia App（Flutter，仅显示）                              │
-│  - OpenClaw WS 客户端（协议 v4）                             │
-│  - 设备身份/配对、会话列表、流式消息、工具卡片、审批卡片     │
-│  - 离线历史缓存（drift）                                     │
-│  - 无模型密钥、无工具执行、无本地 agent                      │
+│ Luotopia App                                                 │
+│  线 A（本地执行，不变）：QuickJS 插件、插件数据、校园页面     │
+│  线 B（仅显示）：OpenClaw 聊天/授权页、工具卡片、审批卡片    │
+│  - 无模型密钥、无 AI 工具执行、无本地 agent                  │
 └──────────────────────────┬──────────────────────────────────┘
-                           │ WSS / Tailscale / LAN
-                           │ Gateway Protocol v4
+                           │ HTTPS/WS（Luotopia JWT）
 ┌──────────────────────────▼──────────────────────────────────┐
+│ Luotopia Go Server                                           │
+│  - openclaw/channel：消息路由、sender 映射、审计             │
+│  - token vault：App 上报的 WHU 会话（加密、单值）            │
+│  - tools：封装工具（MCP / 内部 API 暴露）                    │
+│  - 现有 account/auth、agenda-sync、pull、notification 等模块 │
+└──────────────┬───────────────────────────┬──────────────────┘
+               │ channel 协议（WS/SSE+HTTP） │ MCP（可选）/内部 API
+┌──────────────▼───────────────────────────▼──────────────────┐
 │ OpenClaw Gateway（PC / 服务器 / WSL2）                       │
 │  - Agent 运行时、模型 provider、会话/历史、记忆、skills      │
+│  - luotopia channel 插件；封装工具接入；兜底 whu_http        │
 │  - 工具策略、审批、tool-events、审计                         │
-│  - MCP Client ── Streamable HTTP ──┐                        │
-└────────────────────────────────────┼────────────────────────┘
-                                     │
-┌────────────────────────────────────▼────────────────────────┐
-│ Luotopia Go Server（校园能力唯一来源）                       │
-│  - /mcp MCP Server（Streamable HTTP）                        │
-│  - 工具：天气、通知、课评、全校课表、成绩、空闲教室、场馆    │
-│  - WHU CAS 会话管理、Luotopia 用户绑定、OAuth（多用户）      │
-│  - 现有 account/auth、agenda-sync、pull、notification 等模块 │
-└────────────────────────────────────┬────────────────────────┘
-                                     │
-                     ┌───────────────┴────────────────┐
-                     │ WHU 教务 / 智慧珞珈 / 场馆     │
-                     │ Luotopia 现有数据与业务 API    │
-                     └────────────────────────────────┘
+└──────────────────────────┬──────────────────────────────────┘
+                           │ 封装工具在 Server 侧执行；兜底才由 Gateway 访问
+┌──────────────────────────▼──────────────────────────────────┐
+│ WHU 教务 / 智慧珞珈 / 场馆                                   │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 ### 3.2 一次工具调用的数据流
 
 ```text
 用户: "今天下午有哪些空教室？"
-  → App 通过 WS chat.send 发送消息
-  → Gateway agent 规划，调用 MCP 工具 luotopia__classroom_search
-  → Gateway 通过 Streamable HTTP 调 Luotopia /mcp
-  → Luotopia Server 用当前用户的 WHU 会话查询空闲教室
-  → 工具结果返回 Gateway
-  → Gateway 生成最终回复，流式推送 assistant delta
+  → App 经 Luotopia Server 发送消息（/openclaw/conversations/{id}/messages）
+  → Server 入队，Gateway 的 luotopia channel 插件取到消息
+  → Gateway agent 规划，调用封装工具 luotopia__classroom_search
+  → 工具经 MCP / 内部 API 在 Luotopia Server 侧执行
+  → Server 用当前用户的 vault WHU 会话查询空闲教室，返回结构化结果
+  → Gateway 生成最终回复，经 channel 回传 Server
   → App 显示文本 + 工具调用卡片（开始/成功/失败）
 ```
+
+兜底路径：未封装的页面由 `whu_http`（默认关闭）在 Gateway 侧执行，会话经内部接口临时取用，不进入模型上下文。
 
 ### 3.3 职责边界
 
 | 组件 | 负责 | 不负责 |
-|---|---|---|
-| App | 连接/配对、会话展示、消息渲染、工具/审批 UI、离线缓存 | 模型调用、工具执行、校园认证、会话权威存储 |
-| OpenClaw Gateway | Agent 循环、模型、会话、历史、工具策略、审批、审计 | 校园业务逻辑、WHU 凭据 |
-| Luotopia Go Server | 校园工具实现、WHU 会话、用户绑定、MCP 协议 | Agent 规划、聊天 UI、模型配置 |
+| --- | --- | --- |
+| App | 线 B：会话展示、消息渲染、工具/审批 UI、离线缓存、授权与会话上报；线 A 本地执行插件与校园页面 | 模型调用、AI 工具执行、会话权威存储 |
+| OpenClaw Gateway | Agent 循环、模型、会话、历史、工具策略、审批、审计；channel 插件与兜底工具 | 校园业务逻辑、WHU 凭据 |
+| Luotopia Go Server | channel 消息路由、sender 映射、token vault、封装工具、MCP/内部 API | Agent 规划、聊天 UI、模型配置 |
 | WHU 上游 | 教务/智慧珞珈/场馆数据 | — |
 
 ---
@@ -170,15 +170,16 @@
 ## 4. 术语与组件职责
 
 | 术语 | 含义 |
-|---|---|
-| Gateway | OpenClaw 常驻服务，暴露 WebSocket 协议与 MCP 客户端 |
-| WebChat | OpenClaw 的原生聊天界面模型；官方 Android App、ClawOn 都是 WebChat 客户端 |
-| 设备配对 | 客户端生成 Ed25519 身份，首次连接需要 Gateway 侧 `openclaw devices approve`，之后使用 device token |
-| sessionKey | Gateway 会话键；App 本地会话必须映射到它 |
+| --- | --- |
+| Gateway | OpenClaw 常驻服务，暴露 channel 插件机制、工具与 MCP 客户端 |
+| channel 插件 | Gateway 侧插件，负责与外部平台收发消息；`luotopia` channel 与 `feishu`/`qq` channel 同构 |
+| sender 映射 | `luotopia:<user_id>` 与 Gateway 会话的绑定，首次授权建立，永久有效 |
+| token vault | Luotopia Server 保存的当前 WHU 会话（加密、单值、短期） |
+| sessionKey | Gateway 会话键；channel 会话以 `luotopia:<conversationId>` 稳定映射 |
 | run / runId | 一次 agent 运行；流式事件按 run 排序 |
 | tool event | `agent` 事件中 `stream: "tool"` 的开始/更新/结果事件 |
 | approval | Gateway 对敏感操作的审批请求；需要 `operator.approvals` scope |
-| MCP | Model Context Protocol；OpenClaw 作为 client 连接 Luotopia MCP Server |
+| MCP | Model Context Protocol；OpenClaw 作为 client 连接 Luotopia MCP Server（封装工具的可选暴露面） |
 | per-requester OAuth | 每个已认证发送者使用独立 MCP OAuth 账号；适合多用户校园数据 |
 | tool policy | OpenClaw 的 `tools.profile` / `allow` / `deny` / sandbox 规则 |
 
@@ -187,6 +188,8 @@
 ## 5. OpenClaw 侧标准与配置
 
 ### 5.1 Gateway Protocol v4
+
+> **适用范围说明**：本节描述 Gateway 的 WebSocket 直连协议，正式交付路径不采用 App 直连；它保留作为调试模式与事件语义参考（工具事件、历史同步、审批）。正式接入采用 channel 插件，见 `dual-execution-implementation.md` 6.11–6.17；配对与连接状态机以该文件第 6/7 章为准。
 
 Gateway 的 WebSocket 是唯一控制面。当前 wire version 为 **4**。
 
@@ -272,7 +275,7 @@ Gateway 的 WebSocket 是唯一控制面。当前 wire version 为 **4**。
 #### 会话与聊天方法
 
 | 方法 | 用途 | Scope |
-|---|---|---|
+| --- | --- | --- |
 | `sessions.create` | 创建会话，返回 `sessionKey` / `sessionId` | `operator.write` |
 | `sessions.list` | 会话列表 | `operator.read` |
 | `sessions.subscribe` | 订阅会话列表变更，返回当前快照 | `operator.read` |
@@ -377,7 +380,7 @@ P0 只做展示与手动批准；不自动批准任何请求。审批解析通�
 OpenClaw 没有“前端注入工具”的标准。工具必须在 Gateway 侧：
 
 | 路径 | 标准 | 适用 | 本项目 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | MCP Server | `mcp.servers`，标准 MCP 协议 | 独立工具服务，语言无关 | **采用** |
 | Plugin Tool | `defineToolPlugin` / `api.registerTool` | Gateway 侧自有 TS 工具，需要 OpenClaw 上下文 | 备选 |
 | Node-hosted Tool | `node.pluginTools.update` + `node.invoke` | 工具必须跑在设备节点 | 不采用 |
@@ -655,6 +658,8 @@ api.registerTool(
 
 ### 6.1 依赖与目录
 
+> channel 模式下 App 不直连 Gateway，下列 `web_socket_channel` / `cryptography` 仅直连调试模式需要；正式实现只需 HTTP/SSE 客户端与 secure storage。
+
 新增依赖：
 
 ```yaml
@@ -722,6 +727,8 @@ lib/features/openclaw/
 
 ### 6.2 设备身份
 
+> 本节仅用于直连调试模式；正式 channel 模式不需要 App 生成 Ed25519 设备身份与 deviceToken，身份由 Luotopia 账户与 sender 映射承担（见 `dual-execution-implementation.md` 6.1/7.5）。
+
 实现参考 ClawOn `device_identity_service.dart`（MIT）。
 
 要求：
@@ -742,7 +749,7 @@ lib/features/openclaw/
 Client ID 必须使用 Gateway 白名单值：
 
 | 平台 | client id |
-|---|---|
+| --- | --- |
 | Android | `openclaw-android` |
 | iOS | `openclaw-ios` |
 | macOS | `openclaw-macos` |
@@ -751,6 +758,8 @@ Client ID 必须使用 Gateway 白名单值：
 `client.mode` 统一用 `"cli"`（与 ClawOn 一致）。升级 Gateway 时先核对 `client-info.ts` 白名单。
 
 ### 6.3 连接管理
+
+> 本节仅适用于直连调试模式；正式接入使用 channel 插件（Server ↔ Gateway），App 不再维护 Gateway 连接状态机。channel 侧的重连与鉴权见 `dual-execution-implementation.md` 6.12–6.13。
 
 `GatewayConnection` 负责：
 
@@ -919,14 +928,14 @@ UI 组件：
 
 #### 聊天页
 
-路由：`/ai` 保持入口不变，指向 `OpenClawChatPage`。
+路由：`/ai` 保持入口不变，指向 `OpenClawChatPage`（channel 模式，消息经 Luotopia Server 转发）。
 
 布局：
 
 - 窄屏：顶栏 + 会话抽屉 + 消息列表 + 输入条；
 - 宽屏：左侧会话列表 + 右侧消息区；
-- 顶栏显示连接状态、Gateway 名称、会话标题；
-- 空状态：未配置连接时显示“连接 OpenClaw”引导。
+- 顶栏显示 channel/授权状态、会话标题；
+- 空状态：未授权时显示“启用 OpenClaw 并授权武大会话”引导。
 
 消息类型：
 
@@ -943,20 +952,18 @@ UI 组件：
 - 附件 P2 再做（Gateway 支持附件，但需要上传/大小校验）；
 - 离线时禁用输入并说明原因。
 
-#### 连接设置页
+#### 授权设置页（channel 模式）
 
-路由：`/settings/ai` 改为 `OpenClawConnectionPage`。
+路由：`/settings/ai` 改为 `OpenClawAuthorizationPage`。
 
 字段：
 
-- Gateway URL（`wss://...` 或私网 `ws://...`）；
-- Bootstrap token/password（仅首次配对用，之后用 device token）；
-- 设备配对状态（未配对/等待批准/已配对）；
-- 请求 ID 与批准命令提示；
-- Agent 选择（`openclaw/default` 或 `openclaw/<agentId>`）；
-- 连接测试；
-- 移除设备/清除 token；
-- 忘记 Gateway。
+- 授权开关（“允许 OpenClaw 使用我的武大会话”，默认关闭）；
+- 授权状态（未授权/已授权/会话过期/已撤销）；
+- 上次上报时间、剩余有效期；
+- “立即重新上报”“撤销授权”；
+- 可选：Agent 选择（由 Server/channel 配置下发）；
+- 高级（调试模式，默认隐藏）：直连 Gateway URL 与设备配对。
 
 不再包含：
 
@@ -964,12 +971,14 @@ UI 组件：
 - “测试连接”直接调模型；
 - 任何 provider 配置。
 
+> 正式接入不需要 Gateway URL 与设备配对：channel token 在 Gateway 配置一次，用户只做一次授权。
+
 #### 迁移与删除
 
 P0 完成 parity 后删除/替换：
 
 | 文件 | 处理 |
-|---|---|
+| --- | --- |
 | `features/pages/ai/data/ai_in_memory_data_source.dart` | 删除 LLM 调用与 `<data>` 解析；聊天仓库迁移到 openclaw |
 | `features/pages/ai/domain/repositories/ai_service.dart` | 删除 |
 | `features/pages/ai/domain/models/ai_action_models.dart` | 删除（草稿模型如仍用于本地编辑器，迁到 item_editor 域） |
@@ -1042,6 +1051,8 @@ class OpenClawMessageRows extends Table {
 
 ### 6.9 测试
 
+> channel 模式下新增：channel 消息编解码、sender 映射、token 上报/撤销、工具卡片回传测试；下列直连协议测试仅调试模式需要。
+
 单元测试：
 
 - `gateway_frame_test.dart`：帧编解码、未知 type、错误帧；
@@ -1068,7 +1079,9 @@ Widget 测试：
 
 ---
 
-## 7. Luotopia Go 后端 MCP Server
+## 7. Luotopia Go 后端封装工具与 MCP（可选）
+
+> 定位调整：校园能力**封装优先**。本章的 MCP Server 是封装工具的两种暴露面之一（另一种是内部 API + Gateway 薄转发，见 `dual-execution-implementation.md` 6.5/6.14）。工具执行在服务端，WHU 会话不离开服务端；`whu_http` 兜底不经过本章。
 
 ### 7.1 目录结构
 
@@ -1251,7 +1264,7 @@ func RegisterWeather(server *mcp.Server, deps *ToolDeps) {
 #### P0：现有服务端模块可直接复用
 
 | 工具 | 来源 | 认证 | 说明 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `weather_current` | `push-and-pull/weather` | 无 | 固定武大坐标 |
 | `notifications_list` | `push-and-pull/notification` | 无 | 最新/分页 |
 | `school_timetable_terms` | `sub_apps/school_timetable` | 无 | 学期列表 |
@@ -1267,7 +1280,7 @@ func RegisterWeather(server *mcp.Server, deps *ToolDeps) {
 #### P1：需要新增服务端校园实现
 
 | 工具 | 来源 | 认证 | 说明 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `score_list` | 新 `campus/whu/jwgl` | WHU 教务 | 学年/学期筛选 |
 | `score_summary` | 同上 | WHU 教务 | GPA/学分，GPA 算法从 App 移植 |
 | `classroom_filters` | 新 `campus/whu/zhlj` | 智慧珞珈 | 学期/校区/楼栋 |
@@ -1281,7 +1294,7 @@ func RegisterWeather(server *mcp.Server, deps *ToolDeps) {
 #### P2：写操作与审批
 
 | 工具 | 来源 | 风险 | 审批 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `agenda_create_item` | `agenda-sync` | 写用户数据 | 必须 |
 | `agenda_update_item` / `agenda_delete_item` | 同上 | 写用户数据 | 必须 |
 | `course_review_submit` | `course_review` | 消耗/获得积分 | 必须 |
@@ -1302,7 +1315,7 @@ func RegisterWeather(server *mcp.Server, deps *ToolDeps) {
 服务端需要三类会话：
 
 | 会话 | 用途 | 获取方式 |
-|---|---|---|
+| --- | --- | --- |
 | 教务 CAS | 课表、成绩 | CAS 登录 + service ticket |
 | 智慧珞珈 CAS | 空闲教室 | CAS `serviceUrl=https://zhlj.whu.edu.cn/casLogin` |
 | 场馆 JWT | 场馆查询/订单 | CAS → `/api/Login/Cookies_Wd` 换 JWT |
@@ -1355,7 +1368,7 @@ MCP 工具失败返回 `isError: true`，`structuredContent`：
 错误码：
 
 | code | 含义 |
-|---|---|
+| --- | --- |
 | `login_required` | 需要 WHU/Luotopia 登录 |
 | `permission_denied` | 积分不足/无权限 |
 | `invalid_argument` | 参数不合法 |
@@ -1447,6 +1460,8 @@ mcp_audit_log (
 
 ### 8.1 会话映射
 
+> channel 模式下会话由 Luotopia Server 保存（`openclaw_conversations` / `openclaw_messages`），Gateway 会话键以 `luotopia:<conversationId>` 稳定映射；以下为直连调试模式的映射规则。
+
 ```text
 App 本地会话 localId
   ↔ Gateway sessionKey（权威）
@@ -1507,7 +1522,7 @@ Gateway agent → MCP agenda_create_item
 ### 9.1 威胁模型
 
 | 威胁 | 场景 | 控制 |
-|---|---|---|
+| --- | --- | --- |
 | 设备丢失 | 手机被他人拿到 | 设备锁屏、应用锁；设备私钥/device token 存 secure storage；可远程移除设备 |
 | Gateway token 泄露 | 共享 token 写进 APK/偏好 | 最终架构不使用共享 token；仅首次配对使用 bootstrap token，配对后使用 device token |
 | 恶意工具调用 | 模型被提示注入诱导调用写工具 | 写工具必须审批；敏感工具族默认关闭；工具参数服务端校验 |
@@ -1520,7 +1535,9 @@ Gateway agent → MCP agenda_create_item
 
 ### 9.2 认证与密钥
 
-- App ↔ Gateway：
+> channel 模式的认证链：App ↔ Server 用 Luotopia JWT；Server ↔ Gateway 用长期 channel token；Gateway 工具 ↔ Server 内部接口用服务间凭证；WHU 会话在 Server vault。以下“App ↔ Gateway”条目仅适用于直连调试模式。
+
+- App ↔ Gateway（直连调试模式）：
   - 首次：bootstrap token/password + 设备签名；
   - 之后：device token；
   - 设备私钥只在本机，永不上传；
@@ -1564,6 +1581,8 @@ Gateway agent → MCP agenda_create_item
 ---
 
 ## 10. 分期计划与验收
+
+> 实施顺序以 `dual-execution-implementation.md` 的 N0–N8 为准。本章 P0–P4 保留为**功能范围参考**，对应关系：P0（连接骨架）→ N2/N3；P1（只读工具）→ N4/N5；P2（校园认证）→ N1/N2 与账户绑定；P3（写操作与审批）→ N6；P4（多用户 OAuth）→ 暂缓。
 
 ### P0：连接与显示骨架（预计 1-2 周）
 
@@ -1669,7 +1688,7 @@ P1 可与 P0 并行（Go 侧独立）；P2 依赖 WHU 服务端实现；P3 依�
 ### 风险
 
 | 风险 | 影响 | 缓解 |
-|---|---|---|
+| --- | --- | --- |
 | Gateway 不可用 | AI 完全不可用 | 明确产品预期；离线只读；Gateway 部署文档；健康检查 |
 | Gateway 协议升级 | 客户端断连 | pin 版本；协议 v4；参考 ClawOn；升级前回归 |
 | MCP 工具不可见 | 模型不知道工具 | `openclaw mcp doctor --probe`；`bundle-mcp`/sandbox policy；toolFilter 校验 |
@@ -1946,56 +1965,54 @@ OpenClaw 侧模型看到的名字：`luotopia__classroom_search`。
 
 ### 附录 E：文件改动清单
 
+> 以 `dual-execution-implementation.md` 附录 E 为准；以下为功能范围参考。线 A 的插件与校园逻辑保持不变。
+
 #### Flutter
 
 新增：
 
-- `lib/features/openclaw/`（见 6.1）
-- `lib/features/pages/settings/presentation/pages/openclaw_connection_page.dart`
-- 本地缓存表与迁移（`shared/data/database/app_database.dart`，schema 13）
+- `lib/features/openclaw/`（授权、会话上报、可选聊天页，见 6.15）
+- `lib/features/openclaw/presentation/openclaw_authorization_page.dart`
+- 可选：本地会话缓存表与迁移
 
 修改：
 
-- `pubspec.yaml`：`web_socket_channel`、`cryptography`
-- `lib/app/router/app_router.dart`：`/ai`、`/settings/ai`
-- `lib/app/app_bootstrap.dart`：连接配置
-- `lib/features/pages/settings/presentation/pages/settings_page.dart`：设置入口
-- `lib/features/pages/settings/presentation/pages/settings_ai_page.dart`：替换
+- `lib/app/router/app_router.dart`：`/ai`、`/settings/ai`（授权页/聊天页）
+- `features/whu_auth/`：新增只读 `currentSessionSnapshot()`
+- `settings_ai_page.dart`：OpenClaw 授权分组
 
-删除/归档（P0 完成后）：
+删除/归档（聊天页替代完成后，按双执行线方案执行）：
 
-- `features/pages/ai/data/ai_in_memory_data_source.dart` 中的 LLM 部分
-- `features/pages/ai/domain/repositories/ai_service.dart`
-- `features/pages/ai/domain/models/ai_action_models.dart`
-- `features/pages/ai/domain/models/ai_stream_event.dart`
-- `features/pages/ai/presentation/viewmodels/ai_header_view_model.dart`
+- `features/pages/ai/` 的 LLM 调用与 `<data>` 解析（线 A 其他功能不动）
 - 相关旧测试
 
 #### Go
 
 新增：
 
-- `internal/modules/mcp/`（见 7.1）
-- `internal/modules/campus/whu/`（见 7.1）
-- `internal/modules/sub_apps/scores/` 实现
-- `internal/modules/sub_apps/timetable/` 实现
+- `internal/modules/openclaw/`（channel、token_vault、tools、mcp，见双执行线方案 6.16）
+- `internal/modules/mcp/`（封装工具 MCP 暴露，可选）
+- `internal/modules/campus/whu/` 与 `sub_apps/*` 实现（封装工具依赖）
 - 数据库迁移
 
 修改：
 
-- `cmd/server/main.go`：构造 MCP handler、挂载 `/mcp`
-- `internal/platform/config`：MCP token、publicOrigin、OAuth 配置
-- `go.mod`：`github.com/modelcontextprotocol/go-sdk`
+- `cmd/server/main.go`：注册 openclaw 模块、channel、内部接口与 `/mcp`
+- `internal/platform/config`：channel token、服务凭证、MCP/OAuth 配置
+- `go.mod`：MCP SDK（如启用 MCP）
 
 #### OpenClaw
 
-- `~/.openclaw/openclaw.json`：`mcp.servers.luotopia`、`tools`、`gateway`
+- 新增 `src/openclaw-plugin/`（cwd：仓库根）：channel 插件与工具（见双执行线方案 6.12–6.14）
+- `~/.openclaw/openclaw.json`：`channels.luotopia`、`tools.allow/deny`、可选 `mcp.servers.luotopia`
 - 部署文档：systemd/launchd/Tailscale Serve（可选）
 - 版本 pin 与升级检查清单
 
 ---
 
 ### 附录 F：实施检查清单
+
+> 实施检查清单以 `dual-execution-implementation.md` 附录 F（N0–N8）为准；以下 P0–P4 保留为功能范围参考。
 
 ### 开工前
 
@@ -2048,7 +2065,3 @@ OpenClaw 侧模型看到的名字：`luotopia__classroom_search`。
 - [ ] per-requester 配置
 - [ ] 多用户隔离/审计/配额
 - [ ] 部署文档
-
-
-
-
