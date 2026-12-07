@@ -80,7 +80,11 @@ func (c *GitHubCommunityClient) ListDefinitions(ctx context.Context) ([]app.Comm
 			continue
 		}
 		relative := strings.TrimPrefix(entry.Path, prefix)
-		if relative == "" || strings.Contains(relative, "/") || !strings.HasSuffix(relative, ".json") {
+		if relative == "" || !strings.HasSuffix(relative, ".json") {
+			continue
+		}
+		parts := strings.Split(relative, "/")
+		if len(parts) > 2 || (len(parts) == 2 && (parts[0] == "" || parts[1] == "")) {
 			continue
 		}
 		entries = append(entries, entry)
@@ -92,19 +96,25 @@ func (c *GitHubCommunityClient) ListDefinitions(ctx context.Context) ([]app.Comm
 
 	files := make([]app.CommunityFile, 0, len(entries))
 	for _, entry := range entries {
+		relative := strings.TrimPrefix(entry.Path, prefix)
+		parts := strings.Split(relative, "/")
+		directory := ""
+		if len(parts) == 2 {
+			directory = parts[0]
+		}
 		if entry.Size == 0 {
-			files = append(files, app.CommunityFile{Path: entry.Path, Invalid: "文件为空"})
+			files = append(files, app.CommunityFile{Path: entry.Path, Directory: directory, Invalid: "文件为空"})
 			continue
 		}
 		if entry.Size > domain.MaxDefinitionBytes {
-			files = append(files, app.CommunityFile{Path: entry.Path, Invalid: fmt.Sprintf("文件超过 %d 字节", domain.MaxDefinitionBytes)})
+			files = append(files, app.CommunityFile{Path: entry.Path, Directory: directory, Invalid: fmt.Sprintf("文件超过 %d 字节", domain.MaxDefinitionBytes)})
 			continue
 		}
 		data, err := c.getBlob(ctx, entry.SHA)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", entry.Path, err)
 		}
-		files = append(files, app.CommunityFile{Path: entry.Path, Data: data})
+		files = append(files, app.CommunityFile{Path: entry.Path, Directory: directory, Data: data})
 	}
 	return files, nil
 }

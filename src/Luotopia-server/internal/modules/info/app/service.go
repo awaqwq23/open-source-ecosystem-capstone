@@ -29,9 +29,10 @@ type Repository interface {
 }
 
 type CommunityFile struct {
-	Path    string
-	Data    []byte
-	Invalid string
+	Path      string
+	Directory string
+	Data      []byte
+	Invalid   string
 }
 
 type CommunityClient interface {

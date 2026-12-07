@@ -46,6 +46,11 @@ func (s *Service) SyncCommunitySources(ctx context.Context) (SyncResult, error) 
 			result.addError(fmt.Sprintf("%s: %s", file.Path, err.Error()))
 			continue
 		}
+		if file.Directory != "" && file.Directory != string(def.Platform) {
+			result.Invalid++
+			result.addError(fmt.Sprintf("%s: 目录 %s 与 platform %s 不一致", file.Path, file.Directory, def.Platform))
+			continue
+		}
 		fileID := strings.TrimSuffix(path.Base(file.Path), path.Ext(file.Path))
 		if fileID != def.ID {
 			result.Invalid++
