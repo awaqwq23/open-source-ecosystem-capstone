@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:path_provider/path_provider.dart';
 import '../domain/plugin_error.dart';
 import '../domain/plugin_manifest.dart';
 import '../domain/plugin_source.dart';
 import '../runtime/plugin_http.dart'
     show isPublicPluginAddress, startPinnedHttpsConnection;
+import 'plugin_market_cache.dart';
 import 'plugin_package.dart';
 
 class MarketFile {
@@ -49,7 +52,17 @@ class _CachedPlugins {
 /// `function-plugins/<id>/manifest.json`, `main.js` and `LICENSE.txt` are
 /// fetched directly from Git; there is no catalogue file to keep in sync.
 class PluginMarketService {
+  PluginMarketService({Future<Directory> Function()? cacheDirectory})
+    : _cacheDirectory = cacheDirectory ?? getApplicationSupportDirectory;
+
   static const defaultRef = 'main';
+  final Future<Directory> Function() _cacheDirectory;
+  PluginMarketCache? _diskCache;
+  bool _diskCacheFailed = false;
+  final _blobCache = <String, String>{};
+  int _blobBytes = 0;
+  static const _maxMemoryBlobs = 48;
+  static const _maxMemoryBlobBytes = 8 * 1024 * 1024;
   static String get defaultRepository =>
       repository(_env('LUOTOPIA_PLUGIN_REPOSITORY'));
   static String _env(String key) {
@@ -72,6 +85,147 @@ class PluginMarketService {
   static const _cacheTtl = Duration(minutes: 10);
   final _cache = <String, _CachedPlugins>{};
   final _packages = <String, PluginPackage>{};
+
+  Future<PluginMarketCache?> _disk() async {
+    if (_diskCacheFailed) return null;
+    if (_diskCache != null) return _diskCache;
+    try {
+      _diskCache = PluginMarketCache(await _cacheDirectory());
+      return _diskCache;
+    } catch (_) {
+      _diskCacheFailed = true;
+      return null;
+    }
+  }
+
+  Future<List<MarketPlugin>?> _readSnapshot(
+    String key,
+    String repo,
+    String ref,
+  ) async {
+    final cache = await _disk();
+    if (cache == null) return null;
+    final root = await cache.readSnapshots();
+    if (root == null || root['schema'] != 1) return null;
+    final entry = root[key];
+    if (entry is! Map) return null;
+    final rawPlugins = entry['plugins'];
+    if (rawPlugins is! List || rawPlugins.length > 200) return null;
+    final plugins = <MarketPlugin>[];
+    for (final raw in rawPlugins) {
+      if (raw is! Map) continue;
+      try {
+        final id = raw['id'];
+        final path = raw['path'];
+        final manifestText = raw['manifestText'];
+        final rawFiles = raw['files'];
+        if (id is! String ||
+            path is! String ||
+            manifestText is! String ||
+            rawFiles is! Map ||
+            path != '$_folder/$id') {
+          continue;
+        }
+        final manifest = PluginManifest.fromJson(jsonDecode(manifestText));
+        if (manifest.id != id) continue;
+        final files = <String, MarketFile>{};
+        for (final name in _requiredFiles) {
+          final file = rawFiles[name];
+          if (file is! Map) continue;
+          final sha = file['sha'];
+          final size = file['size'];
+          if (sha is String &&
+              size is int &&
+              size >= 0 &&
+              size <= _limits[name]!) {
+            files[name] = MarketFile(sha, size);
+          }
+        }
+        if (!_requiredFiles.every(files.containsKey)) continue;
+        plugins.add(
+          MarketPlugin(
+            repo: repo,
+            ref: ref,
+            id: id,
+            path: path,
+            files: Map.unmodifiable(files),
+            manifest: manifest,
+            manifestText: manifestText,
+          ),
+        );
+      } catch (_) {
+        // A single corrupt entry must not discard the rest of the snapshot.
+      }
+    }
+    if (plugins.isEmpty) return null;
+    plugins.sort((a, b) => a.manifest.name.compareTo(b.manifest.name));
+    return List.unmodifiable(plugins);
+  }
+
+  Future<void> _writeSnapshot(String key, List<MarketPlugin> plugins) async {
+    final cache = await _disk();
+    if (cache == null) return;
+    final root = await cache.readSnapshots() ?? <String, dynamic>{};
+    final snapshots = Map<String, dynamic>.from(root)..['schema'] = 1;
+    snapshots[key] = {
+      'fetchedAt': DateTime.now().toUtc().toIso8601String(),
+      'plugins': [
+        for (final plugin in plugins)
+          {
+            'id': plugin.id,
+            'path': plugin.path,
+            'manifestText': plugin.manifestText,
+            'files': {
+              for (final entry in plugin.files.entries)
+                entry.key: {'sha': entry.value.sha, 'size': entry.value.size},
+            },
+          },
+      ],
+    };
+    final keys = snapshots.keys.where((name) => name != 'schema').toList();
+    if (keys.length > 8) {
+      keys.sort((a, b) {
+        final left = snapshots[a];
+        final right = snapshots[b];
+        final leftAt = left is Map ? '${left['fetchedAt']}' : '';
+        final rightAt = right is Map ? '${right['fetchedAt']}' : '';
+        return leftAt.compareTo(rightAt);
+      });
+      while (keys.length > 8) {
+        snapshots.remove(keys.removeAt(0));
+      }
+    }
+    await cache.writeSnapshots(snapshots);
+  }
+
+  String? _cachedBlob(String repo, String sha) => _blobCache['$repo@$sha'];
+
+  void _rememberBlob(String repo, String sha, String text) {
+    final key = '$repo@$sha';
+    if (_blobCache.containsKey(key)) return;
+    final size = utf8.encode(text).length;
+    if (size > _maxMemoryBlobBytes) return;
+    while (_blobCache.isNotEmpty &&
+        (_blobCache.length >= _maxMemoryBlobs ||
+            _blobBytes + size > _maxMemoryBlobBytes)) {
+      final first = _blobCache.keys.first;
+      _blobBytes -= utf8.encode(_blobCache.remove(first)!).length;
+    }
+    _blobCache[key] = text;
+    _blobBytes += size;
+  }
+
+  static bool _matchesSha(String text, String sha) =>
+      _matchesBytes(utf8.encode(text), sha);
+
+  /// GitHub's tree/blob API returns Git object IDs, not plain content hashes.
+  static bool _matchesBytes(List<int> bytes, String sha) {
+    final input = <int>[...utf8.encode('blob ${bytes.length}\u0000'), ...bytes];
+    final digest = sha.length == 64
+        ? sha256.convert(input)
+        : sha1.convert(input);
+    return digest.toString() == sha.toLowerCase();
+  }
 
   static String repository(String input) {
     final value = input.trim();
@@ -148,42 +302,55 @@ class PluginMarketService {
         DateTime.now().difference(cached.fetchedAt) < _cacheTtl) {
       return cached.plugins;
     }
-    final tree = await _tree(targetRepo, targetRef);
-    final plugins = <MarketPlugin>[];
-    for (final entry in tree.entries) {
-      final manifestFile = entry.value['manifest.json']!;
-      try {
-        final text = await _blobText(
-          targetRepo,
-          manifestFile.sha,
-          _limits['manifest.json']!,
-        );
-        final manifest = PluginManifest.fromJson(jsonDecode(text));
-        if (manifest.id != entry.key) continue;
-        plugins.add(
-          MarketPlugin(
-            repo: targetRepo,
-            ref: targetRef,
-            id: manifest.id,
-            path: '$_folder/${entry.key}',
-            files: Map.unmodifiable(entry.value),
-            manifest: manifest,
-            manifestText: text,
-          ),
-        );
-      } on PluginException catch (error) {
-        if (error.code == 'NETWORK_ERROR' ||
-            error.code == 'RESOURCE_LIMIT_EXCEEDED') {
-          rethrow;
+    try {
+      final tree = await _tree(targetRepo, targetRef);
+      final plugins = <MarketPlugin>[];
+      for (final entry in tree.entries) {
+        final manifestFile = entry.value['manifest.json']!;
+        try {
+          final text = await _blobText(
+            targetRepo,
+            manifestFile.sha,
+            _limits['manifest.json']!,
+          );
+          final manifest = PluginManifest.fromJson(jsonDecode(text));
+          if (manifest.id != entry.key) continue;
+          plugins.add(
+            MarketPlugin(
+              repo: targetRepo,
+              ref: targetRef,
+              id: manifest.id,
+              path: '$_folder/${entry.key}',
+              files: Map.unmodifiable(entry.value),
+              manifest: manifest,
+              manifestText: text,
+            ),
+          );
+        } on PluginException catch (error) {
+          if (error.code == 'NETWORK_ERROR' ||
+              error.code == 'RESOURCE_LIMIT_EXCEEDED') {
+            rethrow;
+          }
+          // A malformed folder is skipped; CI reports it before merge.
+        } on FormatException {
+          // Invalid JSON is a malformed folder, not a network failure.
         }
-        // A malformed folder is skipped; CI reports it before merge.
-      } on FormatException {
-        // Invalid JSON is a malformed folder, not a network failure.
       }
+      plugins.sort((a, b) => a.manifest.name.compareTo(b.manifest.name));
+      _cache[key] = _CachedPlugins(DateTime.now(), List.unmodifiable(plugins));
+      await _writeSnapshot(key, plugins);
+      return _cache[key]!.plugins;
+    } on PluginException catch (error) {
+      if (error.code == 'NETWORK_ERROR' ||
+          error.code == 'RESOURCE_LIMIT_EXCEEDED') {
+        final snapshot = await _readSnapshot(key, targetRepo, targetRef);
+        if (snapshot != null) {
+          _cache[key] = _CachedPlugins(DateTime.now(), snapshot);
+          return snapshot;
+        }
+      }
+      rethrow;
     }
-    plugins.sort((a, b) => a.manifest.name.compareTo(b.manifest.name));
-    _cache[key] = _CachedPlugins(DateTime.now(), List.unmodifiable(plugins));
-    return _cache[key]!.plugins;
   }
 
   Future<MarketPlugin?> latestFor(
@@ -306,6 +473,19 @@ class PluginMarketService {
   }
 
   Future<String> _blobText(String repo, String sha, int limit) async {
+    final memory = _cachedBlob(repo, sha);
+    if (memory != null) return memory;
+    final disk = await _disk();
+    if (disk != null) {
+      final text = await disk.readBlob(sha);
+      if (text != null) {
+        if (_matchesSha(text, sha)) {
+          _rememberBlob(repo, sha, text);
+          return text;
+        }
+        await disk.deleteBlob(sha);
+      }
+    }
     final raw = await _getJson(
       _api('/repos/$repo/git/blobs/$sha'),
       limit: limit * 2 + 64 * 1024,
@@ -326,11 +506,16 @@ class PluginMarketService {
       (blob['content'] as String).replaceAll(RegExp(r'\s'), ''),
     );
     requirePlugin(bytes.length == size, '仓库文件大小与内容不一致', 'NETWORK_ERROR');
+    requirePlugin(_matchesBytes(bytes, sha), '仓库文件哈希与目录不一致', 'NETWORK_ERROR');
+    final String text;
     try {
-      return utf8.decode(bytes, allowMalformed: false);
+      text = utf8.decode(bytes, allowMalformed: false);
     } on FormatException {
       pluginFail('NETWORK_ERROR', '仓库文件不是 UTF-8');
     }
+    _rememberBlob(repo, sha, text);
+    if (disk != null) await disk.writeBlob(sha, text);
+    return text;
   }
 
   Future<_MarketResponse> _request(Uri initial, int limit) async {
