@@ -147,7 +147,7 @@ class _SettingsDataUpdatesPageState
       return;
     }
     setState(() => _weatherRefreshing = false);
-    _showMessage('天气已刷新');
+    _showMessage(ref.read(weatherProvider).failed ? '天气暂未更新，请稍后重试' : '天气已刷新');
   }
 
   Future<void> _refreshNotifications() async {
