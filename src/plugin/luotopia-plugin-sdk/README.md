@@ -72,7 +72,7 @@ activate 与 render 仅可读取自身存储（以及声明了 location.read 时
 
 `index.d.ts`完整列出了 v1 的 text、input、number、toggle、select、button、list 七类节点，以及 v2 的 map、catalog、actions 三类节点及其字段。v2 的 view 还可声明 `layout: "scroll" | "fill"`；`fill` 会让地图节点撑满页面，其余节点固定在底部。所有节点必须具有唯一 id，其中 button 的 actionId 须来自最近一次有效 view。节点仅用于描述内容，导航、卡片及设置外壳由宿主绘制，不可传入 HTML、CSS、Widget 或任意布局脚本，且输入仅包含当前表单字段；目录行与地图标记的点击会额外携带 target。
 
-每个 view 最多包含 100 个节点，list 最多包含 200 项；完整返回 JSON 上限为 256KiB、深度上限为 16，state 上限为 64KiB。数值必须有限，不接受函数、undefined、BigInt、循环引用、NaN 或 Infinity。输入默认上限为 4096 字符，表单合计上限为 64KiB；业务输入超限时应直接拒绝，不能静默截断后再计算。节点字段详见类型声明，未知节点会被宿主拒绝。
+每个 view 最多包含 100 个节点；v1 的 list 最多 200 项，v2 的 catalog 最多 1000 项、map 最多 1000 个标记与 1000 个候选，catalog 还可带一条 `caption` 说明。完整返回 JSON 上限为 1.5MiB（视图本身 1MiB）、深度上限为 16，state 上限为 64KiB。数值必须有限，不接受函数、undefined、BigInt、循环引用、NaN 或 Infinity。输入默认上限为 4096 字符，表单合计上限为 64KiB；业务输入超限时应直接拒绝，不能静默截断后再计算。节点字段详见类型声明，未知节点会被宿主拒绝。
 
 ## Host API 与权限
 

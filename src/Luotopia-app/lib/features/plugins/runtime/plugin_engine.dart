@@ -336,7 +336,7 @@ void _engineWorker(SendPort parent) async {
           if (cpu.elapsedMilliseconds >= 500) throw StateError('timeout');
         }
         final packetText = evaluate('__luo.poll()') as String;
-        if (packetText.length > 512 * 1024) {
+        if (packetText.length > 2 * 1024 * 1024) {
           throw StateError('RESOURCE_LIMIT_EXCEEDED');
         }
         final packet = jsonDecode(packetText) as Map<String, dynamic>;
@@ -503,7 +503,7 @@ const _bridgeSource = r'''
         if (fn === undefined && (m.method === 'activate' || m.method === 'deactivate')) return null;
         return apply(fn, p, m.method === 'activate' ? [context] : m.method === 'deactivate' ? [] : [m.payload, context]);
       }).then(result => {
-        value = result === undefined ? null : parse(json(result, 256 * 1024)); done = true; active = false;
+        value = result === undefined ? null : parse(json(result, 2 * 1024 * 1024)); done = true; active = false;
       }, () => { error = 'SCRIPT_ERROR'; done = true; active = false; }).catch(() => {error = 'INVALID_VIEW'; done = true; active = false;});
     },
     reply(m) { const p = pending.get(m.id); if (!p) return; pending.delete(m.id); m.error ? p.reject(Error(m.error)) : p.resolve(m.value); },

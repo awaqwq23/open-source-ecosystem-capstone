@@ -107,7 +107,7 @@ void _validateMapNode(Map<String, dynamic> node, String layout) {
   }
   final rawMarkers = node['markers'];
   requirePlugin(
-    rawMarkers is List && rawMarkers.length <= 200,
+    rawMarkers is List && rawMarkers.length <= 1000,
     '地图标记数量超限',
     'INVALID_VIEW',
   );
@@ -166,7 +166,7 @@ void _validateMapNode(Map<String, dynamic> node, String layout) {
     requirePlugin(
       candidates is List &&
           candidates.length >= 2 &&
-          candidates.length <= 200 &&
+          candidates.length <= 1000 &&
           candidates.every(
             (item) => item is String && markerIds.contains(item),
           ) &&
@@ -235,11 +235,13 @@ void _validateCatalogNode(Map<String, dynamic> node) {
     'id',
     'searchPlaceholder',
     'emptyText',
+    'caption',
     'items',
     'filters',
   }, 'INVALID_VIEW');
   _textField(node, 'searchPlaceholder', 64);
   _textField(node, 'emptyText', 64);
+  _textField(node, 'caption', 160);
 
   final rawFilters = node['filters'] ?? const [];
   requirePlugin(
@@ -288,7 +290,7 @@ void _validateCatalogNode(Map<String, dynamic> node) {
 
   final rawItems = node['items'];
   requirePlugin(
-    rawItems is List && rawItems.isNotEmpty && rawItems.length <= 200,
+    rawItems is List && rawItems.isNotEmpty && rawItems.length <= 1000,
     '列表条目数量不正确',
     'INVALID_VIEW',
   );
@@ -368,7 +370,7 @@ class PluginView {
   final String layout;
 
   factory PluginView.fromJson(Object? value, {int apiVersion = 1}) {
-    _jsonBudget(value, 256 * 1024, 'INVALID_VIEW');
+    _jsonBudget(value, 1024 * 1024, 'INVALID_VIEW');
     final object = pluginObject(value, 'INVALID_VIEW');
     pluginFields(object, {
       'title',
@@ -568,7 +570,7 @@ class PluginResult {
   final Object? state;
   final PluginView view;
   factory PluginResult.fromJson(Object? value, {int apiVersion = 1}) {
-    _jsonBudget(value, 256 * 1024, 'INVALID_VIEW');
+    _jsonBudget(value, 1536 * 1024, 'INVALID_VIEW');
     final object = pluginObject(value, 'INVALID_VIEW');
     pluginFields(object, {'state', 'view'}, 'INVALID_VIEW');
     requirePlugin(

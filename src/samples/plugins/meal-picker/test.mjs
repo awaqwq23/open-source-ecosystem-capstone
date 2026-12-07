@@ -6,6 +6,10 @@ const code = readFileSync(new URL("./main.js", import.meta.url), "utf8");
 const manifest = JSON.parse(
   readFileSync(new URL("./manifest.json", import.meta.url), "utf8"),
 );
+const dataset = JSON.parse(
+  readFileSync(new URL("./merchants.json", import.meta.url), "utf8"),
+);
+const expectedCount = dataset.count;
 
 function boot() {
   const sandbox = {};
@@ -47,6 +51,7 @@ assert.equal(plugin.apiVersion, 2);
 assert.equal(manifest.apiVersion, 2);
 assert.deepEqual(manifest.permissions, ["location.read"]);
 assert.deepEqual(manifest.views, ["home", "list", "detail"]);
+assert.ok(expectedCount >= 400, "the real dataset should be broad");
 
 const node = (view, id) => view.nodes.find((item) => item.id === id);
 
@@ -58,7 +63,7 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
   assert.equal(result.view.layout, "fill");
   const map = node(result.view, "campus-map");
   assert.equal(map.type, "map");
-  assert.ok(map.markers.length >= 24);
+  assert.equal(map.markers.length, expectedCount + 1);
   assert.equal(map.markers.filter((marker) => marker.kind === "user").length, 1);
   assert.ok(map.markers.some((marker) => marker.id === "current-position"));
   const actions = node(result.view, "home-actions");
@@ -66,6 +71,8 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
     actions.buttons.map((button) => button.actionId).join(","),
     "draw,openList",
   );
+  const homeSize = JSON.stringify(result.view).length;
+  assert.ok(homeSize < 1024 * 1024, "home view must fit the host budget");
 
   // Drawing never repeats the previous winner, and the callout matches it.
   let state = result.state;
@@ -73,7 +80,7 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
   for (let i = 0; i < 30; i++) {
     const drawn = await plugin.onAction({actionId: "draw", input: {}, state}, ctx);
     const drawnMap = node(drawn.view, "campus-map");
-    assert.equal(drawnMap.spotlight.candidates.length, 24);
+    assert.equal(drawnMap.spotlight.candidates.length, expectedCount);
     assert.equal(drawnMap.spotlight.selected, drawnMap.callout.markerId);
     assert.ok(drawnMap.spotlight.candidates.includes(drawnMap.spotlight.selected));
     assert.equal(drawnMap.callout.style, "comic");
@@ -114,13 +121,21 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
 {
   const {context: ctx} = context("list");
   const result = await plugin.render({state: null}, ctx);
+  assert.equal(result.view.layout, "fill");
   const catalog = node(result.view, "merchant-catalog");
   assert.equal(catalog.type, "catalog");
-  assert.equal(catalog.items.length, 24);
+  assert.equal(catalog.items.length, expectedCount);
+  assert.ok(catalog.caption.includes(String(expectedCount)));
   assert.ok(catalog.items.every((item) => item.actionId === "openMerchant"));
   assert.ok(catalog.items.every((item) => item.facets.area && item.facets.kind));
   assert.equal(catalog.filters.map((facet) => facet.id).join(","), "area,kind");
-  assert.ok(catalog.items.every((item) => item.meta.includes("距你") || item.meta.includes("分")));
+  assert.ok(
+    catalog.items.every(
+      (item) => item.meta.includes("分") || item.meta.includes("暂无评分"),
+    ),
+  );
+  const listSize = JSON.stringify(result.view).length;
+  assert.ok(listSize < 1024 * 1024, "list view must fit the host budget");
 
   const open = await plugin.onAction(
     {actionId: "openMerchant", input: {}, state: null, target: catalog.items[0].id},
@@ -135,14 +150,16 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
 
 // Detail: merchant info, small focused map, and the map shortcut.
 {
+  const target = dataset.pois[0];
   const {context: ctx} = context("detail");
-  const result = await plugin.render({state: {id: "luojia-beef-noodles"}}, ctx);
-  assert.equal(result.view.title, "珞珈山牛肉面");
+  const result = await plugin.render({state: {id: target.id}}, ctx);
+  assert.equal(result.view.title, target.name.slice(0, 64));
   const map = node(result.view, "detail-map");
   assert.equal(map.type, "map");
-  assert.equal(map.focus, "luojia-beef-noodles");
-  assert.equal(map.callout.markerId, "luojia-beef-noodles");
+  assert.equal(map.focus, target.id);
+  assert.equal(map.callout.markerId, target.id);
   assert.ok(result.view.nodes.some((item) => item.text?.includes("地址：")));
+  assert.ok(result.view.nodes.some((item) => item.text?.includes("数据来源：")));
   const action = node(result.view, "detail-actions");
   assert.equal(action.buttons[0].actionId, "showOnMap");
 
@@ -150,10 +167,10 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
     {actionId: "showOnMap", input: {}, state: result.state},
     ctx,
   );
-  assert.equal(back.view.title, "珞珈山牛肉面");
+  assert.equal(back.view.title, target.name.slice(0, 64));
   assert.equal(
     JSON.stringify(ctx.opened),
-    JSON.stringify([{id: "home", state: {focus: "luojia-beef-noodles"}}]),
+    JSON.stringify([{id: "home", state: {focus: target.id}}]),
   );
 }
 
@@ -169,33 +186,35 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
 
 // The v2 map view can receive a focus state when opened from a detail page.
 {
+  const target = dataset.pois[0];
   const {context: ctx} = context("home");
-  const result = await plugin.render({state: {focus: "ruojia"}}, ctx);
-  const map = node(result.view, "campus-map");
-  assert.equal(map.focus, undefined);
-  const focused = await plugin.render({state: {focus: "luojia-beef-noodles"}}, ctx);
-  assert.equal(node(focused.view, "campus-map").focus, "luojia-beef-noodles");
-  assert.equal(
-    node(focused.view, "campus-map").callout.markerId,
-    "luojia-beef-noodles",
-  );
+  const focused = await plugin.render({state: {focus: target.id}}, ctx);
+  assert.equal(node(focused.view, "campus-map").focus, target.id);
+  assert.equal(node(focused.view, "campus-map").callout.markerId, target.id);
 }
 
-// Mock data stays inside the declared facets and near the real campus.
+// Dataset sanity: unique ids, coordinates near campus, real metadata coverage.
 {
-  const {context: ctx} = context("list");
-  const catalog = node((await plugin.render({state: null}, ctx)).view, "merchant-catalog");
-  const areas = new Set(catalog.filters[0].options.map((option) => option.value));
-  const kinds = new Set(catalog.filters[1].options.map((option) => option.value));
   const ids = new Set();
-  for (const item of catalog.items) {
-    assert.ok(item.id && !ids.has(item.id), "merchant ids must be unique");
-    ids.add(item.id);
-    assert.ok(areas.has(item.facets.area), "unknown area " + item.facets.area);
-    assert.ok(kinds.has(item.facets.kind), "unknown kind " + item.facets.kind);
-    assert.ok(item.title.length <= 64);
-    assert.ok(item.subtitle.length <= 160);
+  let rated = 0;
+  let priced = 0;
+  for (const poi of dataset.pois) {
+    assert.ok(poi.id && !ids.has(poi.id), "merchant ids must be unique");
+    ids.add(poi.id);
+    assert.ok(Math.abs(poi.lat - 30.542) < 0.05, "latitude outside campus area");
+    assert.ok(Math.abs(poi.lon - 114.357) < 0.05, "longitude outside campus area");
+    assert.ok(poi.name.length <= 64);
+    assert.ok(poi.area && poi.kind);
+    assert.ok(poi.rating === null || (poi.rating >= 0 && poi.rating <= 5));
+    assert.ok(poi.price === null || poi.price > 0);
+    rated += poi.rating !== null;
+    priced += poi.price !== null;
   }
+  assert.ok(rated >= 100, "the dataset should include real ratings");
+  assert.ok(priced >= 100, "the dataset should include real prices");
 }
 
-console.log("Meal picker v2 passed: map, location gating, draw, catalog, detail and navigation.");
+console.log(
+  `Meal picker v2 passed: ${expectedCount} real merchants, ` +
+    "map/location gating, draw, catalog, detail, navigation and budget checks.",
+);

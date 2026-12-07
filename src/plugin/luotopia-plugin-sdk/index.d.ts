@@ -181,6 +181,8 @@ export interface CatalogItem {
 export interface CatalogNode {
   type: 'catalog';
   id: string;
+  /** Optional muted line above the search field. */
+  caption?: string;
   searchPlaceholder?: string;
   emptyText?: string;
   items: CatalogItem[];

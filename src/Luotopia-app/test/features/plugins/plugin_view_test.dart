@@ -257,8 +257,18 @@ void main() {
     final large = {
       'title': 'large',
       'nodes': [
-        for (var i = 0; i < 70; i++)
-          {'type': 'text', 'id': 'n$i', 'text': 'x' * 4096},
+        {
+          'type': 'list',
+          'id': 'list',
+          'items': [
+            for (var i = 0; i < 200; i++)
+              {
+                'id': 'n$i',
+                'title': 'x' * 4096,
+                'subtitle': 'y' * 4096,
+              },
+          ],
+        },
       ],
     };
     expect(

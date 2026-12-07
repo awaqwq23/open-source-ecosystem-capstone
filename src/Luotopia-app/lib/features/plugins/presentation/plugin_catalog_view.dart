@@ -9,11 +9,13 @@ class PluginCatalogView extends StatefulWidget {
     required this.node,
     required this.onItemAction,
     this.busy = false,
+    this.fill = false,
   });
 
   final Map<String, dynamic> node;
   final Future<void> Function(String actionId, String itemId) onItemAction;
   final bool busy;
+  final bool fill;
 
   @override
   State<PluginCatalogView> createState() => _PluginCatalogViewState();
@@ -91,66 +93,105 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
     final colors = ui.Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final items = _visibleItems;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ui.TextField(
-          controller: _search,
-          textInputAction: TextInputAction.search,
-          onChanged: (_) => setState(() {}),
-          hintText: _data.searchPlaceholder,
-          features: [
-            const ui.InputLeadingFeature(Icon(Icons.search, size: 16)),
-            if (_search.text.isNotEmpty)
-              ui.InputTrailingFeature(
-                ui.IconButton.ghost(
-                  onPressed: () {
-                    _search.clear();
-                    setState(() {});
-                  },
-                  icon: const Icon(Icons.close, size: 16),
-                ),
+    final header = <Widget>[
+      if (_data.caption.isNotEmpty) ...[
+        Text(
+          _data.caption,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.mutedForeground,
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+      ui.TextField(
+        controller: _search,
+        textInputAction: TextInputAction.search,
+        onChanged: (_) => setState(() {}),
+        hintText: _data.searchPlaceholder,
+        features: [
+          const ui.InputLeadingFeature(Icon(Icons.search, size: 16)),
+          if (_search.text.isNotEmpty)
+            ui.InputTrailingFeature(
+              ui.IconButton.ghost(
+                onPressed: () {
+                  _search.clear();
+                  setState(() {});
+                },
+                icon: const Icon(Icons.close, size: 16),
+              ),
+            ),
+        ],
+      ),
+      for (final facet in _data.facets) ...[
+        const SizedBox(height: 12),
+        Text(
+          facet.label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: colors.mutedForeground,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final option in facet.options)
+              FilterChip(
+                label: Text(option.label),
+                selected:
+                    _selected[facet.id]?.contains(option.value) ?? false,
+                onSelected: widget.busy
+                    ? null
+                    : (_) => _toggleFacet(facet, option.value),
               ),
           ],
         ),
-        for (final facet in _data.facets) ...[
-          const SizedBox(height: 12),
-          Text(
-            facet.label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: colors.mutedForeground,
-            ),
+      ],
+      const SizedBox(height: 14),
+    ];
+    final empty = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32),
+      child: Center(
+        child: Text(
+          _data.emptyText,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.mutedForeground,
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final option in facet.options)
-                FilterChip(
-                  label: Text(option.label),
-                  selected:
-                      _selected[facet.id]?.contains(option.value) ?? false,
-                  onSelected: widget.busy
-                      ? null
-                      : (_) => _toggleFacet(facet, option.value),
-                ),
-            ],
+        ),
+      ),
+    );
+    if (widget.fill) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ...header,
+          Expanded(
+            child: items.isEmpty
+                ? empty
+                : ListView.builder(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final item = items[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _CatalogRow(
+                          item: item,
+                          onTap: widget.busy ? null : () => _open(item),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
-        const SizedBox(height: 14),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ...header,
         if (items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 32),
-            child: Center(
-              child: Text(
-                _data.emptyText,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.mutedForeground,
-                ),
-              ),
-            ),
-          )
+          empty
         else
           for (final item in items)
             Padding(
@@ -314,13 +355,14 @@ class _CatalogItem {
 
 class _CatalogData {
   const _CatalogData({
+    required this.caption,
     required this.searchPlaceholder,
     required this.emptyText,
     required this.facets,
     required this.items,
   });
 
-  final String searchPlaceholder, emptyText;
+  final String caption, searchPlaceholder, emptyText;
   final List<_Facet> facets;
   final List<_CatalogItem> items;
 
@@ -363,6 +405,7 @@ class _CatalogData {
         ),
     ];
     return _CatalogData(
+      caption: node['caption'] as String? ?? '',
       searchPlaceholder:
           node['searchPlaceholder'] as String? ?? '搜索',
       emptyText: node['emptyText'] as String? ?? '没有匹配的条目',

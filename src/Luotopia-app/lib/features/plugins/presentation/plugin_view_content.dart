@@ -237,6 +237,7 @@ class _PluginViewContentState extends State<PluginViewContent> {
           key: key,
           node: node,
           busy: _busy,
+          fill: widget.view.layout == 'fill',
           onItemAction: (actionId, itemId) =>
               _submit(actionId, target: itemId),
         );
@@ -249,7 +250,14 @@ class _PluginViewContentState extends State<PluginViewContent> {
     final colors = ui.Theme.of(context).colorScheme;
     final nodes = widget.view.nodes;
     final mapIndex = nodes.indexWhere((node) => node['type'] == 'map');
-    final others = nodes.where((node) => node['type'] != 'map').toList();
+    final catalogIndex = mapIndex < 0
+        ? nodes.indexWhere((node) => node['type'] == 'catalog')
+        : -1;
+    final expandIndex = mapIndex >= 0 ? mapIndex : catalogIndex;
+    final others = [
+      for (var index = 0; index < nodes.length; index++)
+        if (index != expandIndex) nodes[index],
+    ];
     Widget errorText() => Semantics(
       liveRegion: true,
       child: Text(_error!, style: TextStyle(color: colors.destructive)),
@@ -259,7 +267,12 @@ class _PluginViewContentState extends State<PluginViewContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (mapIndex >= 0) Expanded(child: _node(nodes[mapIndex])),
+          if (expandIndex >= 0)
+            Expanded(
+              child: nodes[expandIndex]['type'] == 'catalog'
+                  ? SafeArea(top: false, child: _node(nodes[expandIndex]))
+                  : _node(nodes[expandIndex]),
+            ),
           if (others.isNotEmpty || _error != null)
             SafeArea(
               top: false,
