@@ -158,20 +158,16 @@ void main() {
     () async {
       final ai = PluginManager(legacyAi: true);
       addTearDown(ai.dispose);
-      expect(navigation(ai), [
+      final fixed = [
         'luotopia.home/tab',
-        'luotopia.list/tab',
-        'luotopia.ai/tab',
         'luotopia.campus/tab',
-        'luotopia.settings/tab',
-      ]);
-      final order = [
-        'luotopia.home/tab',
-        'luotopia.forum/tab',
-        'luotopia.list/tab',
-        'luotopia.campus/tab',
+        'luotopia.market/tab',
         'luotopia.settings/tab',
       ];
+      expect(navigation(ai), fixed);
+      await manager.setContributionVisible('luotopia.list/tab', true);
+      await manager.setContributionVisible('luotopia.forum/tab', true);
+      final order = [...fixed, 'luotopia.forum/tab', 'luotopia.list/tab'];
       await manager.reorder(ContributionSlot.navigation, order);
       await manager.uninstall('luotopia.forum');
       expect(manager.isRemoved('luotopia.forum'), isTrue);
@@ -218,12 +214,36 @@ void main() {
           throwsA(pluginError('INVALID_INPUT')),
         );
       }
-      final reversed = order.reversed.toList();
-      await manager.reorder(ContributionSlot.navigation, reversed);
-      expect(navigation(manager), reversed);
-      expect(manager.revision, 2);
+      await expectLater(
+        manager.reorder(
+          ContributionSlot.navigation,
+          navigation(manager).reversed.toList(),
+        ),
+        throwsA(pluginError('CORE_PLUGIN_LOCKED')),
+      );
+      expect(navigation(manager), [...order, 'luotopia.forum/tab']);
     },
   );
+  test('placement survives reload and can appear on both surfaces', () async {
+    final key = 'luotopia.forum/tab';
+    await manager.setPlacement(key, ContributionSlot.campusCard, true);
+    expect(navigation(manager), isNot(contains(key)));
+    await manager.setPlacement(key, ContributionSlot.navigation, true);
+    final reloaded = PluginManager(store: store);
+    addTearDown(reloaded.dispose);
+    await reloaded.load();
+    expect(navigation(reloaded), contains(key));
+    expect(
+      reloaded.entries(ContributionSlot.campusCard).map((c) => c.key),
+      contains(key),
+    );
+    await reloaded.setPlacement(key, ContributionSlot.navigation, false);
+    expect(navigation(reloaded), isNot(contains(key)));
+    expect(
+      reloaded.entries(ContributionSlot.campusCard).map((c) => c.key),
+      contains(key),
+    );
+  });
 
   test(
     'failed validation and stale installation preserve the installed version and data',

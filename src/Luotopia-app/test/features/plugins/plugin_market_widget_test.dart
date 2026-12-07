@@ -45,12 +45,13 @@ void main() {
       await tester.tap(find.text('打开市场'));
       await tester.pumpAndSettle();
       expect(find.text('番茄钟'), findsOneWidget);
-      expect(find.textContaining('离线可安装'), findsNWidgets(4));
+      expect(find.text('预览并授权安装'), findsNWidgets(6));
       expect(find.text('今天吃什么'), findsOneWidget);
       expect(find.text('课表空档'), findsOneWidget);
       expect(find.text('我的教务课表'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      await tester.tap(find.text('预览并授权安装').first);
+      await tester.ensureVisible(find.text('番茄钟'));
+      await tester.tap(find.text('番茄钟'));
       await tester.pumpAndSettle();
       expect(selected?.manifest.id, 'org.example.study-time');
       expect(selected?.manifest.version, '2.0.0');
@@ -81,10 +82,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('已安装'), findsOneWidget);
-    final button = tester.widget<TextButton>(
-      find.widgetWithText(TextButton, '已安装'),
+    final card = tester.widget<InkWell>(
+      find.ancestor(of: find.text('已安装'), matching: find.byType(InkWell)).first,
     );
-    expect(button.onPressed, isNull);
-    expect(find.text('预览并授权安装'), findsNWidgets(3));
+    expect(card.onTap, isNull);
+    expect(find.text('预览并授权安装'), findsNWidgets(5));
   });
 }

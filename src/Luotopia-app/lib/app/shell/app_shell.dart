@@ -39,6 +39,7 @@ class AppShell extends ConsumerWidget {
   }
 
   String _label(BuildContext context, PluginContribution entry, WidgetRef ref) {
+    if (entry.protected) return entry.title;
     final destination = AppShellDestination.values
         .where((d) => d.route == entry.route)
         .firstOrNull;
@@ -51,6 +52,9 @@ class AppShell extends ConsumerWidget {
   }
 
   IconData _icon(PluginContribution entry, bool selected, WidgetRef ref) {
+    if (entry.pluginId == 'luotopia.market') return Icons.widgets_outlined;
+    if (entry.pluginId == 'luotopia.home') return Icons.calendar_month_outlined;
+    if (entry.pluginId == 'luotopia.settings') return Icons.person_outline;
     final destination = AppShellDestination.values
         .where((d) => d.route == entry.route)
         .firstOrNull;
@@ -72,15 +76,17 @@ class AppShell extends ConsumerWidget {
         .watch(pluginManagerProvider)
         .entries(ContributionSlot.navigation);
     final location = GoRouterState.of(context).uri.path;
-    final current = visibleDestinations
-        .where(
-          (c) =>
-              c.route == location ||
-              (c.nativeRoute == null &&
-                  location.startsWith('/plugins/${c.pluginId}/${c.id}/')) ||
-              (c.route != '/' && location.startsWith('${c.route}/')),
-        )
-        .firstOrNull;
+    final current =
+        visibleDestinations.where((c) => c.route == location).firstOrNull ??
+        visibleDestinations
+            .where(
+              (c) =>
+                  c.route == location ||
+                  (c.nativeRoute == null &&
+                      location.startsWith('/plugins/${c.pluginId}/${c.id}/')) ||
+                  (c.route != '/' && location.startsWith('${c.route}/')),
+            )
+            .firstOrNull;
 
     if (isCompact) {
       return ui.Scaffold(
@@ -174,6 +180,7 @@ class AppShell extends ConsumerWidget {
                     throw StateError('Navigation changed during drag');
                   }
                   if (newIndex > oldIndex) newIndex--;
+                  if (newIndex < PluginManager.fixedNavigation.length) return;
                   final order = destinations.map((entry) => entry.key).toList();
                   order.insert(newIndex, order.removeAt(oldIndex));
                   await manager.reorder(
@@ -201,43 +208,66 @@ class AppShell extends ConsumerWidget {
                 return ReorderableDelayedDragStartListener(
                   key: ValueKey('navigation-drag-${destination.key}'),
                   index: index,
+                  enabled: !destination.protected,
                   child: SizedBox(
                     width: itemWidth,
-                    child: ui.NavigationBar(
-                      alignment: ui.NavigationBarAlignment.spaceEvenly,
-                      labelType: showLabels
-                          ? ui.NavigationLabelType.all
-                          : ui.NavigationLabelType.none,
-                      expanded: showLabels,
-                      expandedSize: compactNavBarHeight,
-                      padding: showLabels
-                          ? const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 4,
-                            )
-                          : const EdgeInsets.fromLTRB(4, 8, 4, 12),
-                      selectedKey: current == null
-                          ? null
-                          : ValueKey(current.key),
-                      onSelected: (_) => _onTap(context, destination, ref),
-                      children: [
-                        ui.NavigationItem(
-                          key: ValueKey(destination.key),
-                          label: Text(
-                            _label(context, destination, ref),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          child: Icon(
-                            _icon(
-                              destination,
-                              destination.key == current?.key,
-                              ref,
+                    child: Semantics(
+                      key: ValueKey(destination.key),
+                      button: true,
+                      selected: destination.key == current?.key,
+                      label: _label(context, destination, ref),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => _onTap(context, destination, ref),
+                          child: ExcludeSemantics(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: destination.key == current?.key
+                                        ? ui.Theme.of(context).colorScheme.muted
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 4,
+                                    ),
+                                    child: Icon(
+                                      _icon(
+                                        destination,
+                                        destination.key == current?.key,
+                                        ref,
+                                      ),
+                                      size: navIconSize,
+                                    ),
+                                  ),
+                                ),
+                                if (showLabels)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                    ),
+                                    child: Text(
+                                      _label(context, destination, ref),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: ui.Theme.of(
+                                          context,
+                                        ).colorScheme.foreground,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
-                            size: navIconSize,
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 );

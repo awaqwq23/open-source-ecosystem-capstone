@@ -16,23 +16,23 @@ class BuiltinPlugin {
 }
 
 final builtinPlugins = <BuiltinPlugin>[
-  _navigation('home', '首页', '/', PluginSource.core),
+  _navigation('home', '课表', '/', PluginSource.core),
   _navigation('list', '清单', '/list', PluginSource.system),
   _navigation('forum', '论坛', '/forum', PluginSource.system),
   _navigation('ai', 'AI', '/ai', PluginSource.system),
   _navigation('campus', '校园', '/campus', PluginSource.core),
+  _navigation('market', '插件广场', '/market', PluginSource.core),
   BuiltinPlugin('luotopia.settings', '设置', PluginSource.core, [
     const PluginContribution(
       pluginId: 'luotopia.settings',
       id: 'tab',
       slot: ContributionSlot.navigation,
-      title: '设置',
+      title: '我的',
       icon: 'settings',
       nativeRoute: '/settings',
       protected: true,
     ),
     for (final row in [
-      ('plugins', '插件管理', '/settings/plugins'),
       ('accounts', '账户', '/settings/accounts'),
       ('general', '通用设置', '/settings/general'),
       ('data', '数据更新与备份', '/settings/data-updates'),

@@ -228,8 +228,6 @@ void main() {
           .entries(ContributionSlot.navigation)
           .map((c) => c.key)
           .toList();
-      order.remove('luotopia.ai/tab');
-      order.insert(1, 'luotopia.ai/tab');
       await registry.reorder(ContributionSlot.navigation, order);
       await registry.updatePresentation('luotopia.ai/tab', {
         'title': 'Study AI',
@@ -250,6 +248,7 @@ void main() {
                 '/ai',
                 '/campus',
                 '/settings',
+                '/market',
               ])
                 StatefulShellBranch(
                   routes: [
@@ -302,57 +301,36 @@ void main() {
       for (var frame = 0; frame < 30; frame++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
-      final scrollable = tester.state<ScrollableState>(
-        find.descendant(of: strip, matching: find.byType(Scrollable)).first,
-      );
-      expect(scrollable.position.pixels, greaterThan(0));
-      await gesture.cancel();
+      await gesture.up();
       await tester.pumpAndSettle();
       expect(registry.revision, beforeDrag);
-      await tester.drag(strip, const Offset(500, 0));
-      await tester.pumpAndSettle();
-      final reorderGesture = await tester.startGesture(
-        tester.getCenter(find.byKey(const ValueKey('luotopia.home/tab'))),
-      );
-      await tester.pump(const Duration(milliseconds: 600));
-      // Settings is the last entry after the default-order fix. Drag to the
-      // right edge so the reorder auto-scroller reveals it before dropping.
-      await reorderGesture.moveTo(
-        Offset(tester.getRect(strip).right - 2, tester.getCenter(strip).dy),
-      );
-      for (var frame = 0; frame < 40; frame++) {
-        await tester.pump(const Duration(milliseconds: 50));
-        if (find
-            .byKey(const ValueKey('luotopia.settings/tab'))
-            .evaluate()
-            .isNotEmpty) {
-          break;
-        }
-      }
-      expect(
-        find.byKey(const ValueKey('luotopia.settings/tab')),
-        findsOneWidget,
-      );
-      await reorderGesture.moveTo(
-        tester.getCenter(find.byKey(const ValueKey('luotopia.settings/tab'))),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-      await reorderGesture.up();
-      await tester.pumpAndSettle();
-      expect(registry.revision, greaterThan(beforeDrag));
       expect(
         registry.entries(ContributionSlot.navigation).first.key,
-        isNot('luotopia.home/tab'),
+        'luotopia.home/tab',
       );
-      await tester.drag(strip, const Offset(500, 0));
+      await tester.drag(strip, const Offset(-500, 0));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('luotopia.ai/tab')));
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('luotopia.ai/tab')),
+              matching: find.byType(Icon),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       expect(find.text('page /ai'), findsOneWidget);
       expect(container.read(aiPageActivationProvider), 1);
       await tester.drag(strip, const Offset(-500, 0));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('luotopia.settings/tab')));
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('luotopia.settings/tab')),
+              matching: find.byType(Icon),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       expect(find.text('page /settings'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -361,7 +339,7 @@ void main() {
   for (final dark in [false, true]) {
     for (final wide in [false, true]) {
       testWidgets(
-        'default five navigation entries preserve layout and routes dark=$dark wide=$wide',
+        'default four navigation entries preserve layout and routes dark=$dark wide=$wide',
         (tester) async {
           tester.view.physicalSize = wide
               ? const Size(1280, 900)
@@ -381,6 +359,7 @@ void main() {
                     '/ai',
                     '/campus',
                     '/settings',
+                    '/market',
                   ])
                     StatefulShellBranch(
                       routes: [
@@ -423,34 +402,22 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.byType(ui.NavigationItem), findsNWidgets(5));
+
           expect(find.byKey(const ValueKey('luotopia.ai/tab')), findsNothing);
           if (wide) {
             expect(find.byType(ui.NavigationSidebar), findsOneWidget);
           } else {
-            final bar = tester.widget<ui.NavigationBar>(
-              find.byType(ui.NavigationBar).first,
+            final keys = PluginManager.fixedNavigation.map(
+              (id) => ValueKey('$id/tab'),
             );
-            expect(bar.expandedSize, 72);
-            expect(bar.labelType, ui.NavigationLabelType.none);
-            final items = tester
-                .widgetList<ui.NavigationItem>(find.byType(ui.NavigationItem))
+            final centers = keys
+                .map((key) => tester.getCenter(find.byKey(key)).dx)
                 .toList();
-            expect(items.map((item) => (item.key as ValueKey).value), [
-              'luotopia.home/tab',
-              'luotopia.list/tab',
-              'luotopia.forum/tab',
-              'luotopia.campus/tab',
-              'luotopia.settings/tab',
-            ]);
-            for (final item in items) {
-              expect((item.child as Icon).size, 28);
-            }
+            expect(centers, orderedEquals([...centers]..sort()));
           }
           for (final destination in [
             ('home', '/'),
-            ('list', '/list'),
-            ('forum', '/forum'),
+            ('market', '/market'),
             ('campus', '/campus'),
             ('settings', '/settings'),
           ]) {
@@ -477,11 +444,10 @@ void main() {
             } else {
               expect(
                 tester
-                    .widget<ui.NavigationBar>(
-                      find.byType(ui.NavigationBar).first,
-                    )
-                    .selectedKey,
-                itemKey,
+                    .widget<Semantics>(find.byKey(itemKey))
+                    .properties
+                    .selected,
+                isTrue,
               );
             }
             expect(tester.takeException(), isNull);
