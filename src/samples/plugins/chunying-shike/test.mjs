@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import vm from 'node:vm';
-const src = fs.readFileSync('src/samples/plugins/chunying-shike/main.js', 'utf8');
+import {fileURLToPath} from 'node:url';
+const src = fs.readFileSync(
+  path.join(path.dirname(fileURLToPath(import.meta.url)), 'main.js'),
+  'utf8',
+);
 const stores = {};
 const opened = [];
 const ctx = (viewId) => ({viewId, locale:'zh', theme:'dark', config:{penName:'小英'}, host:{
