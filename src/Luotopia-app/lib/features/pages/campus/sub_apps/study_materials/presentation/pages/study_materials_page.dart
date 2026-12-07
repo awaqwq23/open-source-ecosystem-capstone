@@ -146,12 +146,21 @@ class _CategoryPill extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: ui.Chip(
-        leading: Icon(icon, size: 15),
         onPressed: onTap,
         style: active
             ? ui.ButtonVariance.primary
             : ui.ButtonVariance.secondary,
-        child: Text(label, style: const TextStyle(fontSize: 12.5)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 12.5, height: 1.2),
+            ),
+          ],
+        ),
       ),
     );
   }
