@@ -329,7 +329,6 @@ class PluginManager extends ChangeNotifier {
     final writes = s['aiWrites'] as List;
     writes.remove(id);
     if (allowed) writes.add(id);
-    _bump(s, id);
   });
   Future<void> uninstall(String id, {bool deleteData = false}) => _mutate((s) {
     final previous = details(id);
