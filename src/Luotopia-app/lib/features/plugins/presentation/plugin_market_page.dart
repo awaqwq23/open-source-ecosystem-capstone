@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
-import 'package:luotopia/core/motion/app_motion_widgets.dart';
 import 'package:luotopia/core/motion/app_route_transitions.dart';
 import 'package:luotopia/core/theme/app_icons.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
@@ -41,7 +40,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
   late final PluginMarketService _service;
   List<MarketPlugin> _remote = const [];
   final Map<String, MarketPlugin> _latest = {};
-  String _section = '发现';
+  int _section = 0;
   String? _error;
   bool _loading = true;
 
@@ -193,154 +192,39 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     }
   }
 
-  Future<void> _showMenu(BuildContext context) {
-    final standalone = widget.onInstall != null;
-    return ui.openSheet<void>(
-      context: context,
-      position: ui.OverlayPosition.bottom,
-      builder: (sheetContext) => AppSheetEntrance(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '插件广场',
-                style: Theme.of(
-                  sheetContext,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 16),
-              if (standalone) ...[
-                RadioGroup<String>(
-                  groupValue: _section,
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() => _section = value);
-                    ui.closeDrawer(sheetContext);
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ..._sections.map(
-                        (section) => RadioListTile<String>(
-                          value: section,
-                          title: Text(section),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Divider(height: 1),
-                const SizedBox(height: 8),
-              ],
-              ListTile(
-                leading: const Icon(AppIcons.refresh),
-                title: const Text('刷新仓库'),
-                enabled: !_loading,
-                onTap: () {
-                  ui.closeDrawer(sheetContext);
-                  _refresh(force: true);
-                },
-              ),
-              if (widget.onFile != null)
-                ListTile(
-                  leading: const Icon(AppIcons.import),
-                  title: const Text('导入插件文件'),
-                  enabled: !widget.working,
-                  onTap: () {
-                    ui.closeDrawer(sheetContext);
-                    widget.onFile!();
-                  },
-                ),
-              ListTile(
-                leading: const Icon(Icons.source_outlined),
-                title: const Text('仓库源选择'),
-                onTap: () {
-                  ui.closeDrawer(sheetContext);
-                  context.push('/market/sources');
-                },
-              ),
-            ],
+  Widget _menu(BuildContext context) {
+    final canImport = widget.onFile != null;
+    return PopupMenuButton<int>(
+      tooltip: '更多',
+      icon: const Icon(Icons.more_vert, size: 20),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: 0,
+          enabled: canImport && !widget.working,
+          child: const ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(AppIcons.import, size: 20),
+            title: Text('导入本地插件'),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _marketRow({
-    required String title,
-    required String version,
-    required IconData icon,
-    required Color accent,
-    required _PluginStatus status,
-    required VoidCallback? onTap,
-  }) {
-    final theme = Theme.of(context);
-    final titleFontSize = theme.textTheme.titleMedium?.fontSize ?? 16;
-    final cardColor = Color.alphaBlend(
-      theme.colorScheme.surfaceContainerLow.withValues(alpha: 0.62),
-      theme.colorScheme.surface,
-    );
-    return SizedBox(
-      height: 62,
-      child: Material(
-        color: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(4),
-            child: Ink(
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: [
-                    Icon(icon, size: 24, color: accent),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        version.isEmpty ? title : '$title v$version',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        strutStyle: StrutStyle(
-                          fontSize: titleFontSize,
-                          height: 1,
-                          forceStrutHeight: true,
-                        ),
-                        textHeightBehavior: const TextHeightBehavior(
-                          applyHeightToFirstAscent: false,
-                          applyHeightToLastDescent: false,
-                        ),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.onSurface,
-                          height: 1,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _StatusBadge(status),
-                    const SizedBox(width: 4),
-                    Icon(
-                      AppIcons.drillIn,
-                      size: 20,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+        const PopupMenuItem(
+          value: 1,
+          child: ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.source_outlined, size: 20),
+            title: Text('仓库源选择'),
           ),
         ),
-      ),
+      ],
+      onSelected: (value) {
+        if (value == 0) {
+          widget.onFile?.call();
+        } else {
+          context.push('/market/sources');
+        }
+      },
     );
   }
 
@@ -351,9 +235,8 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     final sources = ref.watch(pluginMarketRepoSourcesProvider);
     final manager = ref.watch(pluginManagerProvider);
     final installed = {for (final p in manager.list()) p.id: p};
-    final standalone = widget.onInstall != null;
     final rows = <Widget>[];
-    if (_section == '发现') {
+    if (_section == 0) {
       for (final plugin in _remote) {
         final entry = plugin.manifest.contributions.first;
         final current = installed[plugin.id];
@@ -370,9 +253,10 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
           status = _PluginStatus.installed;
         }
         rows.add(
-          _marketRow(
+          _MarketRow(
             title: plugin.manifest.name,
             version: plugin.version,
+            description: plugin.manifest.description,
             icon: pluginIcon(entry.icon),
             accent: pluginColor(entry.color, theme.brightness),
             status: status,
@@ -382,16 +266,17 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
           ),
         );
       }
-    } else if (_section == '已安装') {
+    } else if (_section == 1) {
       for (final p in installed.values.where(
         (p) => p.source == PluginSource.external,
       )) {
         final update = _availableUpdate(p);
         final entry = p.contributions.first;
         rows.add(
-          _marketRow(
+          _MarketRow(
             title: p.name,
             version: _displayVersion(p),
+            description: p.manifest?.description ?? '',
             icon: pluginIcon(entry.icon),
             accent: pluginColor(entry.color, theme.brightness),
             status: update != null
@@ -413,9 +298,10 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
       )) {
         final entry = p.contributions.first;
         rows.add(
-          _marketRow(
+          _MarketRow(
             title: p.name,
             version: p.manifest?.version ?? '',
+            description: p.manifest?.description ?? '',
             icon: pluginIcon(entry.icon),
             accent: pluginColor(entry.color, theme.brightness),
             status: manager.isRemoved(p.id)
@@ -432,90 +318,103 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
       headers: [
         buildSecondaryAppBar(
           context,
-          title: standalone ? _section : '插件广场',
+          title: '插件广场',
           trailing: [
-            Builder(
-              builder: (buttonContext) => ui.Tooltip(
-                tooltip: (context) => const Text('插件广场菜单'),
-                child: ui.IconButton.ghost(
-                  icon: const Icon(AppIcons.openListTabs),
-                  onPressed: () => _showMenu(buttonContext),
-                ),
-              ),
+            ui.IconButton.ghost(
+              icon: const Icon(AppIcons.refresh, size: 20),
+              onPressed: _loading ? null : () => _refresh(force: true),
             ),
+            _menu(context),
           ],
         ),
       ],
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              theme.colorScheme.surface,
-              theme.colorScheme.surfaceContainerLowest,
-            ],
-          ),
-        ),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            if (_error != null) ...[
-              ui.Card(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '无法读取插件仓库',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _error!,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ui.OutlineButton(
-                      onPressed: _loading ? null : _refresh,
-                      child: const Text('重试'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: ui.CircularProgressIndicator()),
-              ),
-            if (!_loading && rows.isEmpty && _error == null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ui.TabList(
+            index: _section,
+            onChanged: (index) => setState(() => _section = index),
+            children: [
+              for (final section in _sections)
+                ui.TabChildWidget(
                   child: Text(
-                    _section == '发现'
-                        ? sources.selected.isEmpty
-                              ? '未选择任何仓库，请在「仓库源选择」中勾选。'
-                              : '仓库中没有可安装的插件。'
-                        : _section == '已安装'
-                        ? '还没有安装插件，去「发现」选一个吧。'
-                        : '暂无系统功能',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    section,
+                    style: const TextStyle(fontSize: 14),
                   ),
                 ),
-              ),
-            ...rows,
-          ],
-        ),
+            ],
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                if (_error != null) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Column(
+                      children: [
+                        Text(
+                          '无法读取插件仓库',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        ui.OutlineButton(
+                          onPressed: _loading ? null : _refresh,
+                          child: const Text('重试'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32),
+                    child: Center(child: ui.CircularProgressIndicator()),
+                  ),
+                if (!_loading && rows.isEmpty && _error == null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: Center(
+                      child: Text(
+                        _section == 0
+                            ? sources.selected.isEmpty
+                                  ? '未选择任何仓库，请在「仓库源选择」中勾选。'
+                                  : '仓库中没有可安装的插件。'
+                            : _section == 1
+                            ? '还没有安装插件，去「发现」选一个吧。'
+                            : '暂无系统功能',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                for (var index = 0; index < rows.length; index++) ...[
+                  rows[index],
+                  if (index != rows.length - 1)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.45,
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -523,44 +422,143 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
 
 enum _PluginStatus { notInstalled, installed, update, disabled, removed }
 
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge(this.status);
+class _MarketRow extends StatelessWidget {
+  const _MarketRow({
+    required this.title,
+    required this.version,
+    required this.description,
+    required this.icon,
+    required this.accent,
+    required this.status,
+    required this.onTap,
+  });
+
+  final String title;
+  final String version;
+  final String description;
+  final IconData icon;
+  final Color accent;
+  final _PluginStatus status;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final meta = [
+      if (version.isNotEmpty) 'v$version',
+      if (description.isNotEmpty) description,
+    ].join(' · ');
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 24, color: accent),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (meta.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 12.5,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            _StatusChip(status),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: colors.onSurfaceVariant.withValues(alpha: 0.7),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip(this.status);
 
   final _PluginStatus status;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (icon, color, label) = switch (status) {
+    final colors = theme.colorScheme;
+    const amber = Color(0xFFD97706);
+    final (label, foreground, background) = switch (status) {
       _PluginStatus.notInstalled => (
-        Icons.download_outlined,
-        theme.colorScheme.onSurfaceVariant,
-        '未下载',
+        '未安装',
+        colors.onSurfaceVariant,
+        colors.onSurfaceVariant.withValues(alpha: 0.08),
       ),
       _PluginStatus.installed => (
-        Icons.check_circle_outline,
-        theme.colorScheme.primary,
-        '已下载',
+        '已安装',
+        colors.primary,
+        colors.primary.withValues(alpha: 0.10),
       ),
       _PluginStatus.update => (
-        Icons.system_update_alt,
-        theme.colorScheme.primary,
         '待更新',
+        amber,
+        amber.withValues(alpha: 0.12),
       ),
       _PluginStatus.disabled => (
-        Icons.pause_circle_outline,
-        theme.colorScheme.onSurfaceVariant,
         '未启用',
+        colors.onSurfaceVariant,
+        colors.onSurfaceVariant.withValues(alpha: 0.08),
       ),
       _PluginStatus.removed => (
-        Icons.remove_circle_outline,
-        theme.colorScheme.onSurfaceVariant,
         '已移除',
+        colors.onSurfaceVariant,
+        colors.onSurfaceVariant.withValues(alpha: 0.08),
       ),
     };
-    return ui.Tooltip(
-      tooltip: (context) => Text(label),
-      child: Icon(icon, size: 18, color: color),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: foreground,
+        ),
+      ),
     );
   }
 }

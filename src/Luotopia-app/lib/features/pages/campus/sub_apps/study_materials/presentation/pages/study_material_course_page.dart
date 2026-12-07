@@ -140,9 +140,9 @@ class _CourseHeader extends StatelessWidget {
     final colors = theme.colorScheme;
     final updated = studyMaterialDateLabel(course.updatedAt);
     final readme = course.readme.trim();
-    final canExpand = readme.length > 140 || readme.contains('\n');
+    final canExpand = readme.length > 90 || readme.contains('\n');
     return ui.Card(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -153,37 +153,35 @@ class _CourseHeader extends StatelessWidget {
             children: [
               StudyMaterialCategoryBadge(category: course.category),
               Text(
-                '${course.fileCount} 个文件 · '
-                '${formatStudyMaterialSize(course.totalBytes)}',
+                [
+                  '${course.fileCount} 个文件',
+                  formatStudyMaterialSize(course.totalBytes),
+                  if (updated.isNotEmpty) '更新于 $updated',
+                ].join(' · '),
                 style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 12.5,
                   color: colors.onSurfaceVariant,
                 ),
               ),
-              if (updated.isNotEmpty)
-                Text(
-                  '更新于 $updated',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
             ],
           ),
           if (readme.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Text(
               readme,
-              maxLines: readmeExpanded ? null : 4,
+              maxLines: readmeExpanded ? null : 2,
               overflow: readmeExpanded ? null : TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.55),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 13.5,
+                height: 1.55,
+                color: colors.onSurfaceVariant,
+              ),
             ),
             if (canExpand)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ui.SecondaryButton(
-                  density: ui.ButtonDensity.compact,
-                  onPressed: onToggleReadme,
-                  child: Text(readmeExpanded ? '收起简介' : '展开简介'),
-                ),
+              ui.GhostButton(
+                density: ui.ButtonDensity.compact,
+                onPressed: onToggleReadme,
+                child: Text(readmeExpanded ? '收起' : '展开'),
               ),
           ],
         ],
@@ -232,7 +230,10 @@ class _Breadcrumbs extends StatelessWidget {
     }
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(children: crumbs),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(children: crumbs),
+      ),
     );
   }
 }
@@ -305,32 +306,23 @@ class _EntriesBody extends ConsumerWidget {
           );
         }
         final colors = Theme.of(context).colorScheme;
-        return ui.Card(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (var index = 0; index < entries.length; index++)
-                Container(
-                  decoration: BoxDecoration(
-                    border: index == entries.length - 1
-                        ? null
-                        : Border(
-                            bottom: BorderSide(
-                              color: colors.outlineVariant.withValues(
-                                alpha: 0.4,
-                              ),
-                            ),
-                          ),
-                  ),
-                  child: StudyMaterialEntryRow(
-                    entry: entries[index],
-                    onTap: () => entries[index].isDir
-                        ? onOpenFolder(entries[index])
-                        : onOpenFile(entries[index]),
-                  ),
-                ),
+        final divider = Divider(
+          height: 1,
+          thickness: 1,
+          color: colors.outlineVariant.withValues(alpha: 0.45),
+        );
+        return Column(
+          children: [
+            for (var index = 0; index < entries.length; index++) ...[
+              StudyMaterialEntryRow(
+                entry: entries[index],
+                onTap: () => entries[index].isDir
+                    ? onOpenFolder(entries[index])
+                    : onOpenFile(entries[index]),
+              ),
+              if (index != entries.length - 1) divider,
             ],
-          ),
+          ],
         );
       },
     );

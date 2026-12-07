@@ -19,7 +19,7 @@ class StudyMaterialsPage extends ConsumerWidget {
       headers: [
         buildSecondaryAppBar(
           context,
-          title: '学习资料共享',
+          title: '学习资料',
           trailing: [
             ui.IconButton.ghost(
               icon: const Icon(AppIcons.search, size: 20),
@@ -65,27 +65,25 @@ class StudyMaterialsPage extends ConsumerWidget {
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                Text(
-                  '由服务端镜像 openwhu/OpenWHU 公开资料库。',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                _SearchEntry(
+                  onTap: () => context.openSecondary(
+                    AppRoutePaths.campusStudyMaterialSearch,
                   ),
                 ),
-                const SizedBox(height: 8),
                 for (final group in groups.entries) ...[
                   StudyMaterialSectionTitle(
                     title: group.key,
                     trailing: Text(
                       '${group.value.length} 门课程',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontSize: 12.5,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
                   _CourseGroup(courses: group.value),
-                  const SizedBox(height: 12),
                 ],
               ],
             ),
@@ -106,6 +104,49 @@ Map<String, List<StudyMaterialCourse>> _groupByCategory(
   return groups;
 }
 
+class _SearchEntry extends StatelessWidget {
+  const _SearchEntry({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.search,
+                size: 18,
+                color: colors.onSurfaceVariant,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '搜索课程、课件、试卷',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 14,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CourseGroup extends StatelessWidget {
   const _CourseGroup({required this.courses});
 
@@ -114,30 +155,23 @@ class _CourseGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return ui.Card(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var index = 0; index < courses.length; index++)
-            Container(
-              decoration: BoxDecoration(
-                border: index == courses.length - 1
-                    ? null
-                    : Border(
-                        bottom: BorderSide(
-                          color: colors.outlineVariant.withValues(alpha: 0.4),
-                        ),
-                      ),
-              ),
-              child: StudyMaterialCourseRow(
-                course: courses[index],
-                onTap: () => context.openSecondary(
-                  AppRoutePaths.campusStudyMaterialCourse(courses[index].id),
-                ),
-              ),
+    final divider = Divider(
+      height: 1,
+      thickness: 1,
+      color: colors.outlineVariant.withValues(alpha: 0.45),
+    );
+    return Column(
+      children: [
+        for (var index = 0; index < courses.length; index++) ...[
+          StudyMaterialCourseRow(
+            course: courses[index],
+            onTap: () => context.openSecondary(
+              AppRoutePaths.campusStudyMaterialCourse(courses[index].id),
             ),
+          ),
+          if (index != courses.length - 1) divider,
         ],
-      ),
+      ],
     );
   }
 }

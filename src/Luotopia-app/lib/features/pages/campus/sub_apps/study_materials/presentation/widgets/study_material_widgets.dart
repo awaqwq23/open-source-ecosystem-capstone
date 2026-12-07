@@ -245,10 +245,11 @@ class StudyMaterialCourseRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final updated = studyMaterialDateLabel(course.updatedAt);
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
         child: Row(
           children: [
             Container(
@@ -274,14 +275,21 @@ class StudyMaterialCourseRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${course.fileCount} 个文件 · '
-                    '${formatStudyMaterialSize(course.totalBytes)}',
+                    [
+                      '${course.fileCount} 个文件',
+                      formatStudyMaterialSize(course.totalBytes),
+                      if (updated.isNotEmpty) '更新于 $updated',
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12.5,
                       color: colors.onSurfaceVariant,
                     ),
                   ),
@@ -289,7 +297,11 @@ class StudyMaterialCourseRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(AppIcons.drillIn, size: 18, color: colors.onSurfaceVariant),
+            Icon(
+              AppIcons.drillIn,
+              size: 18,
+              color: colors.onSurfaceVariant.withValues(alpha: 0.7),
+            ),
           ],
         ),
       ),
@@ -320,7 +332,7 @@ class StudyMaterialEntryRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
         child: Row(
           children: [
             Container(
@@ -342,6 +354,7 @@ class StudyMaterialEntryRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
                       fontWeight: entry.isDir ? FontWeight.w600 : null,
                     ),
                   ),
@@ -351,6 +364,7 @@ class StudyMaterialEntryRow extends StatelessWidget {
                         ? '文件夹'
                         : '${entry.sizeLabel}${entry.ext.isEmpty ? '' : ' · ${entry.ext.toUpperCase()}'}',
                     style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12.5,
                       color: colors.onSurfaceVariant,
                     ),
                   ),
@@ -358,7 +372,11 @@ class StudyMaterialEntryRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(AppIcons.drillIn, size: 18, color: colors.onSurfaceVariant),
+            Icon(
+              AppIcons.drillIn,
+              size: 18,
+              color: colors.onSurfaceVariant.withValues(alpha: 0.7),
+            ),
           ],
         ),
       ),
@@ -380,11 +398,18 @@ class StudyMaterialSectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.fromLTRB(0, 20, 0, 2),
       child: Row(
         children: [
           Expanded(
-            child: Text(title, style: theme.textTheme.titleSmall),
+            child: Text(
+              title,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           ?trailing,
         ],

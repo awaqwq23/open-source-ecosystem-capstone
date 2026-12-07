@@ -140,13 +140,14 @@ class _FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        selected: active,
-        showCheckmark: false,
-        avatar: Icon(icon, size: 18),
-        label: Text(label),
-        onSelected: (_) => onTap(),
+      padding: const EdgeInsets.only(right: 6),
+      child: ui.Chip(
+        leading: Icon(icon, size: 15),
+        onPressed: onTap,
+        style: active
+            ? ui.ButtonVariance.primary
+            : ui.ButtonVariance.secondary,
+        child: Text(label, style: const TextStyle(fontSize: 12.5)),
       ),
     );
   }
@@ -219,23 +220,20 @@ class _SearchResults extends ConsumerWidget {
                   ),
                 ),
               ),
-              ui.Card(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    for (var index = 0; index < result.files.length; index++)
-                      _SearchFileRow(
-                        file: result.files[index],
-                        showDivider: index != result.files.length - 1,
-                        onTap: () => context.openSecondary(
-                          AppRoutePaths.campusStudyMaterialFile(
-                            result.files[index].courseId,
-                            result.files[index].path,
-                          ),
+              Column(
+                children: [
+                  for (var index = 0; index < result.files.length; index++)
+                    _SearchFileRow(
+                      file: result.files[index],
+                      showDivider: index != result.files.length - 1,
+                      onTap: () => context.openSecondary(
+                        AppRoutePaths.campusStudyMaterialFile(
+                          result.files[index].courseId,
+                          result.files[index].path,
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ],
             if (result.hasMore)
@@ -278,12 +276,12 @@ class _SearchFileRow extends StatelessWidget {
           border: showDivider
               ? Border(
                   bottom: BorderSide(
-                    color: colors.outlineVariant.withValues(alpha: 0.4),
+                    color: colors.outlineVariant.withValues(alpha: 0.45),
                   ),
                 )
               : null,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
         child: Row(
           children: [
             Container(

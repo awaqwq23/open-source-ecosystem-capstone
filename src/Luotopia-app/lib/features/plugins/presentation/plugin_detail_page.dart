@@ -91,15 +91,16 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
   Widget _infoRow(String label, Widget value) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 72,
+            width: 64,
             child: Text(
               label,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 12.5,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
@@ -131,10 +132,36 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
     );
   }
 
+  Widget _permissionChips(List<String> permissions) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    if (permissions.isEmpty) {
+      return Text('无', style: theme.textTheme.bodyMedium);
+    }
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        for (final permission in permissions)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              pluginPermissionLabel(permission),
+              style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final textStyle = theme.textTheme.bodyMedium;
+    final textStyle = theme.textTheme.bodyMedium?.copyWith(fontSize: 13.5);
     final manager = ref.watch(pluginManagerProvider);
     final installed = manager
         .list()
@@ -166,20 +193,18 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
         : pluginIcon(contributions.first.icon);
 
     final infoRows = <Widget>[
-      _infoRow('版本', Text(manifest?.version ?? '—', style: textStyle)),
-      _infoRow('来源', Text('来源：${_sourceLabel(installed)}', style: textStyle)),
+      _infoRow(
+        '版本',
+        Text(manifest?.version ?? '—', style: textStyle),
+      ),
+      _infoRow('来源', Text(_sourceLabel(installed), style: textStyle)),
       if (manifest != null)
-        _infoRow(
-          '权限',
-          Text(
-            manifest.permissions.isEmpty
-                ? '无'
-                : manifest.permissions.map(pluginPermissionLabel).join('、'),
-            style: textStyle,
-          ),
-        ),
+        _infoRow('权限', _permissionChips(manifest.permissions)),
       if (manifest != null && manifest.networkHosts.isNotEmpty)
-        _infoRow('网站', Text(manifest.networkHosts.join('、'), style: textStyle)),
+        _infoRow(
+          '网站',
+          Text(manifest.networkHosts.join('、'), style: textStyle),
+        ),
       if (contributions.isNotEmpty)
         _infoRow(
           '入口',
@@ -200,12 +225,13 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
           ui.Card(
             padding: const EdgeInsets.all(16),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.13),
+                    color: accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(icon, size: 30, color: accent),
@@ -215,20 +241,52 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          if (manifest != null) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color:
+                                    theme.colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                'v${manifest.version}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       if (manifest != null &&
                           manifest.description.isNotEmpty) ...[
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 5),
                         Text(
                           manifest.description,
-                          style: theme.textTheme.bodyMedium?.copyWith(
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 13,
+                            height: 1.5,
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
@@ -239,6 +297,20 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
               ],
             ),
           ),
+          if (installTarget != null && installed != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '可更新至 v${installTarget.version}',
+                style: theme.textTheme.bodySmall?.copyWith(fontSize: 12.5),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           _infoCard(infoRows),
           if (installed != null) ...[
@@ -247,14 +319,16 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  SwitchListTile(
-                    title: const Text('启用插件'),
+                  _SwitchRow(
+                    label: '启用插件',
                     value: installed.enabled,
-                    onChanged: (v) => _run(
-                      () => manager.isRemoved(widget.pluginId)
-                          ? manager.restoreBuiltin(widget.pluginId)
-                          : manager.setEnabled(widget.pluginId, v),
-                    ),
+                    onChanged: _busy
+                        ? null
+                        : (v) => _run(
+                            () => manager.isRemoved(widget.pluginId)
+                                ? manager.restoreBuiltin(widget.pluginId)
+                                : manager.setEnabled(widget.pluginId, v),
+                          ),
                   ),
                   ..._campusCardSwitches(installed),
                 ],
@@ -262,36 +336,48 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
             ),
           ],
           if (installTarget != null) ...[
-            const SizedBox(height: 12),
-            ui.PrimaryButton(
-              onPressed: _busy ? null : () => _install(installTarget!),
-              child: Text(
-                installed == null ? '安装' : '更新到 ${installTarget.version}',
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ui.PrimaryButton(
+                onPressed: _busy ? null : () => _install(installTarget!),
+                child: Text(
+                  installed == null ? '安装' : '更新到 ${installTarget.version}',
+                ),
               ),
             ),
           ],
           if (installed != null &&
               installed.manifest?.config.isNotEmpty == true &&
               widget.onConfigure != null) ...[
-            const SizedBox(height: 12),
-            ui.OutlineButton(
-              onPressed: () => _configure(installed),
-              child: const Text('插件参数'),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: ui.OutlineButton(
+                onPressed: _busy ? null : () => _configure(installed),
+                child: const Text('插件参数'),
+              ),
             ),
           ],
           if (installed != null &&
               widget.onUninstall != null &&
               installed.source == PluginSource.external) ...[
-            const SizedBox(height: 12),
-            ui.DestructiveButton(
-              onPressed: () => _uninstall(installed),
-              child: const Text('卸载插件'),
+            const SizedBox(height: 24),
+            Center(
+              child: ui.GhostButton(
+                onPressed: _busy ? null : () => _uninstall(installed),
+                child: Text(
+                  '卸载插件',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
             ),
           ],
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(
               _error!,
+              textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.error,
               ),
@@ -313,10 +399,13 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
       for (final group in groups.values) ...[
         if (groups.length > 1)
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text(group.first.title),
+              child: Text(
+                group.first.title,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
           ),
         Builder(
@@ -331,9 +420,8 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
                 .toList();
             final target =
                 group.where((c) => c.slot == slot).firstOrNull ?? group.first;
-            return SwitchListTile(
-              secondary: const Icon(Icons.dashboard_outlined),
-              title: const Text('校园卡片'),
+            return _SwitchRow(
+              label: '校园卡片',
               value: active.isNotEmpty,
               onChanged: !plugin.enabled
                   ? null
@@ -356,4 +444,42 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
   String _slotLabel(ContributionSlot slot) => switch (slot) {
     ContributionSlot.campusCard => '校园卡片',
   };
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onChanged == null ? null : () => onChanged!(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 14.5),
+              ),
+            ),
+            ui.Switch(
+              value: value,
+              onChanged: onChanged,
+              enabled: onChanged != null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
