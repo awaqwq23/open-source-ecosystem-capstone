@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:luotopia/core/theme/app_icons.dart';
 import 'package:luotopia/core/theme/app_semantic_colors.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
@@ -17,14 +18,6 @@ class RepositorySourcesPage extends ConsumerStatefulWidget {
 }
 
 class _RepositorySourcesPageState extends ConsumerState<RepositorySourcesPage> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   void _showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -36,21 +29,50 @@ class _RepositorySourcesPageState extends ConsumerState<RepositorySourcesPage> {
     );
   }
 
-  void _add() {
-    try {
-      final before = ref.read(pluginMarketRepoSourcesProvider).custom;
-      ref
-          .read(pluginMarketRepoSourcesProvider.notifier)
-          .addCustom(_controller.text);
-      final added = ref
-          .read(pluginMarketRepoSourcesProvider)
-          .custom
-          .where((repo) => !before.contains(repo))
-          .firstOrNull;
-      _controller.clear();
-      _showMessage(added == null ? '仓库已勾选' : '已添加 $added');
-    } on PluginException catch (error) {
-      _showMessage(error.message);
+  Future<void> _promptAdd() async {
+    final controller = TextEditingController();
+    var error = '';
+    final added = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          void submit() {
+            try {
+              ref
+                  .read(pluginMarketRepoSourcesProvider.notifier)
+                  .addCustom(controller.text);
+              Navigator.of(dialogContext).pop(controller.text.trim());
+            } on PluginException catch (e) {
+              setDialogState(() => error = e.message);
+            }
+          }
+
+          return AlertDialog(
+            title: const Text('添加仓库'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: 'owner/repo 或 GitHub 仓库地址',
+                hintText: 'https://github.com/owner/repo',
+                errorText: error.isEmpty ? null : error,
+              ),
+              onSubmitted: (_) => submit(),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('取消'),
+              ),
+              TextButton(onPressed: submit, child: const Text('添加')),
+            ],
+          );
+        },
+      ),
+    );
+    controller.dispose();
+    if (added != null && mounted) {
+      _showMessage('已添加 $added');
     }
   }
 
@@ -63,26 +85,30 @@ class _RepositorySourcesPageState extends ConsumerState<RepositorySourcesPage> {
     final repos = [official, ...sources.custom];
 
     return ui.Scaffold(
-      headers: [buildSecondaryAppBar(context, title: '仓库源选择')],
+      headers: [
+        buildSecondaryAppBar(
+          context,
+          title: '仓库源选择',
+          trailing: [
+            ui.Tooltip(
+              tooltip: (context) => const Text('添加仓库'),
+              child: ui.IconButton.ghost(
+                icon: const Icon(AppIcons.add),
+                onPressed: _promptAdd,
+              ),
+            ),
+          ],
+        ),
+      ],
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-            child: Text(
-              '勾选要展示的仓库，插件广场会合并显示所选仓库里的插件。',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
           ui.Card(
             padding: EdgeInsets.zero,
             child: Column(
               children: [
                 for (var index = 0; index < repos.length; index++) ...[
                   _repoRow(
-                    context,
                     theme: theme,
                     repo: repos[index],
                     official: repos[index] == official,
@@ -103,39 +129,12 @@ class _RepositorySourcesPageState extends ConsumerState<RepositorySourcesPage> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          ui.Card(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '添加仓库',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _controller,
-                  decoration: const InputDecoration(
-                    labelText: 'owner/repo 或 GitHub 仓库地址',
-                    hintText: 'https://github.com/owner/repo',
-                  ),
-                  onSubmitted: (_) => _add(),
-                ),
-                const SizedBox(height: 12),
-                ui.PrimaryButton(onPressed: _add, child: const Text('添加')),
-              ],
-            ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _repoRow(
-    BuildContext context, {
+  Widget _repoRow({
     required ThemeData theme,
     required String repo,
     required bool official,
