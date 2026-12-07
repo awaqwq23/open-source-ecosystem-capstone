@@ -43,7 +43,7 @@
 | `study_materials_entry` | 同上 | 条目元数据（不下载文件） |
 | `study_materials_search` | 同上 | 全局搜索 |
 
-清单/课表工具依赖跨端同步：账号未开通同步时返回 `permission_denied`，提示在 App 内开启同步。
+清单/课表工具优先读服务端同步数据；账号未开通同步时自动委托给 App 本地工具（`app_agenda_list`、`app_timetable_list`、`app_timetable_courses`），此时需要 App 在线。App 本地还提供 `app_agenda_create` 新建日程/任务/备忘（写工具，`confirm=true` 二次确认）。
 
 ### 1.2 App 工具桥
 
@@ -144,6 +144,10 @@ globalThis.luotopiaPlugin = {
 
 | 工具 | 说明 |
 | --- | --- |
+| `app_agenda_list` | 本地清单/日程/任务/备忘/课程，按时间、类型、完成状态筛选 |
+| `app_agenda_create` | 本地新建日程/任务/备忘；写工具，需先不带 `confirm` 预览、再 `confirm=true` |
+| `app_timetable_list` | 本地课表列表与选中状态 |
+| `app_timetable_courses` | 本地课表课程，支持课表 ID 与时间范围 |
 | `app_plugins_list` | 列出已安装插件、启停状态、入口与 AI 工具 |
 | `app_plugins_set_enabled` | 启停插件；写工具，需先不带 `confirm` 预览、再 `confirm=true` |
 

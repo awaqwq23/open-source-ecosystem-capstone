@@ -144,7 +144,7 @@ List<AiToolDefinition> buildAgendaAiTools() => [
               repeatRule: RepeatRule.none,
               details: details,
               sourceKind: AgendaItemSourceKind.aiGenerated,
-              sourceRef: 'xiaoluo',
+              sourceRef: '',
             ),
           );
       return {'ok': true, 'item': _agendaJson(item)};
