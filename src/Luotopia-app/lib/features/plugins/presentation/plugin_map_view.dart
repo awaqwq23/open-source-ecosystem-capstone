@@ -675,6 +675,12 @@ class _PinIcon extends StatelessWidget {
           height: 1,
           fontWeight: FontWeight.w800,
           color: color,
+          fontFamily: 'sans-serif',
+          fontFamilyFallback: const [
+            'Noto Sans CJK SC',
+            'Noto Sans SC',
+            'Roboto',
+          ],
         ),
       ),
     );

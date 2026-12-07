@@ -344,6 +344,12 @@ class _CatalogAvatar extends StatelessWidget {
             height: 1,
             fontWeight: FontWeight.w800,
             color: colors.primary,
+            fontFamily: 'sans-serif',
+            fontFamilyFallback: const [
+              'Noto Sans CJK SC',
+              'Noto Sans SC',
+              'Roboto',
+            ],
           ),
         ),
       ),
