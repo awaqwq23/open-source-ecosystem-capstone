@@ -91,7 +91,7 @@ void main() {
                 },
               ],
             }),
-            onAction: (_, input) async {
+            onAction: (_, input, _) async {
               submitted = input;
             },
           ),
@@ -150,7 +150,7 @@ void main() {
                 },
               ],
             }),
-            onAction: (_, input) async => submitted = input,
+            onAction: (_, input, _) async => submitted = input,
           ),
         ),
       ),
@@ -307,7 +307,7 @@ void main() {
           home: material.SingleChildScrollView(
             child: PluginViewContent(
               view: PluginView.fromJson(form()),
-              onAction: (action, input) {
+              onAction: (action, input, _) {
                 calls++;
                 submitted = input;
                 return pending.future;

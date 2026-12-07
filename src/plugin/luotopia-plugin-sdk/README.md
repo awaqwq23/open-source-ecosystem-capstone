@@ -1,4 +1,4 @@
-# Luotopia 外部 JavaScript 插件 SDK（SPI v1）
+# Luotopia 外部 JavaScript 插件 SDK（SPI v1/v2）
 
 本目录可直接复制给插件作者使用，无需 Flutter、App 私有 Dart 包或 npm 安装。编辑器类型提示由 `index.d.ts` 提供，开发期预检与打包由 `pack.py` 基于 Python 3.12+ 标准库完成。本 SDK 不包含运行引擎与宿主权限实现，权威契约请参见仓库中的 `docs/plugins/SPI-v1.md`；通过本工具检查并不代表 App 已可安装或已通过设备验收。
 
@@ -35,7 +35,7 @@ python src/plugin/luotopia-plugin-sdk/pack.py study-time-payload study-time-1.0.
 
 ## manifest 与身份
 
-请以示例 manifest 作为可运行模板，其必填字段为 `schemaVersion,id,name,version,apiVersion,entry,description,author,license,permissions,networkHosts,views,contributions,config`。v1 规范中的两个版本字段均为整数1，entry 固定为 `main.js`。工具会拒绝未知字段，尤其不可提供 `core/nativeBuilder/route/protected` 等宿主字段。
+请以示例 manifest 作为可运行模板，其必填字段为 `schemaVersion,id,name,version,apiVersion,entry,description,author,license,permissions,networkHosts,views,contributions,config`。`schemaVersion` 固定为整数 1，`apiVersion` 为 1 或 2，entry 固定为 `main.js`。未使用 v2 能力的旧插件可继续声明 `apiVersion: 1`；使用地图、目录、操作按钮组、fill 布局或 location.read 时必须声明 `apiVersion: 2`。工具会拒绝未知字段，尤其不可提供 `core/nativeBuilder/route/protected` 等宿主字段。
 
 插件 ID 最长为96个字符，须符合 `^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$` 规范且禁止使用 `luotopia.` 前缀。发布版本须为无前导零的 `major.minor.patch`，不得包含预发布标识。版本更新时应保持插件 ID 不变并提高版本号，作者字段不作为身份证明。
 
@@ -58,19 +58,19 @@ SDK 配置字段采用以下带边界的 JSON 结构：所有字段均须包含 
 
 ## 编写 main.js
 
-脚本必须保持自包含，定义 `globalThis.luotopiaPlugin` 和 `apiVersion:1`，并提供 `render(request,context)` 与 `onAction(request,context)`，同时可选提供 `activate(context)` 与 `deactivate()`。各方法既可同步返回，也可返回 Promise。禁止使用 import、require、浏览器 DOM、fetch、XMLHttpRequest、Node 文件系统或 Shell。如需使用构建工具，作者须自行预打包为单个源码文件，App 不会执行构建步骤。
+脚本必须保持自包含，定义 `globalThis.luotopiaPlugin`，其 `apiVersion` 必须与 manifest 一致（1 或 2），并提供 `render(request,context)` 与 `onAction(request,context)`，同时可选提供 `activate(context)` 与 `deactivate()`。各方法既可同步返回，也可返回 Promise。禁止使用 import、require、浏览器 DOM、fetch、XMLHttpRequest、Node 文件系统或 Shell。如需使用构建工具，作者须自行预打包为单个源码文件，App 不会执行构建步骤。
 
 JavaScript 作者可添加 `// @ts-check` 与 `@type {import('./index').LuotopiaPlugin}`（需按实际目录调整相对路径）；TypeScript 作者可通过 `import type` 引入类型声明，但最终交付物仍仅为自包含的 `main.js`。类型声明不能替代运行时的安全校验。
 
-context 包含由宿主绑定的 pluginId、contributionId、viewId、locale（zh/en）、theme（light/dark）、已校验的 config 以及 host。render 的 request 包含初始值为 null 的 state；onAction 则额外包含 actionId 与当前表单 input。必须对实际业务输入进行严格校验，禁止使用宽松的 `parseInt` 将 `1.5/1e2` 等意外值当作整数。示例接收 0..1440 的整数，最多 100 项、500 字符；遇到空项、负数、小数或非字符串时均须显示错误，`30,45` 输出 75。
+context 包含由宿主绑定的 pluginId、contributionId、viewId、locale（zh/en）、theme（light/dark）、已校验的 config 以及 host。render 的 request 包含初始 state：普通打开时为 null，由 openView 打开时为上一个页面传入的 state；onAction 则额外包含 actionId、当前表单 input，以及从目录行或地图标记触发时的 target。必须对实际业务输入进行严格校验，禁止使用宽松的 `parseInt` 将 `1.5/1e2` 等意外值当作整数。示例接收 0..1440 的整数，最多 100 项、500 字符；遇到空项、负数、小数或非字符串时均须显示错误，`30,45` 输出 75。
 
-activate 与 render 仅可读取自身存储，禁止执行写入、网络请求或导航操作，初始化阶段亦不可弹窗。只有由明确用户动作触发的 onAction，才可调用已授权的写入、网络请求或 openView。deactivate 属于尽力清理机制，不能依赖它保存业务数据。宿主会按对象方法绑定 this；若使用辅助方法，也须维持该绑定。
+activate 与 render 仅可读取自身存储（以及声明了 location.read 时的当前位置），禁止执行写入、网络请求或导航操作，初始化阶段亦不可弹窗。只有由明确用户动作触发的 onAction，才可调用已授权的写入、网络请求或 openView。deactivate 属于尽力清理机制，不能依赖它保存业务数据。宿主会按对象方法绑定 this；若使用辅助方法，也须维持该绑定。
 
 每次均须返回 `{state,view:{title,nodes}}`，其中包含完整的新界面。state 按 view 实例进行隔离，共享信息应使用插件自身的 storage，切勿使用脚本全局变量混合多个入口的状态。插件在停用、更新或销毁后，宿主将丢弃旧 generation 的结果，插件无法通过自报身份绕过此机制。
 
 ## 原生界面协议
 
-`index.d.ts`完整列出了 text、input、number、toggle、select、button、list 七类节点及其字段。所有节点必须具有唯一 id，其中 button 的 actionId 须来自最近一次有效 view。节点仅用于描述内容，导航、卡片及设置外壳由宿主绘制，不可传入 HTML、CSS、Widget 或任意布局脚本，且输入仅包含当前表单字段。
+`index.d.ts`完整列出了 v1 的 text、input、number、toggle、select、button、list 七类节点，以及 v2 的 map、catalog、actions 三类节点及其字段。v2 的 view 还可声明 `layout: "scroll" | "fill"`；`fill` 会让地图节点撑满页面，其余节点固定在底部。所有节点必须具有唯一 id，其中 button 的 actionId 须来自最近一次有效 view。节点仅用于描述内容，导航、卡片及设置外壳由宿主绘制，不可传入 HTML、CSS、Widget 或任意布局脚本，且输入仅包含当前表单字段；目录行与地图标记的点击会额外携带 target。
 
 每个 view 最多包含 100 个节点，list 最多包含 200 项；完整返回 JSON 上限为 256KiB、深度上限为 16，state 上限为 64KiB。数值必须有限，不接受函数、undefined、BigInt、循环引用、NaN 或 Infinity。输入默认上限为 4096 字符，表单合计上限为 64KiB；业务输入超限时应直接拒绝，不能静默截断后再计算。节点字段详见类型声明，未知节点会被宿主拒绝。
 
@@ -81,8 +81,11 @@ activate 与 render 仅可读取自身存储，禁止执行写入、网络请求
 | `await host.storage.get(key)` | storage.self；仅限当前插件命名空间，若不存在则返回 null。 |
 | `await host.storage.set(key,json)` / `remove(key)` | storage.self；仅限用户动作触发；每插件配额为 1MiB，采用原子写入。 |
 | `await host.http.request({url,method,headers?,body?})` | network.https；仅限用户动作触发；支持 GET/POST，需匹配精确的 networkHosts 许可。 |
-| `await host.openView(viewId)` | 仅限用户动作触发；需在当前贡献的 allowedViews 范围内，并保留入口身份。 |
+| `await host.openView(viewId, state?)` | 仅限用户动作触发；需在当前贡献的 allowedViews 范围内，并保留入口身份。v2 可传最多 64KiB 的 JSON state，作为新页面首次 render 的 state。 |
+| `await host.location.get()` | location.read；仅限 render/onAction，返回 `{latitude,longitude,accuracyMeters}` 或 null。仅前台、按需读取，系统定位关闭或权限被拒时返回 null。 |
 | `host.log(level,message)` | v1 接受调用，但不保存或输出插件日志。 |
+
+v2 的 map 节点由宿主绘制真实底图，插件只提供 WGS-84 坐标、marker、spotlight 候选与文本；不允许插件指定瓦片地址。catalog 的搜索与筛选由宿主本地完成，行点击会以 `target` 传回条目 id。map marker 点击同理。v2 的 spotlight 会在宿主侧完成减速高亮、镜头飞行与漫画气泡展示。
 
 storage key 为 1..128 个 `[a-zA-Z0-9._-]` 字符，而非路径。networkHosts 须为小写精确 DNS 主机名，不能使用通配符、端口或 URL。网络仅支持 HTTPS/443，不得携带用户信息、Cookie/Authorization/Host 等凭据头或自报 IP，宿主会另行执行公网 IP 校验、重定向检查、TLS 与取消。请勿访问账号 Cookie、应用数据库、AI 密钥或宿主文件系统，v1 不提供这些能力。
 

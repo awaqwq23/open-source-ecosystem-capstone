@@ -1,6 +1,7 @@
 import 'package:luotopia/features/whu_auth/whu_auth.dart';
 import 'package:luotopia/shared/data/repositories/in_memory_agenda_item_repository.dart';
 import 'package:luotopia/shared/data/repositories/in_memory_course_timetable_repository.dart';
+import '../runtime/plugin_location.dart';
 import '../runtime/plugin_school_timetable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,8 +20,10 @@ class PluginPage extends ConsumerStatefulWidget {
     required this.pluginId,
     required this.contributionId,
     required this.viewId,
+    this.initialState,
   });
   final String pluginId, contributionId, viewId;
+  final Object? initialState;
   @override
   ConsumerState<PluginPage> createState() => _PluginPageState();
 }
@@ -58,6 +61,13 @@ class _PluginPageState extends ConsumerState<PluginPage> {
         '${widget.pluginId}/${widget.contributionId}',
       );
       manager.checkAccess(c.key, widget.viewId);
+      final location = PluginLocation();
+      if (manager.details(c.pluginId).manifest!.permissions.contains(
+        'location.read',
+      )) {
+        await location.ensurePermission();
+        if (!mounted) return;
+      }
       final session = PluginSession(
         manager,
         c,
@@ -71,6 +81,7 @@ class _PluginPageState extends ConsumerState<PluginPage> {
           store: () => ref.read(courseTimetableRepositoryProvider),
           items: () => ref.read(agendaItemRepositoryProvider),
         ),
+        location: location,
         locale: Localizations.localeOf(context).languageCode == 'zh'
             ? 'zh'
             : 'en',
@@ -79,7 +90,7 @@ class _PluginPageState extends ConsumerState<PluginPage> {
             : 'light',
       );
       _session = session;
-      final result = await session.open();
+      final result = await session.open(initialState: widget.initialState);
       if (mounted && identical(_session, session)) {
         setState(() => _result = result);
       }
@@ -92,14 +103,19 @@ class _PluginPageState extends ConsumerState<PluginPage> {
     }
   }
 
-  Future<void> _action(String id, Map<String, dynamic> input) async {
+  Future<void> _action(
+    String id,
+    Map<String, dynamic> input,
+    String? target,
+  ) async {
     final session = _session!;
-    final result = await session.action(id, input);
+    final result = await session.action(id, input, target: target);
     if (!mounted || !identical(session, _session)) return;
     setState(() => _result = result);
     if (session.nextView != null) {
       context.push(
         '/plugin-detail/${widget.pluginId}/${widget.contributionId}/${session.nextView}',
+        extra: session.nextViewState,
       );
     }
   }
@@ -126,6 +142,36 @@ class _PluginPageState extends ConsumerState<PluginPage> {
         _error ??
         (_session?.engine.closed == true ? '插件配置或状态已变化，请重新打开。' : null);
     final atRoot = !context.canPop();
+    final Widget body;
+    if (error != null) {
+      body = SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Text(error),
+            const SizedBox(height: 16),
+            ui.SecondaryButton(onPressed: _open, child: const Text('重试')),
+          ],
+        ),
+      );
+    } else if (_result == null) {
+      body = const Center(child: CircularProgressIndicator());
+    } else {
+      final content = PluginViewContent(
+        key: ValueKey(
+          '${widget.pluginId}/${widget.contributionId}/${widget.viewId}',
+        ),
+        pluginId: widget.pluginId,
+        view: _result!.view,
+        onAction: _action,
+      );
+      body = _result!.view.layout == 'fill'
+          ? SizedBox.expand(child: content)
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: content,
+            );
+    }
     return PopScope(
       canPop: !atRoot,
       onPopInvokedWithResult: (didPop, _) {
@@ -139,30 +185,7 @@ class _PluginPageState extends ConsumerState<PluginPage> {
             onBack: atRoot ? () => context.go('/') : () => context.pop(),
           ),
         ],
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: error != null
-              ? Column(
-                  children: [
-                    Text(error),
-                    const SizedBox(height: 16),
-                    ui.SecondaryButton(
-                      onPressed: _open,
-                      child: const Text('重试'),
-                    ),
-                  ],
-                )
-              : _result == null
-              ? const Center(child: CircularProgressIndicator())
-              : PluginViewContent(
-                  key: ValueKey(
-                    '${widget.pluginId}/${widget.contributionId}/${widget.viewId}',
-                  ),
-                  pluginId: widget.pluginId,
-                  view: _result!.view,
-                  onAction: _action,
-                ),
-        ),
+        child: body,
       ),
     );
   }

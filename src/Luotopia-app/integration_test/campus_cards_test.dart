@@ -51,7 +51,7 @@ Future<void> _show(WidgetTester tester, PluginSession session) async {
       home: SingleChildScrollView(
         child: PluginViewContent(
           view: session.result!.view,
-          onAction: (id, input) async {
+          onAction: (id, input, _) async {
             await session.action(id, input);
           },
         ),
@@ -244,7 +244,7 @@ void main() {
             home: SingleChildScrollView(
               child: PluginViewContent(
                 view: result.view,
-                onAction: (id, input) async => action(id),
+                onAction: (id, input, _) async => action(id),
               ),
             ),
           ),

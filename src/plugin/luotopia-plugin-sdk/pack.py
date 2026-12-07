@@ -1,4 +1,4 @@
-"""SPI v1 author-side preflight and ZIP builder. Host validation is authoritative."""
+"""SPI v1/v2 author-side preflight and ZIP builder. Host validation is authoritative."""
 import argparse
 import io
 import json
@@ -44,7 +44,7 @@ def validate_manifest(m):
     require(isinstance(m, dict), 'manifest must be an object')
     fields = {'schemaVersion', 'id', 'name', 'version', 'apiVersion', 'entry', 'description', 'author', 'license', 'permissions', 'networkHosts', 'views', 'contributions', 'config'}
     require(set(m) == fields, 'missing or unknown manifest field')
-    require(type(m['schemaVersion']) is int and m['schemaVersion'] == 1 and type(m['apiVersion']) is int and m['apiVersion'] == 1, 'unsupported schema/API')
+    require(type(m['schemaVersion']) is int and m['schemaVersion'] == 1 and type(m['apiVersion']) is int and m['apiVersion'] in (1, 2), 'unsupported schema/API')
     identity = m['id']
     require(isinstance(identity, str) and len(identity) <= 96 and re.fullmatch(r'[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+', identity), 'invalid plugin ID')
     require(not identity.startswith('luotopia.'), 'reserved plugin ID')
@@ -53,7 +53,10 @@ def validate_manifest(m):
     for key in ('name', 'description', 'author', 'license'):
         require(text(m[key], 2000 if key == 'description' else 128), 'invalid metadata: ' + key)
     permissions = unique_strings(m['permissions'])
-    require(set(permissions) <= {'storage.self', 'network.https', 'schoolTimetable.read'}, 'unknown permission')
+    allowed_permissions = {'storage.self', 'network.https', 'schoolTimetable.read'}
+    if m['apiVersion'] >= 2:
+        allowed_permissions.add('location.read')
+    require(len(permissions) <= 4 and set(permissions) <= allowed_permissions, 'unknown permission')
     hosts = unique_strings(m['networkHosts'])
     require(len(hosts) <= 16, 'networkHosts count exceeds 16')
     require(not hosts or 'network.https' in permissions, 'networkHosts requires network.https')

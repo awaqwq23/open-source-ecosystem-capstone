@@ -71,7 +71,11 @@ class PluginEngine {
   String? _pluginId;
   bool get closed => _closed;
 
-  Future<void> start(String pluginId, String script) async {
+  Future<void> start(
+    String pluginId,
+    String script, {
+    int apiVersion = 1,
+  }) async {
     if (!Platform.isAndroid) {
       throw const PluginException(
         'UNSUPPORTED_RUNTIME',
@@ -177,7 +181,7 @@ class PluginEngine {
       }
       await ready.future.timeout(const Duration(seconds: 10));
       await _execute(
-        {'type': 'load', 'script': script},
+        {'type': 'load', 'script': script, 'apiVersion': apiVersion},
         (_, _) async =>
             throw const PluginException('PERMISSION_DENIED', '加载时不能访问宿主'),
       );
@@ -409,7 +413,9 @@ void _engineWorker(SendPort parent) async {
         busy = true;
         if (message['type'] == 'load') {
           evaluate('${message['script']}\n;void 0;');
-          evaluate('__luo.check();void 0');
+          evaluate(
+            '__luo.check(${jsonEncode(message['apiVersion'] ?? 1)});void 0',
+          );
           busy = false;
           parent.send({'type': 'done', 'request': request, 'value': null});
         } else {
@@ -478,13 +484,14 @@ const _bridgeSource = r'''
   const api = freeze({
     storage: freeze({get: key => host('storage.get',[key]), set: (key,value) => host('storage.set',[key,value]), remove: key => host('storage.remove',[key])}),
     http: freeze({request: request => host('http.request',[request])}),
+    location: freeze({get: () => host('location.get',[])}),
     schoolTimetable: freeze({listTimetables: () => host('schoolTimetable.listTimetables',[]), getCourses: query => host('schoolTimetable.getCourses',[query])}),
-    openView: id => host('openView',[id]),
+    openView: (id,state) => host('openView', state === undefined ? [id] : [id,state]),
     log: (level,message) => { /* Logs deliberately contain no plugin-supplied data. */ }
   });
-  function check() {
+  function check(expected) {
     const p = globalThis.luotopiaPlugin;
-    if (!p || p.apiVersion !== 1 || typeof p.render !== 'function' || typeof p.onAction !== 'function') throw Error('Invalid provider');
+    if (!p || p.apiVersion !== expected || typeof p.render !== 'function' || typeof p.onAction !== 'function') throw Error('Invalid provider');
   }
   define(globalThis, '__luo', {value: freeze({
     check,

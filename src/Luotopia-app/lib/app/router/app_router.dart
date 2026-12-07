@@ -71,6 +71,7 @@ Widget _buildPluginPage(BuildContext context, GoRouterState state) =>
       pluginId: state.pathParameters['pluginId']!,
       contributionId: state.pathParameters['contributionId']!,
       viewId: state.pathParameters['viewId']!,
+      initialState: state.extra,
     );
 
 final appRouterProvider = Provider<GoRouter>((ref) {

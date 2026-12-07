@@ -2,9 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 import '../domain/plugin_error.dart';
 import 'pomodoro_clock.dart';
+import 'plugin_catalog_view.dart';
+import 'plugin_map_view.dart';
 import '../domain/plugin_view.dart';
 
 part 'campus_plugin_layout.dart';
+
+typedef PluginActionCallback =
+    Future<void> Function(
+      String actionId,
+      Map<String, dynamic> input,
+      String? target,
+    );
 
 class PluginViewContent extends StatefulWidget {
   const PluginViewContent({
@@ -16,8 +25,7 @@ class PluginViewContent extends StatefulWidget {
   });
   final String? pluginId;
   final PluginView view;
-  final Future<void> Function(String actionId, Map<String, dynamic> input)
-  onAction;
+  final PluginActionCallback onAction;
   final bool busy;
 
   @override
@@ -72,7 +80,7 @@ class _PluginViewContentState extends State<PluginViewContent> {
     super.dispose();
   }
 
-  Future<void> _submit(String actionId) async {
+  Future<void> _submit(String actionId, {String? target}) async {
     if (_busy) return;
     setState(() {
       _submitting = true;
@@ -90,7 +98,8 @@ class _PluginViewContentState extends State<PluginViewContent> {
       }
       await widget.onAction(
         actionId,
-        widget.view.validateAction(actionId, input),
+        widget.view.validateAction(actionId, input, target: target),
+        target,
       );
     } on PluginException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -193,14 +202,95 @@ class _PluginViewContentState extends State<PluginViewContent> {
               ),
           ],
         );
+      case 'actions':
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final button in node['buttons'] as List)
+              button['style'] == 'secondary'
+                  ? ui.SecondaryButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _submit(button['actionId'] as String),
+                      child: Text(button['label'] as String),
+                    )
+                  : ui.PrimaryButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _submit(button['actionId'] as String),
+                      child: Text(button['label'] as String),
+                    ),
+          ],
+        );
+      case 'map':
+        return PluginMapView(
+          key: key,
+          node: node,
+          busy: _busy,
+          fill: widget.view.layout == 'fill',
+          onMarkerAction: (actionId, markerId) =>
+              _submit(actionId, target: markerId),
+        );
+      case 'catalog':
+        return PluginCatalogView(
+          key: key,
+          node: node,
+          busy: _busy,
+          onItemAction: (actionId, itemId) =>
+              _submit(actionId, target: itemId),
+        );
       default:
         return const SizedBox.shrink();
     }
   }
 
+  Widget _fillLayout(BuildContext context) {
+    final colors = ui.Theme.of(context).colorScheme;
+    final nodes = widget.view.nodes;
+    final mapIndex = nodes.indexWhere((node) => node['type'] == 'map');
+    final others = nodes.where((node) => node['type'] != 'map').toList();
+    Widget errorText() => Semantics(
+      liveRegion: true,
+      child: Text(_error!, style: TextStyle(color: colors.destructive)),
+    );
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (mapIndex >= 0) Expanded(child: _node(nodes[mapIndex])),
+          if (others.isNotEmpty || _error != null)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final node in others)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: _node(node),
+                      ),
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: errorText(),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_appearance != null) return _campusLayout(context);
+    if (widget.view.layout == 'fill') return _fillLayout(context);
     final colors = ui.Theme.of(context).colorScheme;
     return Material(
       type: MaterialType.transparency,

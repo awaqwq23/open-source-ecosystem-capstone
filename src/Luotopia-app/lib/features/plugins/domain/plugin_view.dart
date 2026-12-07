@@ -39,6 +39,12 @@ void _jsonBudget(Object? value, int bytes, String code) {
   );
 }
 
+/// Validates plugin-owned state that is forwarded between views, such as the
+/// payload of `host.openView`.
+void validatePluginState(Object? value, [String code = 'INVALID_INPUT']) {
+  _jsonBudget(value, 64 * 1024, code);
+}
+
 String _id(Object? value) => pluginText(value, 128, 'INVALID_VIEW');
 String _text(Object? value, [int max = 4096]) {
   requirePlugin(
@@ -49,16 +55,333 @@ String _text(Object? value, [int max = 4096]) {
   return value as String;
 }
 
+void _textField(Map<String, dynamic> value, String key, int max) {
+  if (value.containsKey(key)) _text(value[key], max);
+}
+
+void _latLng(Object? value) {
+  final point = pluginObject(value, 'INVALID_VIEW');
+  pluginFields(point, {'lat', 'lng'}, 'INVALID_VIEW');
+  final lat = point['lat'], lng = point['lng'];
+  requirePlugin(
+    lat is num && lat.isFinite && lat >= -90 && lat <= 90,
+    '纬度不正确',
+    'INVALID_VIEW',
+  );
+  requirePlugin(
+    lng is num && lng.isFinite && lng >= -180 && lng <= 180,
+    '经度不正确',
+    'INVALID_VIEW',
+  );
+}
+
+bool _finiteInRange(Object? value, num min, num max) =>
+    value is num && value.isFinite && value >= min && value <= max;
+
+void _validateMapNode(Map<String, dynamic> node, String layout) {
+  pluginFields(node, {
+    'type',
+    'id',
+    'center',
+    'zoom',
+    'height',
+    'markers',
+    'focus',
+    'spotlight',
+    'callout',
+  }, 'INVALID_VIEW');
+  _latLng(node['center']);
+  requirePlugin(
+    _finiteInRange(node['zoom'], 3, 19),
+    '地图缩放级别不正确',
+    'INVALID_VIEW',
+  );
+  if (node.containsKey('height')) {
+    requirePlugin(
+      _finiteInRange(node['height'], 160, 800),
+      '地图高度不正确',
+      'INVALID_VIEW',
+    );
+  } else {
+    requirePlugin(layout == 'fill', '滚动布局的地图必须提供高度', 'INVALID_VIEW');
+  }
+  final rawMarkers = node['markers'];
+  requirePlugin(
+    rawMarkers is List && rawMarkers.length <= 200,
+    '地图标记数量超限',
+    'INVALID_VIEW',
+  );
+  final markerIds = <String>{};
+  var userMarkers = 0;
+  for (final raw in rawMarkers as List) {
+    final marker = pluginObject(raw, 'INVALID_VIEW');
+    pluginFields(marker, {
+      'id',
+      'position',
+      'title',
+      'kind',
+      'color',
+      'actionId',
+    }, 'INVALID_VIEW');
+    requirePlugin(
+      markerIds.add(_id(marker['id'])),
+      '地图标记标识重复',
+      'INVALID_VIEW',
+    );
+    _latLng(marker['position']);
+    pluginText(marker['title'], 64, 'INVALID_VIEW');
+    final kind = marker['kind'] ?? 'default';
+    requirePlugin(
+      kind == 'default' || kind == 'user',
+      '地图标记类型不受支持',
+      'INVALID_VIEW',
+    );
+    if (kind == 'user') {
+      requirePlugin(++userMarkers <= 1, '最多只能有一个定位标记', 'INVALID_VIEW');
+    }
+    if (marker.containsKey('color')) {
+      requirePlugin(
+        pluginColors.contains(marker['color']),
+        '地图标记颜色不受支持',
+        'INVALID_VIEW',
+      );
+    }
+    if (marker.containsKey('actionId')) _id(marker['actionId']);
+  }
+  if (node.containsKey('focus')) {
+    requirePlugin(
+      markerIds.contains(node['focus']),
+      '聚焦标记不存在',
+      'INVALID_VIEW',
+    );
+  }
+  if (node.containsKey('spotlight')) {
+    final spotlight = pluginObject(node['spotlight'], 'INVALID_VIEW');
+    pluginFields(spotlight, {
+      'candidates',
+      'selected',
+      'durationMs',
+    }, 'INVALID_VIEW');
+    final candidates = spotlight['candidates'];
+    requirePlugin(
+      candidates is List &&
+          candidates.length >= 2 &&
+          candidates.length <= 200 &&
+          candidates.every(
+            (item) => item is String && markerIds.contains(item),
+          ) &&
+          candidates.toSet().length == candidates.length,
+      '抽取候选标记不正确',
+      'INVALID_VIEW',
+    );
+    requirePlugin(
+      spotlight['selected'] is String &&
+          markerIds.contains(spotlight['selected']) &&
+          (candidates as List).contains(spotlight['selected']),
+      '抽取结果标记不正确',
+      'INVALID_VIEW',
+    );
+    requirePlugin(
+      _finiteInRange(spotlight['durationMs'], 600, 4000),
+      '抽取动画时长不正确',
+      'INVALID_VIEW',
+    );
+  }
+  if (node.containsKey('callout')) {
+    final callout = pluginObject(node['callout'], 'INVALID_VIEW');
+    pluginFields(callout, {
+      'markerId',
+      'title',
+      'lines',
+      'style',
+      'accent',
+    }, 'INVALID_VIEW');
+    requirePlugin(
+      callout['markerId'] is String && markerIds.contains(callout['markerId']),
+      '气泡标记不存在',
+      'INVALID_VIEW',
+    );
+    pluginText(callout['title'], 64, 'INVALID_VIEW');
+    if (callout.containsKey('lines')) {
+      final lines = callout['lines'];
+      requirePlugin(
+        lines is List && lines.length <= 4,
+        '气泡行数超限',
+        'INVALID_VIEW',
+      );
+      for (final line in lines as List) {
+        _text(line, 120);
+      }
+    }
+    final style = callout['style'] ?? 'comic';
+    requirePlugin(
+      style == 'comic' || style == 'plain',
+      '气泡样式不受支持',
+      'INVALID_VIEW',
+    );
+    if (callout.containsKey('accent')) {
+      requirePlugin(
+        pluginColors.contains(callout['accent']),
+        '气泡颜色不受支持',
+        'INVALID_VIEW',
+      );
+    }
+  }
+}
+
+void _validateCatalogNode(Map<String, dynamic> node) {
+  pluginFields(node, {
+    'type',
+    'id',
+    'searchPlaceholder',
+    'emptyText',
+    'items',
+    'filters',
+  }, 'INVALID_VIEW');
+  _textField(node, 'searchPlaceholder', 64);
+  _textField(node, 'emptyText', 64);
+
+  final rawFilters = node['filters'] ?? const [];
+  requirePlugin(
+    rawFilters is List && rawFilters.length <= 6,
+    '筛选条件数量超限',
+    'INVALID_VIEW',
+  );
+  final filterOptions = <String, Set<String>>{};
+  for (final raw in rawFilters as List) {
+    final filter = pluginObject(raw, 'INVALID_VIEW');
+    pluginFields(filter, {
+      'id',
+      'label',
+      'options',
+      'multi',
+    }, 'INVALID_VIEW');
+    final filterId = _id(filter['id']);
+    requirePlugin(
+      !filterOptions.containsKey(filterId),
+      '筛选条件标识重复',
+      'INVALID_VIEW',
+    );
+    pluginText(filter['label'], 32, 'INVALID_VIEW');
+    if (filter.containsKey('multi')) {
+      requirePlugin(filter['multi'] is bool, '筛选方式不正确', 'INVALID_VIEW');
+    }
+    final options = filter['options'];
+    requirePlugin(
+      options is List && options.isNotEmpty && options.length <= 50,
+      '筛选项数量不正确',
+      'INVALID_VIEW',
+    );
+    final values = <String>{};
+    for (final rawOption in options as List) {
+      final option = pluginObject(rawOption, 'INVALID_VIEW');
+      pluginFields(option, {'value', 'label'}, 'INVALID_VIEW');
+      requirePlugin(
+        values.add(pluginText(option['value'], 64, 'INVALID_VIEW')),
+        '筛选项重复',
+        'INVALID_VIEW',
+      );
+      pluginText(option['label'], 64, 'INVALID_VIEW');
+    }
+    filterOptions[filterId] = values;
+  }
+
+  final rawItems = node['items'];
+  requirePlugin(
+    rawItems is List && rawItems.isNotEmpty && rawItems.length <= 200,
+    '列表条目数量不正确',
+    'INVALID_VIEW',
+  );
+  final itemIds = <String>{};
+  for (final raw in rawItems as List) {
+    final item = pluginObject(raw, 'INVALID_VIEW');
+    pluginFields(item, {
+      'id',
+      'title',
+      'subtitle',
+      'meta',
+      'tag',
+      'keywords',
+      'facets',
+      'actionId',
+    }, 'INVALID_VIEW');
+    requirePlugin(
+      itemIds.add(_id(item['id'])),
+      '列表条目标识重复',
+      'INVALID_VIEW',
+    );
+    pluginText(item['title'], 80, 'INVALID_VIEW');
+    _textField(item, 'subtitle', 160);
+    _textField(item, 'meta', 80);
+    _textField(item, 'tag', 32);
+    _textField(item, 'keywords', 512);
+    if (item.containsKey('actionId')) _id(item['actionId']);
+    if (item.containsKey('facets')) {
+      final facets = pluginObject(item['facets'], 'INVALID_VIEW');
+      for (final entry in facets.entries) {
+        final options = filterOptions[entry.key];
+        requirePlugin(options != null, '条目包含未知筛选条件', 'INVALID_VIEW');
+        final values = entry.value is List ? entry.value as List : [entry.value];
+        requirePlugin(
+          values.isNotEmpty &&
+              values.every((value) => value is String && options!.contains(value)),
+          '条目的筛选值不正确',
+          'INVALID_VIEW',
+        );
+      }
+    }
+  }
+}
+
+void _validateActionsNode(Map<String, dynamic> node) {
+  pluginFields(node, {'type', 'id', 'buttons'}, 'INVALID_VIEW');
+  final buttons = node['buttons'];
+  requirePlugin(
+    buttons is List && buttons.isNotEmpty && buttons.length <= 6,
+    '操作按钮数量不正确',
+    'INVALID_VIEW',
+  );
+  final ids = <String>{};
+  for (final raw in buttons as List) {
+    final button = pluginObject(raw, 'INVALID_VIEW');
+    pluginFields(button, {'id', 'label', 'actionId', 'style'}, 'INVALID_VIEW');
+    requirePlugin(
+      ids.add(_id(button['id'])),
+      '操作按钮标识重复',
+      'INVALID_VIEW',
+    );
+    pluginText(button['label'], 128, 'INVALID_VIEW');
+    _id(button['actionId']);
+    requirePlugin(
+      !button.containsKey('style') ||
+          {'primary', 'secondary'}.contains(button['style']),
+      '按钮样式不受支持',
+      'INVALID_VIEW',
+    );
+  }
+}
+
 class PluginView {
-  PluginView._(this.title, this.nodes);
+  PluginView._(this.title, this.nodes, this.layout);
   final String title;
   final List<Map<String, dynamic>> nodes;
+  final String layout;
 
-  factory PluginView.fromJson(Object? value) {
+  factory PluginView.fromJson(Object? value, {int apiVersion = 1}) {
     _jsonBudget(value, 256 * 1024, 'INVALID_VIEW');
     final object = pluginObject(value, 'INVALID_VIEW');
-    pluginFields(object, {'title', 'nodes'}, 'INVALID_VIEW');
+    pluginFields(object, {
+      'title',
+      'nodes',
+      if (apiVersion >= 2) 'layout',
+    }, 'INVALID_VIEW');
     final title = pluginText(object['title'], 128, 'INVALID_VIEW');
+    final layout = object['layout'] ?? 'scroll';
+    requirePlugin(
+      layout == 'scroll' || layout == 'fill',
+      '页面布局不受支持',
+      'INVALID_VIEW',
+    );
     requirePlugin(
       object['nodes'] is List && (object['nodes'] as List).length <= 100,
       '节点数量超限',
@@ -66,6 +389,7 @@ class PluginView {
     );
     final nodes = <Map<String, dynamic>>[];
     final ids = <String>{};
+    var mapCount = 0;
     for (final raw in object['nodes'] as List) {
       final node = pluginObject(raw, 'INVALID_VIEW');
       requirePlugin(ids.add(_id(node['id'])), '节点标识重复', 'INVALID_VIEW');
@@ -137,6 +461,28 @@ class PluginView {
             _text(item['title']);
             if (item.containsKey('subtitle')) _text(item['subtitle']);
           }
+        case 'map':
+          requirePlugin(
+            apiVersion >= 2,
+            '当前插件接口版本不支持地图节点',
+            'INVALID_VIEW',
+          );
+          requirePlugin(++mapCount <= 1, '每个页面最多一个地图节点', 'INVALID_VIEW');
+          _validateMapNode(node, layout as String);
+        case 'catalog':
+          requirePlugin(
+            apiVersion >= 2,
+            '当前插件接口版本不支持列表目录节点',
+            'INVALID_VIEW',
+          );
+          _validateCatalogNode(node);
+        case 'actions':
+          requirePlugin(
+            apiVersion >= 2,
+            '当前插件接口版本不支持操作按钮组',
+            'INVALID_VIEW',
+          );
+          _validateActionsNode(node);
         default:
           requirePlugin(false, '不支持的节点类型', 'INVALID_VIEW');
       }
@@ -144,18 +490,50 @@ class PluginView {
       // an already validated view after parsing.
       nodes.add(_freezeJson(node) as Map<String, dynamic>);
     }
-    return PluginView._(title, List.unmodifiable(nodes));
+    return PluginView._(
+      title,
+      List.unmodifiable(nodes),
+      layout as String,
+    );
   }
 
   Map<String, dynamic> validateAction(
     String actionId,
-    Map<String, dynamic> input,
-  ) {
-    requirePlugin(
-      nodes.any((n) => n['type'] == 'button' && n['actionId'] == actionId),
-      '操作不属于当前界面',
-      'INVALID_INPUT',
-    );
+    Map<String, dynamic> input, {
+    String? target,
+  }) {
+    if (target == null) {
+      requirePlugin(
+        nodes.any(
+          (n) =>
+              (n['type'] == 'button' && n['actionId'] == actionId) ||
+              (n['type'] == 'actions' &&
+                  (n['buttons'] as List).any(
+                    (button) => button['actionId'] == actionId,
+                  )),
+        ),
+        '操作不属于当前界面',
+        'INVALID_INPUT',
+      );
+    } else {
+      var found = false;
+      for (final node in nodes) {
+        if (node['type'] == 'catalog') {
+          for (final item in node['items'] as List) {
+            if (item['id'] == target && item['actionId'] == actionId) {
+              found = true;
+            }
+          }
+        } else if (node['type'] == 'map') {
+          for (final marker in node['markers'] as List) {
+            if (marker['id'] == target && marker['actionId'] == actionId) {
+              found = true;
+            }
+          }
+        }
+      }
+      requirePlugin(found, '操作不属于当前界面', 'INVALID_INPUT');
+    }
     _jsonBudget(input, 64 * 1024, 'INVALID_INPUT');
     final fields = nodes.where(
       (n) => {'input', 'number', 'toggle', 'select'}.contains(n['type']),
@@ -189,7 +567,7 @@ class PluginResult {
   PluginResult._(this.state, this.view);
   final Object? state;
   final PluginView view;
-  factory PluginResult.fromJson(Object? value) {
+  factory PluginResult.fromJson(Object? value, {int apiVersion = 1}) {
     _jsonBudget(value, 256 * 1024, 'INVALID_VIEW');
     final object = pluginObject(value, 'INVALID_VIEW');
     pluginFields(object, {'state', 'view'}, 'INVALID_VIEW');
@@ -201,7 +579,7 @@ class PluginResult {
     _jsonBudget(object['state'], 64 * 1024, 'INVALID_VIEW');
     return PluginResult._(
       _freezeJson(object['state']),
-      PluginView.fromJson(object['view']),
+      PluginView.fromJson(object['view'], apiVersion: apiVersion),
     );
   }
 }

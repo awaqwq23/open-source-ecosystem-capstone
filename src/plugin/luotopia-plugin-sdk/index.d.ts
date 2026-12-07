@@ -1,6 +1,6 @@
-/** SPI v1. Types describe data; the host validates every boundary at runtime. */
+/** SPI v1/v2. Types describe data; the host validates every boundary at runtime. */
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
-export type Permission = 'storage.self' | 'network.https' | 'schoolTimetable.read';
+export type Permission = 'storage.self' | 'network.https' | 'schoolTimetable.read' | 'location.read';
 export type ContributionSlot = 'campusCard';
 export type PluginIcon = 'timer' | 'tune' | 'home' | 'list' | 'forum' | 'school' | 'settings' | 'book' | 'calendar' | 'star' | 'code' | 'cloud' | 'chart' | 'info';
 export type PluginColor = 'sky' | 'blue' | 'green' | 'amber' | 'purple' | 'pink' | 'slate';
@@ -29,7 +29,8 @@ export interface PluginManifest {
   name: string;
   /** major.minor.patch without leading zeros, at most 32 characters. */
   version: string;
-  apiVersion: 1;
+  /** 1 keeps the original contract; 2 adds map/catalog/actions, fill layout and location.read. */
+  apiVersion: 1 | 2;
   entry: 'main.js';
   /** 1..2000 UTF-16 code units; author/license each 1..128. */
   description: string;
@@ -44,6 +45,11 @@ export interface PluginManifest {
   /** At most 32 unique fields. */
   config: ConfigField[];
 }
+export interface LocationFix {
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number;
+}
 export interface HostApi {
   storage: {
     get(key: string): Promise<Json>;
@@ -54,6 +60,10 @@ export interface HostApi {
     request(request: { url: string; method: 'GET' | 'POST'; headers?: { [key: string]: string }; body?: string }):
       Promise<{ status: number; headers: { [key: string]: string }; body: string }>;
   };
+  /** Requires location.read. Foreground only; null when unavailable or denied. */
+  location: {
+    get(): Promise<LocationFix | null>;
+  };
   /** Requires schoolTimetable.read and WHU login; onAction only, local imported snapshot. */
   schoolTimetable: {
     listTimetables(): Promise<{ id: string; name: string; termLabel: string }[]>;
@@ -61,7 +71,8 @@ export interface HostApi {
       total: number; items: { id: string; title: string; location: string; instructor: string; startAt: string | null; endAt: string | null }[];
     }>;
   };
-  openView(viewId: string): Promise<void>;
+  /** `state` (apiVersion 2) becomes the initial render state of the pushed view, up to 64 KiB. */
+  openView(viewId: string, state?: Json): Promise<void>;
   log(level: 'debug' | 'info' | 'warn' | 'error', message: string): void;
 }
 export interface PluginContext {
@@ -74,16 +85,112 @@ export interface PluginContext {
   host: HostApi;
 }
 export interface RenderRequest { state: Json }
-export interface ActionRequest { actionId: string; input: { [fieldId: string]: Json }; state: Json }
+export interface ActionRequest {
+  actionId: string;
+  input: { [fieldId: string]: Json };
+  state: Json;
+  /** Catalog row or map marker id when the action was triggered from one. */
+  target?: string;
+}
 export interface PluginResult { state: Json; view: PluginView }
 export interface LuotopiaPlugin {
-  apiVersion: 1;
+  apiVersion: 1 | 2;
   activate?(context: PluginContext): void | Promise<void>;
   render(request: RenderRequest, context: PluginContext): PluginResult | Promise<PluginResult>;
   onAction(request: ActionRequest, context: PluginContext): PluginResult | Promise<PluginResult>;
   deactivate?(): void | Promise<void>;
 }
-export interface PluginView { title: string; nodes: ViewNode[] }
+export interface PluginView {
+  title: string;
+  nodes: ViewNode[];
+  /** apiVersion 2 only. `fill` makes the map expand and keeps the other nodes at the bottom. */
+  layout?: 'scroll' | 'fill';
+}
+export interface ActionButton {
+  id: string;
+  label: string;
+  actionId: string;
+  style?: 'primary' | 'secondary';
+}
+export interface LatLng {
+  /** WGS-84 latitude, -90..90. */
+  lat: number;
+  /** WGS-84 longitude, -180..180. */
+  lng: number;
+}
+export interface MapMarker {
+  id: string;
+  position: LatLng;
+  /** 1..64 UTF-16 code units. */
+  title: string;
+  /** `user` draws the blue location dot; at most one per map. */
+  kind?: 'default' | 'user';
+  color?: PluginColor;
+  /** Clicking the marker triggers this action with `target` set to the marker id. */
+  actionId?: string;
+}
+export interface MapSpotlight {
+  /** 2..200 unique marker ids to cycle through. */
+  candidates: string[];
+  selected: string;
+  /** 600..4000 ms. */
+  durationMs: number;
+}
+export interface MapCallout {
+  markerId: string;
+  /** 1..64 UTF-16 code units. */
+  title: string;
+  /** At most 4 lines, each at most 120 UTF-16 code units. */
+  lines?: string[];
+  style?: 'comic' | 'plain';
+  accent?: PluginColor;
+}
+export interface MapNode {
+  type: 'map';
+  id: string;
+  center: LatLng;
+  /** 3..19. */
+  zoom: number;
+  /** 160..800; required in `scroll` layout and ignored in `fill`. */
+  height?: number;
+  markers: MapMarker[];
+  focus?: string;
+  spotlight?: MapSpotlight;
+  callout?: MapCallout;
+}
+export interface CatalogFilter {
+  id: string;
+  /** 1..32 UTF-16 code units. */
+  label: string;
+  /** Defaults to true. */
+  multi?: boolean;
+  options: { value: string; label: string }[];
+}
+export interface CatalogItem {
+  id: string;
+  /** 1..80 UTF-16 code units. */
+  title: string;
+  subtitle?: string;
+  meta?: string;
+  tag?: string;
+  /** Extra space-separated search terms. */
+  keywords?: string;
+  facets?: { [filterId: string]: string | string[] };
+  actionId?: string;
+}
+export interface CatalogNode {
+  type: 'catalog';
+  id: string;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  items: CatalogItem[];
+  filters?: CatalogFilter[];
+}
+export interface ActionsNode {
+  type: 'actions';
+  id: string;
+  buttons: ActionButton[];
+}
 export type ViewNode =
   | { type: 'text'; id: string; text: string; tone?: 'normal' | 'muted' | 'error' }
   | { type: 'input'; id: string; label: string; value: string; maxLength: number; multiline?: boolean }
@@ -91,7 +198,10 @@ export type ViewNode =
   | { type: 'toggle'; id: string; label: string; value: boolean }
   | { type: 'select'; id: string; label: string; value: string; options: { value: string; label: string }[] }
   | { type: 'button'; id: string; label: string; actionId: string; style?: 'primary' | 'secondary' }
-  | { type: 'list'; id: string; items: { id: string; title: string; subtitle?: string }[] };
+  | { type: 'list'; id: string; items: { id: string; title: string; subtitle?: string }[] }
+  | MapNode
+  | CatalogNode
+  | ActionsNode;
 /** Host Promise rejections are Error objects whose message is the error code. */
 export type PluginError = Error;
 declare global { var luotopiaPlugin: LuotopiaPlugin }

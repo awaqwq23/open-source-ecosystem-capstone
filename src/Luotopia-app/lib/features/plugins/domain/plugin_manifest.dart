@@ -130,6 +130,7 @@ class PluginManifest {
   String get id => _json['id'] as String;
   String get name => _json['name'] as String;
   String get version => _json['version'] as String;
+  int get apiVersion => _json['apiVersion'] as int;
   String get description => _json['description'] as String;
   List<String> get permissions =>
       List<String>.from(_json['permissions'] as List);
@@ -161,10 +162,12 @@ class PluginManifest {
       'config',
     });
     requirePlugin(
-      m['schemaVersion'] == 1 && m['apiVersion'] == 1,
+      m['schemaVersion'] == 1 &&
+          (m['apiVersion'] == 1 || m['apiVersion'] == 2),
       '插件接口版本不兼容',
       'UNSUPPORTED_API',
     );
+    final apiVersion = m['apiVersion'] as int;
     final id = pluginText(m['id'], 96);
     requirePlugin(
       !id.startsWith('luotopia.') || bundledAsset,
@@ -185,11 +188,15 @@ class PluginManifest {
       '版本应为 major.minor.patch',
     );
     requirePlugin(m['entry'] == 'main.js', '入口必须为 main.js');
-    final permissions = pluginStrings(m['permissions'], 3);
+    final permissions = pluginStrings(m['permissions'], 4);
+    final supportedPermissions = {
+      'storage.self',
+      'network.https',
+      'schoolTimetable.read',
+      if (apiVersion >= 2) 'location.read',
+    };
     requirePlugin(
-      permissions.every(
-        {'storage.self', 'network.https', 'schoolTimetable.read'}.contains,
-      ),
+      permissions.every(supportedPermissions.contains),
       '权限不受支持',
     );
     final hosts = pluginStrings(m['networkHosts'], 16);

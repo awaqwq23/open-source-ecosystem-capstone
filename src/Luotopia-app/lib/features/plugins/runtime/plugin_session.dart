@@ -5,6 +5,7 @@ import '../domain/plugin_manifest.dart';
 import '../domain/plugin_view.dart';
 import 'plugin_engine.dart';
 import 'plugin_http.dart';
+import 'plugin_location.dart';
 import 'plugin_school_timetable.dart';
 
 class PluginSession {
@@ -15,9 +16,11 @@ class PluginSession {
     this.locale = 'zh',
     this.theme = 'light',
     this.schoolTimetable,
+    this.location,
   }) : generation = manager.generation(contribution.pluginId);
   final PluginManager manager;
   final PluginSchoolTimetable? schoolTimetable;
+  final PluginLocation? location;
   final PluginContribution contribution;
   final int generation;
   final String viewId, locale, theme;
@@ -25,6 +28,7 @@ class PluginSession {
   PluginResult? result;
   PluginHttpScope? _http;
   String? nextView;
+  Object? nextViewState;
   bool _activeRequest = false, _disposed = false;
   int _calls = 0, _pending = 0;
   static int _globalPending = 0;
@@ -42,15 +46,16 @@ class PluginSession {
     'theme': theme,
     'config': manager.configuration(contribution.pluginId),
   };
-  Future<PluginResult> open() async {
+  Future<PluginResult> open({Object? initialState}) async {
     _check();
     manager.addListener(_changed);
     await engine.start(
       contribution.pluginId,
       manager.details(contribution.pluginId).script!,
+      apiVersion: manager.details(contribution.pluginId).manifest!.apiVersion,
     );
     await _invoke('activate', {});
-    return render();
+    return render(initialState: initialState);
   }
 
   void _changed() {
@@ -61,23 +66,30 @@ class PluginSession {
     }
   }
 
-  Future<PluginResult> render() async {
+  Future<PluginResult> render({Object? initialState}) async {
     result = PluginResult.fromJson(
-      await _invoke('render', {'state': result?.state}),
+      await _invoke('render', {'state': result?.state ?? initialState}),
+      apiVersion: manager.details(contribution.pluginId).manifest!.apiVersion,
     );
     return result!;
   }
 
-  Future<PluginResult> action(String id, Map<String, dynamic> input) async {
+  Future<PluginResult> action(
+    String id,
+    Map<String, dynamic> input, {
+    String? target,
+  }) async {
     _check();
     requirePlugin(result != null, '页面尚未就绪', 'INVALID_INPUT');
-    final values = result!.view.validateAction(id, input);
+    final values = result!.view.validateAction(id, input, target: target);
     result = PluginResult.fromJson(
       await _invoke('onAction', {
         'actionId': id,
         'input': values,
         'state': result!.state,
+        'target': ?target,
       }),
+      apiVersion: manager.details(contribution.pluginId).manifest!.apiVersion,
     );
     return result!;
   }
@@ -88,6 +100,7 @@ class PluginSession {
     _activeRequest = true;
     _calls = 0;
     nextView = null;
+    nextViewState = null;
     final id = contribution.pluginId;
     final manifest = manager.details(id).manifest!;
     _http = PluginHttpScope(id, manifest.networkHosts, () {
@@ -152,6 +165,21 @@ class PluginSession {
             );
             return null;
           }
+          if (name == 'location.get') {
+            requirePlugin(
+              manifest.permissions.contains('location.read'),
+              '未授权读取位置',
+              'PERMISSION_DENIED',
+            );
+            requirePlugin(
+              method == 'render' || method == 'onAction',
+              '只能在页面渲染或用户操作时读取位置',
+              'PERMISSION_DENIED',
+            );
+            requirePlugin(args.isEmpty, '定位参数不正确', 'INVALID_INPUT');
+            requirePlugin(location != null, '定位服务不可用', 'PERMISSION_DENIED');
+            return await location!.get();
+          }
           requirePlugin(
             method == 'onAction',
             '只能在用户操作时调用此能力',
@@ -180,7 +208,7 @@ class PluginSession {
           }
           if (name == 'openView') {
             requirePlugin(
-              args.length == 1 && args.first is String,
+              (args.length == 1 || args.length == 2) && args.first is String,
               '页面参数不正确',
               'INVALID_INPUT',
             );
@@ -190,6 +218,8 @@ class PluginSession {
               generation,
             );
             nextView = args.first as String;
+            nextViewState = args.length == 2 ? args[1] : null;
+            validatePluginState(nextViewState);
             return null;
           }
           requirePlugin(false, '不支持此宿主能力', 'PERMISSION_DENIED');
@@ -244,7 +274,11 @@ class PluginSession {
     for (final c in package.manifest.contributions) {
       final engine = PluginEngine();
       try {
-        await engine.start(package.manifest.id, package.script);
+        await engine.start(
+          package.manifest.id,
+          package.script,
+          apiVersion: package.manifest.apiVersion,
+        );
         final context = {
           'pluginId': package.manifest.id,
           'contributionId': c.id,
@@ -256,6 +290,7 @@ class PluginSession {
         await engine.invoke('activate', {}, context, readOnly);
         PluginResult.fromJson(
           await engine.invoke('render', {'state': null}, context, readOnly),
+          apiVersion: package.manifest.apiVersion,
         );
       } finally {
         engine.close();

@@ -95,8 +95,22 @@ void main() {
 
   test('API, version and namespace checks reject malformed contracts', () {
     expect(
-      () => PluginManifest.fromJson({...exampleManifest(), 'apiVersion': 2}),
+      () => PluginManifest.fromJson({...exampleManifest(), 'apiVersion': 3}),
       throwsA(pluginError('UNSUPPORTED_API')),
+    );
+    final modern = PluginManifest.fromJson({
+      ...exampleManifest(),
+      'apiVersion': 2,
+      'permissions': ['location.read'],
+    });
+    expect(modern.apiVersion, 2);
+    expect(modern.permissions, contains('location.read'));
+    expect(
+      () => PluginManifest.fromJson({
+        ...exampleManifest(),
+        'permissions': ['location.read'],
+      }),
+      throwsA(pluginError('INVALID_PACKAGE')),
     );
     for (final version in ['01.0.0', '1.0', '1.0.0-beta', '1.-1.0']) {
       expect(

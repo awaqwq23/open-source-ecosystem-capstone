@@ -4,11 +4,6 @@ typedef _Style = ({Color seed, IconData icon, String name});
 
 extension _CampusPluginLayout on _PluginViewContentState {
   _Style? get _appearance => switch (widget.pluginId) {
-    'org.openwhu.meal-picker' => (
-      seed: const Color(0xff945214),
-      icon: Icons.restaurant_menu,
-      name: '今天吃什么',
-    ),
     'org.openwhu.campus-ledger' => (
       seed: const Color(0xff176c56),
       icon: Icons.account_balance_wallet_outlined,
@@ -114,71 +109,6 @@ extension _CampusPluginLayout on _PluginViewContentState {
                 for (var i = 0; i < nodes.length; i++) {
                   final n = nodes[i], id = n['id'] as String;
                   if (identical(n, featured)) continue;
-                  if (style.name == '今天吃什么' &&
-                      n['type'] == 'toggle' &&
-                      id != 'rotate') {
-                    final choices = nodes
-                        .where(
-                          (item) =>
-                              item['type'] == 'toggle' &&
-                              item['id'] != 'rotate',
-                        )
-                        .toList();
-                    if (id != choices.first['id']) continue;
-                    widgets.add(
-                      section(
-                        '我的预选 · 已选 ${choices.where((item) => _values[item['id']] == true).length} 道',
-                      ),
-                    );
-                    final groups = <String, List<Map<String, dynamic>>>{};
-                    for (final item in choices) {
-                      final parts = (item['label'] as String).split(' · ');
-                      groups
-                          .putIfAbsent(
-                            parts.length == 3 ? parts[1] : '餐品',
-                            () => [],
-                          )
-                          .add(item);
-                    }
-                    for (final group in groups.entries) {
-                      widgets.add(
-                        panel(
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              section(group.key),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                children: [
-                                  for (final item in group.value)
-                                    FilterChip(
-                                      label: Text(
-                                        (item['label'] as String).replaceFirst(
-                                          ' · ${group.key} · ',
-                                          '  ',
-                                        ),
-                                      ),
-                                      selected: _values[item['id']] == true,
-                                      onSelected: _busy
-                                          ? null
-                                          : (v) => _edit(
-                                              () =>
-                                                  _values[item['id']
-                                                          as String] =
-                                                      v,
-                                            ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    continue;
-                  }
                   if (id.startsWith('gaps_')) continue;
                   if (n['type'] == 'text' && id.startsWith('group_')) {
                     widgets.add(section(n['text'] as String));
