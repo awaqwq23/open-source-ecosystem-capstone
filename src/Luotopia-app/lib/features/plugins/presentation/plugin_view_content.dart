@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 import '../domain/plugin_error.dart';
+import 'pomodoro_clock.dart';
 import '../domain/plugin_view.dart';
 
 class PluginViewContent extends StatefulWidget {
@@ -9,7 +10,9 @@ class PluginViewContent extends StatefulWidget {
     required this.view,
     required this.onAction,
     this.busy = false,
+    this.pluginId,
   });
+  final String? pluginId;
   final PluginView view;
   final Future<void> Function(String actionId, Map<String, dynamic> input)
   onAction;
@@ -99,6 +102,13 @@ class _PluginViewContentState extends State<PluginViewContent> {
     final key = ValueKey('plugin-field-$id');
     switch (node['type']) {
       case 'text':
+        if (widget.pluginId == 'org.example.study-time' &&
+            (id == 'clock' || id.startsWith('deadline_'))) {
+          return PomodoroClock(
+            initial: node['text'] as String,
+            deadline: id == 'clock' ? null : int.tryParse(id.substring(9)),
+          );
+        }
         final colors = ui.Theme.of(context).colorScheme;
         return Text(
           node['text'] as String,

@@ -28,7 +28,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     super.initState();
     _run(() async {
       for (final file in [
-        'study-time-1.0.0',
+        'pomodoro-2.0.0',
         'school-timetable-1.0.0',
         'timetable-free-time-1.0.0',
       ]) {
