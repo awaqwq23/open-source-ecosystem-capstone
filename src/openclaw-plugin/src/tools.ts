@@ -227,6 +227,59 @@ const TOOLS: ToolSpec[] = [
     parameters: Type.Object({}),
     forward: "sports_blacklist",
   },
+  {
+    name: "luotopia_app_open",
+    label: "打开应用页面",
+    description:
+      "返回 Luotopia App 内页面的深链（珞珈E卡、E卡付款码、自习座位预约、运动场馆预约）。最终回复必须以 Markdown 链接展示返回的 url；付款码、选座与下单支付必须由用户在 App 内完成，不要声称已代为执行。",
+    parameters: Type.Object({
+      target: Type.Union([
+        Type.Literal("luojia_ecard"),
+        Type.Literal("ecard_payment_code"),
+        Type.Literal("seat_reservation"),
+        Type.Literal("sports_reservation"),
+      ]),
+    }),
+    forward: "app_open",
+  },
+];
+
+const WRITE_TOOLS: ToolSpec[] = [
+  {
+    name: "luotopia_sports_cancel_order",
+    label: "取消场馆订单",
+    description:
+      "取消运动场馆订单（写操作）。第一次调用不要带 confirm，向用户复述订单号并取得明确同意后，再以 confirm=true 调用。",
+    parameters: Type.Object({
+      order_no: Type.String(),
+      remark: Type.Optional(Type.String()),
+      confirm: Type.Boolean(),
+    }),
+    forward: "sports_cancel_order",
+  },
+  {
+    name: "luotopia_sports_apply_refund",
+    label: "场馆订单退款",
+    description:
+      "申请运动场馆订单退款（写操作）。必须先取得用户明确同意，再以 confirm=true 调用。",
+    parameters: Type.Object({
+      order_no: Type.String(),
+      remark: Type.Optional(Type.String()),
+      confirm: Type.Boolean(),
+    }),
+    forward: "sports_apply_refund",
+  },
+  {
+    name: "luotopia_sports_delete_order",
+    label: "删除场馆订单记录",
+    description:
+      "删除运动场馆订单记录（写操作）。必须先取得用户明确同意，再以 confirm=true 调用。",
+    parameters: Type.Object({
+      order_no: Type.String(),
+      confirm: Type.Boolean(),
+    }),
+    forward: "sports_delete_order",
+  },
 ];
 
 function resolveSender(ctx: unknown): string | undefined {
@@ -255,7 +308,8 @@ export function registerLuotopiaTools(api: OpenClawPluginApi): void {
     serviceToken: account.config.serviceToken,
   });
 
-  for (const spec of TOOLS) {
+  const specs = account.config.allowWrites ? [...TOOLS, ...WRITE_TOOLS] : TOOLS;
+  for (const spec of specs) {
     api.registerTool(
       (ctx: unknown) => {
         const sender = resolveSender(ctx);

@@ -35,6 +35,9 @@
           },
           "allowWhuHttp": {
             "type": "boolean"
+          },
+          "allowWrites": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -60,6 +63,10 @@
         },
         "allowWhuHttp": {
           "label": "允许 whu_http 兜底工具",
+          "advanced": true
+        },
+        "allowWrites": {
+          "label": "允许场馆写操作工具（取消/退款/删除订单）",
           "advanced": true
         }
       }
@@ -92,7 +99,11 @@
       "luotopia_sports_rules",
       "luotopia_sports_bulletins",
       "luotopia_sports_blacklist",
-      "whu_http"
+      "whu_http",
+      "luotopia_app_open",
+      "luotopia_sports_cancel_order",
+      "luotopia_sports_apply_refund",
+      "luotopia_sports_delete_order"
     ]
   },
   "toolMetadata": {
@@ -357,6 +368,61 @@
       "sideEffecting": false
     },
     "whu_http": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken",
+            "serviceToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": true
+    },
+    "luotopia_app_open": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": false
+    },
+    "luotopia_sports_cancel_order": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken",
+            "serviceToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": true
+    },
+    "luotopia_sports_apply_refund": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken",
+            "serviceToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": true
+    },
+    "luotopia_sports_delete_order": {
       "configSignals": [
         {
           "rootPath": "channels.luotopia",

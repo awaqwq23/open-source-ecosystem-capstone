@@ -9,6 +9,7 @@ export type LuotopiaChannelConfig = {
   serviceToken?: string;
   agentId?: string;
   allowWhuHttp?: boolean;
+  allowWrites?: boolean;
 };
 
 export type ResolvedLuotopiaAccount = {
