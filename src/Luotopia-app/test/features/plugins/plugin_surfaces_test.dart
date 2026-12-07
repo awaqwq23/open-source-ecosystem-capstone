@@ -48,12 +48,12 @@ void main() {
           builder: (_, _) => const Text('library plugin destination'),
         ),
         GoRoute(
-          path: '/plugin-detail/luotopia.campus-news/card/main',
-          builder: (_, _) => const Text('news plugin destination'),
-        ),
-        GoRoute(
           path: '/plugin-detail/luotopia.audit-course/card/main',
           builder: (_, _) => const Text('audit plugin destination'),
+        ),
+        GoRoute(
+          path: '/info',
+          builder: (_, _) => const Text('info source destination'),
         ),
         GoRoute(
           path: '/campus/timetable',
@@ -93,8 +93,8 @@ void main() {
       await pump(tester, registry);
       for (final (label, destination) in const [
         ('按时段查找可蹭课程', 'audit plugin destination'),
-        ('查看武大近期新闻', 'news plugin destination'),
         ('查看借阅到期与归还记录', 'library plugin destination'),
+        ('浏览校园信息源', 'info source destination'),
       ]) {
         await tester.ensureVisible(find.text(label));
         await tester.tap(find.text(label));
@@ -103,10 +103,10 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
       }
-      await registry.setContributionVisible('luotopia.campus-news/card', false);
+      await registry.setContributionVisible('luotopia.library/card', false);
       await tester.pumpAndSettle();
-      expect(find.text('查看武大近期新闻'), findsNothing);
-      expect(find.text('查看借阅到期与归还记录'), findsOneWidget);
+      expect(find.text('查看借阅到期与归还记录'), findsNothing);
+      expect(find.text('浏览校园信息源'), findsOneWidget);
     },
   );
 

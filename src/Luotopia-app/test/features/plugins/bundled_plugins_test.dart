@@ -76,7 +76,7 @@ void main() {
     'runtime asset manifest discovers system packages without loading market assets',
     () async {
       final packages = await loadBundledPlugins();
-      expect(packages.length, 5);
+      expect(packages.length, 4);
       expect(
         packages.every((p) => p.manifest.id.startsWith('luotopia.')),
         isTrue,
@@ -103,27 +103,20 @@ void main() {
     },
   );
   test(
-    'shipped assets preserve existing entries and add a discoverable news card',
+    'shipped assets preserve existing entries without stale providers',
     () async {
       final packages = await loadBundledPlugins(bundle: _Assets());
-      expect(packages.length, 5);
+      expect(packages.length, 4);
       final original = PluginManager();
       final migrated = PluginManager(bundledPackages: packages);
       addTearDown(original.dispose);
       addTearDown(migrated.dispose);
       for (final slot in ContributionSlot.values) {
         expect(
-          migrated
-              .entries(slot)
-              .where((c) => c.pluginId != 'luotopia.campus-news')
-              .map((c) => c.key),
+          migrated.entries(slot).map((c) => c.key),
           original.entries(slot).map((c) => c.key),
         );
       }
-      expect(
-        migrated.contribution('luotopia.campus-news/card').detailRoute,
-        '/plugin-detail/luotopia.campus-news/card/main',
-      );
       for (final id in packages.map((p) => p.manifest.id)) {
         final plugin = migrated.details(id);
         expect(plugin.source, PluginSource.system);
@@ -131,9 +124,7 @@ void main() {
         expect(plugin.manifest, isNotNull);
         expect(plugin.contributions.single.nativeRoute, isNull);
         expect(plugin.contributions.single.route, startsWith('/plugins/$id/'));
-        if (id != 'luotopia.campus-news') {
-          expect(original.details(id).script, isNull);
-        }
+        expect(original.details(id).script, isNull);
       }
     },
   );
