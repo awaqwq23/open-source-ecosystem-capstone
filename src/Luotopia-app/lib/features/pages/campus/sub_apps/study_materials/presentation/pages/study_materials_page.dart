@@ -51,13 +51,13 @@ class _StudyMaterialsPageState extends ConsumerState<StudyMaterialsPage> {
   Future<void> _refresh() async {
     ref.read(studyMaterialsApiProvider).clearCache();
     ref.invalidate(studyMaterialsOverviewProvider);
-    ref.invalidate(studyMaterialCoursesProvider(_category));
+    ref.invalidate(studyMaterialCoursesProvider(''));
     if (_query.isNotEmpty) {
       ref.invalidate(
         studyMaterialsSearchProvider((query: _query, category: _category)),
       );
     }
-    await ref.read(studyMaterialCoursesProvider(_category).future);
+    await ref.read(studyMaterialCoursesProvider('').future);
   }
 
   @override
@@ -174,7 +174,7 @@ class _CourseList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(studyMaterialCoursesProvider(category));
+    final async = ref.watch(studyMaterialCoursesProvider(''));
     return async.when(
       loading: () => const Center(child: ui.CircularProgressIndicator()),
       error: (error, _) => Center(
@@ -187,12 +187,17 @@ class _CourseList extends ConsumerWidget {
             actionText: '重试',
             onAction: () {
               ref.read(studyMaterialsApiProvider).clearCache();
-              ref.invalidate(studyMaterialCoursesProvider(category));
+              ref.invalidate(studyMaterialCoursesProvider(''));
             },
           ),
         ),
       ),
-      data: (courses) {
+      data: (allCourses) {
+        final courses = category.isEmpty
+            ? allCourses
+            : allCourses
+                  .where((course) => course.category == category)
+                  .toList(growable: false);
         if (courses.isEmpty) {
           return const Center(
             child: Padding(

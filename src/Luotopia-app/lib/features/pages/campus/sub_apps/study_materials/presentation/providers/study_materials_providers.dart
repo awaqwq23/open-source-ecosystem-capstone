@@ -3,11 +3,11 @@ import 'package:luotopia/features/pages/campus/sub_apps/study_materials/data/stu
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/domain/models/study_material_models.dart';
 
 final studyMaterialsOverviewProvider =
-    FutureProvider.autoDispose<StudyMaterialsOverview>((ref) {
+    FutureProvider<StudyMaterialsOverview>((ref) {
   return ref.read(studyMaterialsApiProvider).overview();
 });
 
-final studyMaterialCoursesProvider = FutureProvider.autoDispose
+final studyMaterialCoursesProvider = FutureProvider
     .family<List<StudyMaterialCourse>, String>((ref, category) {
   return ref
       .read(studyMaterialsApiProvider)

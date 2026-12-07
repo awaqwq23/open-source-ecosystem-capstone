@@ -15,30 +15,30 @@ class StudyMaterialsApi {
   final ApiClient _api;
 
   final _overviewCache = TtlCache<String, StudyMaterialsOverview>(
-    ttl: const Duration(minutes: 2),
+    ttl: const Duration(minutes: 10),
   );
   final _coursesCache = TtlCache<String, StudyMaterialCourseResult>(
-    ttl: const Duration(minutes: 2),
+    ttl: const Duration(minutes: 10),
     maxEntries: 96,
   );
   final _allCoursesCache = TtlCache<String, List<StudyMaterialCourse>>(
-    ttl: const Duration(minutes: 5),
+    ttl: const Duration(minutes: 10),
     maxEntries: 24,
   );
   final _courseCache = TtlCache<String, StudyMaterialCourse>(
-    ttl: const Duration(minutes: 10),
+    ttl: const Duration(minutes: 30),
     maxEntries: 64,
   );
   final _entriesCache = TtlCache<String, List<StudyMaterialEntry>>(
-    ttl: const Duration(minutes: 5),
-    maxEntries: 64,
-  );
-  final _entryCache = TtlCache<String, StudyMaterialEntry>(
     ttl: const Duration(minutes: 10),
     maxEntries: 64,
   );
+  final _entryCache = TtlCache<String, StudyMaterialEntry>(
+    ttl: const Duration(minutes: 30),
+    maxEntries: 64,
+  );
   final _searchCache = TtlCache<String, StudyMaterialSearchResult>(
-    ttl: const Duration(seconds: 60),
+    ttl: const Duration(minutes: 5),
     maxEntries: 32,
   );
 

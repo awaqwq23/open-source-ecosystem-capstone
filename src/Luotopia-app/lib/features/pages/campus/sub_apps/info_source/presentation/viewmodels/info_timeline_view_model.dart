@@ -142,7 +142,7 @@ class InfoTimelineViewModel extends StateNotifier<InfoTimelineState> {
   }
 }
 
-final infoTimelineViewModelProvider = StateNotifierProvider.autoDispose
+final infoTimelineViewModelProvider = StateNotifierProvider
     .family<InfoTimelineViewModel, InfoTimelineState, InfoTimelineQuery>(
       (ref, query) {
         return InfoTimelineViewModel(ref.read(infoSourceApiProvider), query);

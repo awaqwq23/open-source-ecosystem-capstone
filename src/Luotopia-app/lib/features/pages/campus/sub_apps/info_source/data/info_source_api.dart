@@ -16,18 +16,18 @@ class InfoSourceApi {
   final ApiClient _api;
 
   final _feedsCache = TtlCache<String, List<InfoFeed>>(
-    ttl: const Duration(minutes: 2),
+    ttl: const Duration(minutes: 10),
   );
   final _articleCache = TtlCache<int, InfoArticle>(
     ttl: const Duration(minutes: 30),
     maxEntries: 32,
   );
   final _timelineCache = TtlCache<String, InfoArticlePageResult>(
-    ttl: const Duration(seconds: 45),
+    ttl: const Duration(minutes: 2),
     maxEntries: 48,
   );
   final _feedItemsCache = TtlCache<String, InfoArticlePageResult>(
-    ttl: const Duration(seconds: 60),
+    ttl: const Duration(minutes: 5),
     maxEntries: 48,
   );
   final _timelineDisk = InfoTimelineCache();
