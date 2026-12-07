@@ -24,13 +24,13 @@ class OpenClawSettingsSection extends ConsumerWidget {
     final enabled = auth.authorized;
 
     return SettingsFlatSection(
-      title: 'OpenClaw',
+      title: '小珞.bot',
       children: [
         SettingsFlatTile(
           title: _text(
             context,
-            zh: '允许 OpenClaw 使用我的武大会话',
-            en: 'Let OpenClaw use my WHU session',
+            zh: '允许小珞.bot 使用我的武大会话',
+            en: 'Let 小珞.bot use my WHU session',
           ),
           subtitle: _statusText(context, auth, luotopia.isAuthenticated, whu.status),
           trailing: Switch(
@@ -42,11 +42,11 @@ class OpenClawSettingsSection extends ConsumerWidget {
           ),
         ),
         SettingsFlatTile(
-          title: _text(context, zh: '打开 OpenClaw 对话', en: 'Open OpenClaw chat'),
+          title: _text(context, zh: '打开小珞.bot 对话', en: 'Open 小珞.bot chat'),
           subtitle: _text(
             context,
-            zh: '消息经 Luotopia Server 转发到 OpenClaw Gateway',
-            en: 'Messages are relayed through Luotopia Server to the OpenClaw Gateway',
+            zh: '消息经 Luotopia Server 转发到小珞.bot 网关',
+            en: 'Messages are relayed through Luotopia Server to the 小珞.bot gateway',
           ),
           leading: const Icon(AppIcons.aiOutlined),
           onTap: () => context.openSecondary(AppRoutePaths.openclaw),
@@ -85,10 +85,10 @@ class OpenClawSettingsSection extends ConsumerWidget {
           child: Text(
             _text(
               context,
-              zh: 'OpenClaw 将可以读取你的课表、成绩与空闲教室等数据。'
+              zh: '小珞.bot 将可以读取你的课表、成绩与空闲教室等数据。'
                   '授权保存的是武大统一认证会话（CASTGC），等同于把该会话的访问能力托管到服务端，'
                   '有效期最长 30 分钟，可随时撤销；关闭授权不影响 App 内的其他功能。',
-              en: 'OpenClaw will be able to read your timetable, scores and empty classrooms. '
+              en: '小珞.bot will be able to read your timetable, scores and empty classrooms. '
                   'The authorization uploads your WHU CAS session (CASTGC) to the Luotopia server for at most 30 minutes. '
                   'You can revoke it at any time; the rest of the app keeps working.',
             ),

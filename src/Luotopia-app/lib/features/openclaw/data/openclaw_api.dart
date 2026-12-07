@@ -40,8 +40,8 @@ class OpenClawApi {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final error = decoded?['error'];
       final message = error is Map<String, dynamic>
-          ? error['message'] as String? ?? 'OpenClaw 请求失败'
-          : 'OpenClaw 请求失败（HTTP ${response.statusCode}）';
+          ? error['message'] as String? ?? '小珞.bot 请求失败'
+          : '小珞.bot 请求失败（HTTP ${response.statusCode}）';
       throw OpenClawApiException(
         message,
         code: error is Map<String, dynamic> ? error['code'] as String? : null,
@@ -172,7 +172,7 @@ class OpenClawApi {
     request.headers['Accept'] = 'text/event-stream';
     final response = await _client.send(request);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw const OpenClawApiException('OpenClaw 消息流连接失败');
+      throw const OpenClawApiException('小珞.bot 消息流连接失败');
     }
     var buffer = '';
     await for (final chunk in response.stream.transform(utf8.decoder)) {

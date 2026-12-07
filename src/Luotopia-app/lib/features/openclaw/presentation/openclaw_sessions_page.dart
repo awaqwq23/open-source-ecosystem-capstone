@@ -17,7 +17,7 @@ class OpenClawSessionsPage extends ConsumerWidget {
       headers: [
         buildSecondaryAppBar(
           context,
-          title: _text(context, zh: 'OpenClaw 会话', en: 'OpenClaw conversations'),
+          title: _text(context, zh: '小珞.bot 会话', en: '小珞.bot conversations'),
           trailing: [
             ui.Tooltip(
               tooltip: (context) => Text(_text(context, zh: '新对话', en: 'New chat')),

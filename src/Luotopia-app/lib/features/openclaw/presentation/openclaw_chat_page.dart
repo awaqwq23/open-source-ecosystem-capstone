@@ -55,7 +55,15 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
       headers: [
         buildSecondaryAppBar(
           context,
-          title: 'OpenClaw',
+          title: '小珞.bot',
+          onBack: () {
+            final navigator = Navigator.of(context);
+            if (navigator.canPop()) {
+              navigator.pop();
+            } else {
+              context.goPrimary(AppRoutePaths.settingsAi);
+            }
+          },
           trailing: [
             ui.Tooltip(
               tooltip: (context) => Text(_text(context, zh: '会话列表', en: 'Conversations')),
@@ -102,8 +110,8 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
               luotopiaAuthenticated
                   ? _text(
                       context,
-                      zh: '尚未授权 OpenClaw 使用武大会话',
-                      en: 'OpenClaw is not authorized yet',
+                      zh: '尚未授权小珞.bot 使用武大会话',
+                      en: '小珞.bot is not authorized yet',
                     )
                   : _text(context, zh: '请先登录 Luotopia 账户', en: 'Sign in to Luotopia first'),
               style: Theme.of(context).textTheme.titleMedium,
@@ -114,8 +122,8 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
               auth.message ??
                   _text(
                     context,
-                    zh: '在“设置 → AI → OpenClaw”中开启授权后即可在此对话。',
-                    en: 'Enable it in Settings → AI → OpenClaw, then chat here.',
+                    zh: '在“设置 → AI → 小珞.bot”中开启授权后即可在此对话。',
+                    en: 'Enable it in Settings → AI → 小珞.bot, then chat here.',
                   ),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -134,7 +142,7 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
                   ),
                 ui.OutlineButton(
                   onPressed: () =>
-                      context.openSecondary(AppRoutePaths.settingsAi),
+                      context.goPrimary(AppRoutePaths.settingsAi),
                   child: Text(_text(context, zh: '打开设置', en: 'Open settings')),
                 ),
               ],
@@ -368,7 +376,7 @@ class _Composer extends StatelessWidget {
               controller: controller,
               minLines: 1,
               maxLines: 5,
-              hintText: _text(context, zh: '问问 OpenClaw…', en: 'Ask OpenClaw…'),
+              hintText: _text(context, zh: '问问小珞.bot…', en: 'Ask 小珞.bot…'),
               textInputAction: TextInputAction.send,
               onSubmitted: (value) {
                 if (!sending && value.trim().isNotEmpty) {
@@ -405,8 +413,8 @@ class _EmptyHint extends StatelessWidget {
       child: Text(
         _text(
           context,
-          zh: '向 OpenClaw 询问课表、成绩、空闲教室等校园信息。',
-          en: 'Ask OpenClaw about your timetable, scores, or empty classrooms.',
+          zh: '向小珞.bot 询问课表、成绩、空闲教室等校园信息。',
+          en: 'Ask 小珞.bot about your timetable, scores, or empty classrooms.',
         ),
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
