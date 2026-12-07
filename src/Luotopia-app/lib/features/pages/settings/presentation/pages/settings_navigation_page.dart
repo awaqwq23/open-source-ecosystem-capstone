@@ -33,9 +33,7 @@ class SettingsNavigationPage extends ConsumerWidget {
           children: [
             SettingsFlatTile(
               title: isZh ? '导航栏显示文字' : 'Show navigation labels',
-              subtitle: isZh
-                  ? '关闭后仅显示图标'
-                  : 'When off, only icons are shown.',
+              subtitle: isZh ? '关闭后仅显示图标' : 'When off, only icons are shown.',
               leading: const Icon(Icons.subtitles_outlined),
               trailing: Switch(
                 value: state.navigationSettings.showLabels,
