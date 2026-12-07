@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "org.openwhu.meal-picker",
+  "name": "今天吃什么",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "main.js",
+  "description": "从 12 道模拟餐品中选出愿意吃的，再随机抽一顿。预选保存在本机，无需联网。",
+  "author": "Luotopia",
+  "license": "MIT",
+  "permissions": ["storage.self"],
+  "networkHosts": [],
+  "views": ["main"],
+  "contributions": [{"id":"menu","slot":"campusCard","title":"今天吃什么","icon":"star","viewId":"main","allowedViews":["main"],"size":"small","color":"amber"}],
+  "config": []
+}
