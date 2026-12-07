@@ -7,7 +7,7 @@ import {gunzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dirs = fs.readdirSync(root).filter(name => fs.statSync(path.join(root, name)).isDirectory());
-assert.equal(dirs.length, 10);
+assert.deepEqual(dirs.sort(), ['audit-course', 'campus-news', 'grading', 'library', 'study-materials']);
 const packaged = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3', [
   '-c', [
     "import json, pathlib, sys, zipfile",
@@ -37,7 +37,7 @@ for (const dir of dirs) {
   assert.equal(provider.onAction({actionId: 'details', input: {}, state: next.state}, {}).state.expanded, false);
   assert.throws(() => provider.onAction({actionId: 'unknown', state: {}}, {}), /INVALID_INPUT/);
 }
-console.log('10 independent bundled providers passed initial render checks');
+console.log(`${dirs.length} independent bundled providers passed initial render checks`);
 
 // Exercise the shipped script, including the snapshot injected during packaging.
 const src = path.resolve(root, '../..');
