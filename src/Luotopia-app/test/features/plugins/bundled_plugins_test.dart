@@ -76,7 +76,7 @@ void main() {
     'runtime asset manifest discovers system packages without loading market assets',
     () async {
       final packages = await loadBundledPlugins();
-      expect(packages.length, 4);
+      expect(packages.length, 3);
       expect(
         packages.every((p) => p.manifest.id.startsWith('luotopia.')),
         isTrue,
@@ -106,7 +106,7 @@ void main() {
     'shipped assets preserve existing entries without stale providers',
     () async {
       final packages = await loadBundledPlugins(bundle: _Assets());
-      expect(packages.length, 4);
+      expect(packages.length, 3);
       final original = PluginManager();
       final migrated = PluginManager(bundledPackages: packages);
       addTearDown(original.dispose);

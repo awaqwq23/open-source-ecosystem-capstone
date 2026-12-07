@@ -7,7 +7,7 @@ import {gunzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dirs = fs.readdirSync(root).filter(name => fs.statSync(path.join(root, name)).isDirectory());
-assert.equal(dirs.length, 4);
+assert.equal(dirs.length, 3);
 const packaged = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3', [
   '-c', [
     "import json, pathlib, sys, zipfile",
@@ -36,7 +36,7 @@ for (const dir of dirs) {
   assert.equal(provider.onAction({actionId: 'details', input: {}, state: next.state}, {}).state.expanded, false);
   assert.throws(() => provider.onAction({actionId: 'unknown', state: {}}, {}), /INVALID_INPUT/);
 }
-console.log('4 independent bundled providers passed initial render checks');
+console.log('3 independent bundled providers passed initial render checks');
 
 // Exercise the shipped script, including the snapshot injected during packaging.
 const src = path.resolve(root, '../..');
@@ -93,4 +93,4 @@ console.log('Packaged audit-course passed class count, pagination, schedule and 
 
 await import('./audit.test.mjs');
 await import('./library.test.mjs');
-await import('./grading-materials.test.mjs');
+await import('./grading.test.mjs');
