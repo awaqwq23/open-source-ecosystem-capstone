@@ -7,13 +7,17 @@
 
 本文是线 B 的编码契约：接口、协议帧、鉴权、工具清单，以及实施过程中相对设计文档的偏差与理由。代码是最终依据。
 
+> 2026-12-08 调整（推翻原授权设计）：取消「设置 → 小珞.bot」授权页与独立开关；
+> 小珞默认与 App 共用同一份 WHU 会话——App 启动/武大登录时自动上报，武大或 Luotopia 登出时自动撤销，
+> 服务端不再按 30 分钟过期（`LUOTOPIA_OPENCLAW_SESSION_TTL=0` 表示不设上限，随 App 的会话一起失效）。
+
 ---
 
 ## 0. 实施范围与关键决策
 
 已实施：
 
-- 服务端 token vault（AES-GCM 加密、单值覆盖、过期判定）、会话上报/撤销/查询接口；
+- 服务端 token vault（AES-GCM 加密、单值覆盖；默认不设有效期，随 App 的 WHU 会话撤销）、会话上报/撤销/查询接口；
 - 服务端会话与消息存储（`openclaw_conversations/messages`）、SSE 推流；
 - 服务端 channel 面（channel token 鉴权）：Gateway 插件订阅用户消息、回传回复与工具事件；
 - 服务端内部面（service token 鉴权）：薄转发工具调用、兜底工具取会话；
@@ -68,7 +72,7 @@
 | `LUOTOPIA_OPENCLAW_VAULT_KEY` | AES-256-GCM 密钥（base64 标准编码，32 字节） | 未设置则整个 openclaw 模块不启用 |
 | `LUOTOPIA_OPENCLAW_CHANNEL_TOKEN` | Gateway 插件长期凭证 | 未设置则不注册 channel 面 |
 | `LUOTOPIA_OPENCLAW_SERVICE_TOKEN` | 内部接口凭证 | 未设置则不注册内部面 |
-| `LUOTOPIA_OPENCLAW_SESSION_TTL` | 会话托管有效期（秒，默认 1800） | 默认 1800 |
+| `LUOTOPIA_OPENCLAW_SESSION_TTL` | 会话托管有效期（秒；0 或缺省表示不设上限） | 0 |
 | `LUOTOPIA_OPENCLAW_ALLOW_WRITES` | 是否启用写工具（场馆取消/退款/删除订单） | 默认 false |
 
 密钥生成示例：`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`。
@@ -84,13 +88,12 @@
   "device_id": "android-6d68fbe1",
   "cas_cookie": "CASTGC=...; JSESSIONID=...",
   "education_cookie": "JSESSIONID=...",
-  "scopes": ["timetable.read", "score.read", "classroom.read"],
-  "expires_in": 1800
+  "scopes": ["timetable.read", "score.read", "classroom.read"]
 }
 ```
 
 行为：覆盖式写入（每用户唯一一行）、写 `grant`/`refresh` 事件、确保 sender 映射为 `linked`。
-`expires_in` 超过服务端 TTL 时按服务端 TTL 截断。
+默认不设托管有效期；若显式配置了服务端 TTL，则 `expires_in` 超过 TTL 时按服务端 TTL 截断。
 
 - `DELETE /api/v1/openclaw/whu-session`：删除 vault、写 `revoke` 事件、sender 映射置 `revoked`。
 - `GET /api/v1/openclaw/authorization`：返回
@@ -237,8 +240,8 @@ GET `https://cas.whu.edu.cn/authserver/login?service=<service>` 换取服务票�
 
 ## 6. App 侧
 
-- 授权开关位于「设置 → AI → OpenClaw」：默认关闭；开启时上报当前 WHU 快照（`casCookieHeader` + `educationCookieHeader`），
-  WHU 登录状态变化时自动重报；关闭或登出 WHU 时 `DELETE`；
+- 无独立授权设置页：小珞默认使用 App 的 WHU 会话。App 启动、Luotopia 登录、武大登录时自动上报当前 WHU 快照
+  （`casCookieHeader` + `educationCookieHeader`）；武大或 Luotopia 登出时自动 `DELETE`；服务端不单独过期。
 - 聊天页 `/openclaw`：会话创建/列表、消息流（SSE）、工具卡片、输入与发送；
 - 线 A 不变量：不改 `plugin_engine.dart`、`plugin_manager.dart`、`state.json`、校园页面、`whu_auth` 登录与存储逻辑。
 
@@ -322,7 +325,7 @@ openclaw plugins validate --root . --entry ./dist/index.js
 ## 9. 线上部署记录（2026-12-08）
 
 - 阿里云生产（8.133.4.116）：交叉编译 linux/amd64 的 `luotopia-server` 与 `luotopia-migrate`，替换 `prebuilt/bin/`（先 scp 到 /tmp 再 `mv`，bind mount 文件不能就地覆盖）；
-  新增 `prebuilt/migrations/openclaw/0001_openclaw_core.sql`；`configs/.env` 追加 `LUOTOPIA_OPENCLAW_VAULT_KEY/CHANNEL_TOKEN/SERVICE_TOKEN/SESSION_TTL/ALLOW_WRITES`；
+  新增 `prebuilt/migrations/openclaw/0001_openclaw_core.sql`；`configs/.env` 追加 `LUOTOPIA_OPENCLAW_VAULT_KEY/CHANNEL_TOKEN/SERVICE_TOKEN/ALLOW_WRITES`（`SESSION_TTL` 已改为可选，缺省不设上限）；
   `docker compose ... run --rm migrate` 后重启 server 容器。验证：`openclaw_*` 6 张表存在、日志“OpenClaw 线 B 已启用”、`/api/v1/openclaw/*` 无凭证 401。
   回滚备份：`prebuilt/bin/*.bak-20261208025439`、`configs/.env.bak-20261208025439`、`prebuilt/migrations.bak-20261208025439.tar.gz`。
 - 腾讯云 OpenClaw 网关（ubuntu@1.15.96.71，2026.11.7）：`plugins install <path> --link` 安装 `~/luotopia-plugin`（openclaw 为 peerDependency，typebox 实体依赖）；

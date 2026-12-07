@@ -45,7 +45,7 @@ type OpenClawConfig struct {
 	ChannelToken string
 	// ServiceToken 内部接口（薄转发工具、会话读取）的服务间凭证。
 	ServiceToken string
-	// SessionTTL WHU 会话托管有效期上限。
+	// SessionTTL WHU 会话托管有效期上限；0 表示不设上限，随 App 的会话一起失效。
 	SessionTTL time.Duration
 	// AllowWrites 是否允许写工具（场馆取消/退款/删除订单）。默认关闭。
 	AllowWrites bool
@@ -195,7 +195,7 @@ func Load() Config {
 			VaultKey:     optionalEnv("LUOTOPIA_OPENCLAW_VAULT_KEY", ""),
 			ChannelToken: optionalEnv("LUOTOPIA_OPENCLAW_CHANNEL_TOKEN", ""),
 			ServiceToken: optionalEnv("LUOTOPIA_OPENCLAW_SERVICE_TOKEN", ""),
-			SessionTTL:   optionalDurationEnv("LUOTOPIA_OPENCLAW_SESSION_TTL", 1800),
+			SessionTTL:   optionalNonNegativeDurationEnv("LUOTOPIA_OPENCLAW_SESSION_TTL", 0),
 			AllowWrites:  optionalBoolEnv("LUOTOPIA_OPENCLAW_ALLOW_WRITES", false),
 		},
 		Info: InfoConfig{
@@ -321,6 +321,19 @@ func optionalDurationEnv(key string, fallbackSeconds int) time.Duration {
 	seconds, err := strconv.Atoi(raw)
 	if err != nil || seconds <= 0 {
 		panic(fmt.Sprintf("环境变量 %s 必须是正整数秒数", key))
+	}
+	return time.Duration(seconds) * time.Second
+}
+
+// optionalNonNegativeDurationEnv 允许 0，用于表达“不设上限”。
+func optionalNonNegativeDurationEnv(key string, fallbackSeconds int) time.Duration {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return time.Duration(fallbackSeconds) * time.Second
+	}
+	seconds, err := strconv.Atoi(raw)
+	if err != nil || seconds < 0 {
+		panic(fmt.Sprintf("环境变量 %s 必须是非负整数秒数", key))
 	}
 	return time.Duration(seconds) * time.Second
 }

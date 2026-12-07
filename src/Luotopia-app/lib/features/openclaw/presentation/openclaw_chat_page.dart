@@ -86,7 +86,7 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
               if (navigator.canPop()) {
                 navigator.pop();
               } else {
-                context.goPrimary(AppRoutePaths.settingsAi);
+                context.goPrimary(AppRoutePaths.ai);
               }
             },
             trailing: trailing,
@@ -94,9 +94,29 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
       ],
       child: SafeArea(
         top: false,
-        child: auth.authorized
+        child: auth.busy
+            ? _buildSyncing(context)
+            : auth.authorized
             ? _buildChat(context, state)
             : _buildAuthorizationGate(context, auth, luotopia.isAuthenticated),
+      ),
+    );
+  }
+
+  Widget _buildSyncing(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          Text(
+            _text(context, zh: '正在同步武大会话…', en: 'Syncing WHU session…'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -106,6 +126,33 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
     OpenClawAuthState auth,
     bool luotopiaAuthenticated,
   ) {
+    final needsLuotopia =
+        !luotopiaAuthenticated ||
+        auth.status == OpenClawAuthStatus.needsLuotopiaLogin;
+    final needsWhu = auth.status == OpenClawAuthStatus.needsWhuLogin;
+    final hasError = auth.status == OpenClawAuthStatus.error;
+    final title = needsLuotopia
+        ? _text(context, zh: '请先登录 Luotopia 账户', en: 'Sign in to Luotopia first')
+        : needsWhu
+        ? _text(
+            context,
+            zh: '请先登录武汉大学统一认证',
+            en: 'Sign in to WHU first',
+          )
+        : _text(context, zh: '小珞.bot 暂不可用', en: '小珞.bot is unavailable');
+    final description = hasError
+        ? auth.message
+        : needsWhu
+        ? _text(
+            context,
+            zh: '小珞.bot 会直接使用 App 的武大会话，无需单独授权。',
+            en: '小珞.bot uses the app’s WHU session automatically; no separate authorization is needed.',
+          )
+        : _text(
+            context,
+            zh: '登录后小珞.bot 会自动使用 App 的武大会话。',
+            en: 'After signing in, 小珞.bot will use the app’s WHU session automatically.',
+          );
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -115,24 +162,13 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
             const Icon(AppIcons.aiOutlined, size: 42),
             const SizedBox(height: 16),
             Text(
-              luotopiaAuthenticated
-                  ? _text(
-                      context,
-                      zh: '尚未授权小珞.bot 使用武大会话',
-                      en: '小珞.bot is not authorized yet',
-                    )
-                  : _text(context, zh: '请先登录 Luotopia 账户', en: 'Sign in to Luotopia first'),
+              title,
               style: Theme.of(context).textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              auth.message ??
-                  _text(
-                    context,
-                    zh: '在“设置 → AI → 小珞.bot”中开启授权后即可在此对话。',
-                    en: 'Enable it in Settings → AI → 小珞.bot, then chat here.',
-                  ),
+              description ?? '',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -142,17 +178,25 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
             Wrap(
               spacing: 12,
               children: [
-                if (!luotopiaAuthenticated)
+                if (needsLuotopia)
                   ui.PrimaryButton(
                     onPressed: () =>
                         context.openSecondary(AppRoutePaths.luotopiaLogin),
                     child: Text(_text(context, zh: '登录 Luotopia', en: 'Sign in')),
                   ),
-                ui.OutlineButton(
-                  onPressed: () =>
-                      context.goPrimary(AppRoutePaths.settingsAi),
-                  child: Text(_text(context, zh: '打开设置', en: 'Open settings')),
-                ),
+                if (needsWhu)
+                  ui.PrimaryButton(
+                    onPressed: () => context.openSecondary(
+                      AppRoutePaths.whuAccountLogin,
+                    ),
+                    child: Text(_text(context, zh: '登录武大', en: 'Sign in to WHU')),
+                  ),
+                if (hasError || (!needsLuotopia && !needsWhu))
+                  ui.OutlineButton(
+                    onPressed: () =>
+                        ref.read(openClawAuthProvider.notifier).sync(),
+                    child: Text(_text(context, zh: '重试', en: 'Retry')),
+                  ),
               ],
             ),
           ],

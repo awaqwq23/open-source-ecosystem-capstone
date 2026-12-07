@@ -22,7 +22,14 @@ final openClawAuthProvider =
       OpenClawAuthController.new,
     );
 
-enum OpenClawAuthStatus { unknown, unauthenticated, authorized, busy, error }
+enum OpenClawAuthStatus {
+  unknown,
+  needsLuotopiaLogin,
+  needsWhuLogin,
+  reporting,
+  authorized,
+  error,
+}
 
 class OpenClawAuthState {
   const OpenClawAuthState({
@@ -35,9 +42,11 @@ class OpenClawAuthState {
   final OpenClawAuthorization? authorization;
   final String? message;
 
-  bool get authorized =>
-      status == OpenClawAuthStatus.authorized &&
-      (authorization?.authorized ?? false);
+  bool get authorized => status == OpenClawAuthStatus.authorized;
+
+  bool get busy =>
+      status == OpenClawAuthStatus.unknown ||
+      status == OpenClawAuthStatus.reporting;
 
   OpenClawAuthState copyWith({
     OpenClawAuthStatus? status,
@@ -55,6 +64,7 @@ class OpenClawAuthState {
 
 class OpenClawAuthController extends Notifier<OpenClawAuthState> {
   var _disposed = false;
+  var _epoch = 0;
 
   @override
   OpenClawAuthState build() {
@@ -62,100 +72,66 @@ class OpenClawAuthController extends Notifier<OpenClawAuthState> {
     ref.onDispose(() => _disposed = true);
     ref.listen<LuotopiaAuthState>(luotopiaAuthProvider, (previous, next) {
       if (!next.isAuthenticated) {
-        state = const OpenClawAuthState(
-          status: OpenClawAuthStatus.unauthenticated,
+        _epoch++;
+        final token = previous?.accessToken;
+        if (token != null && token.isNotEmpty) {
+          unawaited(_deleteWithToken(token));
+        }
+        _set(
+          const OpenClawAuthState(
+            status: OpenClawAuthStatus.needsLuotopiaLogin,
+          ),
         );
         return;
       }
       if (previous?.accessToken != next.accessToken) {
-        unawaited(refresh());
+        unawaited(sync());
       }
     });
     ref.listen<WhuAuthState>(whuAuthProvider, (previous, next) {
       final wasAuthenticated =
           previous?.status == WhuAuthStatus.authenticated;
       final isAuthenticated = next.status == WhuAuthStatus.authenticated;
-      if (isAuthenticated && !wasAuthenticated && state.authorized) {
-        unawaited(reReport(silent: true));
+      if (isAuthenticated && !wasAuthenticated) {
+        unawaited(sync());
+      } else if (wasAuthenticated &&
+          next.status == WhuAuthStatus.unauthenticated) {
+        unawaited(_revoke());
       }
     });
-    Future.microtask(refresh);
+    Future.microtask(sync);
     return const OpenClawAuthState();
   }
 
   String? get _token => ref.read(luotopiaAuthProvider).accessToken;
 
-  Future<void> refresh() async {
+  /// 小珞与 App 共用 WHU 会话：随登录上报，随登出撤销，不单独过期。
+  Future<void> sync() async {
+    final epoch = ++_epoch;
     final token = _token;
     if (token == null || token.isEmpty) {
       _set(
-        const OpenClawAuthState(status: OpenClawAuthStatus.unauthenticated),
+        const OpenClawAuthState(status: OpenClawAuthStatus.needsLuotopiaLogin),
       );
       return;
     }
-    try {
-      final authorization = await ref
-          .read(openClawApiProvider)
-          .getAuthorization(token);
-      _set(
-        authorization.authorized
-            ? OpenClawAuthState(
-                status: OpenClawAuthStatus.authorized,
-                authorization: authorization,
-              )
-            : const OpenClawAuthState(
-                status: OpenClawAuthStatus.unauthenticated,
-              ),
-      );
-    } catch (error) {
-      _set(
-        OpenClawAuthState(
-          status: OpenClawAuthStatus.error,
-          message: error.toString(),
-        ),
-      );
-    }
-  }
-
-  Future<void> setEnabled(bool enabled) async {
-    if (enabled) {
-      await reReport();
-    } else {
-      await revoke();
-    }
-  }
-
-  Future<void> reReport({bool silent = false}) async {
-    final token = _token;
-    if (token == null || token.isEmpty) {
-      _set(
-        const OpenClawAuthState(
-          status: OpenClawAuthStatus.error,
-          message: '请先登录 Luotopia 账户。',
-        ),
-      );
+    if (ref.read(whuAuthProvider).status != WhuAuthStatus.authenticated) {
+      _set(const OpenClawAuthState(status: OpenClawAuthStatus.needsWhuLogin));
       return;
     }
     final preferences = ref.read(sharedPreferencesProvider);
     final reporter = ref.read(whuSessionReporterProvider);
     final snapshot = reporter.snapshot(preferences);
     if (snapshot == null || snapshot.casCookieHeader.trim().isEmpty) {
-      if (!silent) {
-        _set(
-          const OpenClawAuthState(
-            status: OpenClawAuthStatus.error,
-            message: '请先在 App 内登录武汉大学统一认证。',
-          ),
-        );
-      }
+      _set(const OpenClawAuthState(status: OpenClawAuthStatus.needsWhuLogin));
       return;
     }
-    if (!silent) {
-      state = state.copyWith(
-        status: OpenClawAuthStatus.busy,
+    _set(
+      state.copyWith(
+        status: OpenClawAuthStatus.reporting,
         clearMessage: true,
-      );
-    }
+      ),
+    );
     try {
       final authorization = await ref
           .read(openClawApiProvider)
@@ -165,6 +141,9 @@ class OpenClawAuthController extends Notifier<OpenClawAuthState> {
             casCookie: snapshot.casCookieHeader,
             educationCookie: snapshot.educationCookieHeader,
           );
+      if (epoch != _epoch) {
+        return;
+      }
       _set(
         OpenClawAuthState(
           status: OpenClawAuthStatus.authorized,
@@ -172,7 +151,7 @@ class OpenClawAuthController extends Notifier<OpenClawAuthState> {
         ),
       );
     } catch (error) {
-      if (silent) {
+      if (epoch != _epoch) {
         return;
       }
       _set(
@@ -184,27 +163,24 @@ class OpenClawAuthController extends Notifier<OpenClawAuthState> {
     }
   }
 
-  Future<void> revoke() async {
+  Future<void> _revoke() async {
+    _epoch++;
     final token = _token;
     if (token == null || token.isEmpty) {
       _set(
-        const OpenClawAuthState(status: OpenClawAuthStatus.unauthenticated),
+        const OpenClawAuthState(status: OpenClawAuthStatus.needsLuotopiaLogin),
       );
       return;
     }
-    state = state.copyWith(status: OpenClawAuthStatus.busy, clearMessage: true);
+    await _deleteWithToken(token);
+    _set(const OpenClawAuthState(status: OpenClawAuthStatus.needsWhuLogin));
+  }
+
+  Future<void> _deleteWithToken(String token) async {
     try {
       await ref.read(openClawApiProvider).deleteWhuSession(token);
-      _set(
-        const OpenClawAuthState(status: OpenClawAuthStatus.unauthenticated),
-      );
-    } catch (error) {
-      _set(
-        OpenClawAuthState(
-          status: OpenClawAuthStatus.error,
-          message: error.toString(),
-        ),
-      );
+    } catch (_) {
+      // 登出场景尽力撤销；下次登录会覆盖服务端会话。
     }
   }
 

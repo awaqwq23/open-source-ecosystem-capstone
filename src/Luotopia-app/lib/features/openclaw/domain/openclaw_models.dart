@@ -23,14 +23,6 @@ class OpenClawAuthorization {
     );
   }
 
-  Duration? get remaining {
-    final expires = expiresAt;
-    if (expires == null) {
-      return null;
-    }
-    final left = expires.difference(DateTime.now());
-    return left.isNegative ? Duration.zero : left;
-  }
 }
 
 class OpenClawConversation {

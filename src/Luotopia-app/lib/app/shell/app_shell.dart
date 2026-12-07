@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:luotopia/app/shell/app_shell_destination.dart';
 import 'package:luotopia/core/localization/locale_extensions.dart';
+import 'package:luotopia/features/openclaw/application/openclaw_auth_controller.dart';
 import 'package:luotopia/features/pages/settings/domain/providers/settings_state_providers.dart';
 import 'package:responsive_framework/responsive_framework.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
@@ -25,6 +26,8 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // 小珞的武大会话同步随 App 常驻：启动即上报，登录变化即跟随，登出即撤销。
+    ref.listen<OpenClawAuthState>(openClawAuthProvider, (previous, next) {});
     final navSettings = ref.watch(appNavigationSettingsProvider);
     final isCompact = !ResponsiveBreakpoints.of(context).largerThan(MOBILE);
     final showLabels = navSettings.showLabels;

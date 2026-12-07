@@ -57,7 +57,6 @@ import 'package:luotopia/features/pages/item_editor/presentation/pages/reminder_
 import 'package:luotopia/features/pages/item_editor/presentation/pages/repeat_settings_page.dart';
 import 'package:luotopia/features/pages/list/presentation/pages/list_page.dart';
 import 'package:luotopia/features/pages/settings/domain/providers/settings_state_providers.dart';
-import 'package:luotopia/features/pages/settings/presentation/pages/settings_ai_page.dart';
 import 'package:luotopia/features/pages/settings/presentation/pages/settings_course_grid_page.dart';
 import 'package:luotopia/features/pages/settings/presentation/pages/settings_data_updates_page.dart';
 import 'package:luotopia/features/pages/settings/presentation/pages/settings_general_page.dart';
@@ -470,15 +469,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                           context,
                           state,
                           const SettingsCourseGridPage(),
-                        ),
-                  ),
-                  GoRoute(
-                    path: 'ai',
-                    pageBuilder: (context, state) =>
-                        AppRouteTransitions.sharedAxisPage<void>(
-                          context,
-                          state,
-                          const SettingsAiPage(),
                         ),
                   ),
                 ],

@@ -50,13 +50,6 @@ class OpenClawApi {
     return decoded ?? const {};
   }
 
-  Future<OpenClawAuthorization> getAuthorization(String token) async {
-    final response = await _client
-        .get(_uri('/authorization'), headers: _headers(token))
-        .timeout(_timeout);
-    return OpenClawAuthorization.fromJson(await _decodeResponse(response));
-  }
-
   Future<OpenClawAuthorization> putWhuSession(
     String token, {
     required String deviceId,

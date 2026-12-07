@@ -18,6 +18,9 @@ var ErrLoginRequired = errors.New("openclaw: whu session not available")
 // ErrInvalidArgument 表示上报参数不合法。
 var ErrInvalidArgument = errors.New("openclaw: invalid argument")
 
+// noExpiry 表示托管会话不单独过期，与 App 的 WHU 会话同寿。
+var noExpiry = time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)
+
 // SessionPayload 是加密存放在 vault 中的明文结构。
 type SessionPayload struct {
 	CasCookie       string `json:"cas_cookie"`
@@ -46,17 +49,17 @@ func (s *VaultService) Put(ctx context.Context, userID, deviceID, casCookie, edu
 		return domain.Authorization{}, ErrInvalidArgument
 	}
 	now := time.Now().UTC()
-	ttl := s.ttl
-	if ttl <= 0 {
-		ttl = 30 * time.Minute
-	}
-	if requestedTTLSeconds > 0 {
-		requested := time.Duration(requestedTTLSeconds) * time.Second
-		if requested < ttl {
-			ttl = requested
+	expiresAt := noExpiry
+	if s.ttl > 0 {
+		ttl := s.ttl
+		if requestedTTLSeconds > 0 {
+			requested := time.Duration(requestedTTLSeconds) * time.Second
+			if requested < ttl {
+				ttl = requested
+			}
 		}
+		expiresAt = now.Add(ttl)
 	}
-	expiresAt := now.Add(ttl)
 	if len(scopes) == 0 {
 		scopes = []string{"timetable.read", "score.read", "classroom.read"}
 	}

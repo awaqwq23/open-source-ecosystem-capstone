@@ -74,7 +74,6 @@ abstract final class AppRoutePaths {
   static const settingsHome = '/settings/home';
   static const settingsTimeGrid = '/settings/time-grid';
   static const settingsCourseGrid = '/settings/course-grid';
-  static const settingsAi = '/settings/ai';
 
   // Modal (full-screen overlay flow)
   static const repeatSettings = '/item-editor/repeat-settings';

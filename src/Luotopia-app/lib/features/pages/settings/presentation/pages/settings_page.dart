@@ -140,12 +140,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   onTap: () =>
                       context.openSecondary(AppRoutePaths.settingsHome),
                 ),
-                _SettingsLinkTile(
-                  title: '小珞.bot',
-                  subtitle: '授权与对话设置',
-                  icon: AppIcons.aiOutlined,
-                  onTap: () => context.openSecondary(AppRoutePaths.settingsAi),
-                ),
               ],
             ),
           ],
