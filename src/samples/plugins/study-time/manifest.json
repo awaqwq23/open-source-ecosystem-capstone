@@ -12,8 +12,7 @@
   "networkHosts": [],
   "views": ["main", "preferences"],
   "contributions": [
-    {"id":"card","slot":"campusCard","title":"学习统计","icon":"timer","viewId":"main","allowedViews":["main"],"size":"small","color":"sky"},
-    {"id":"settings","slot":"settingsRow","title":"学习统计设置","icon":"tune","viewId":"preferences","allowedViews":["preferences"],"group":"extensions"}
+    {"id":"card","slot":"campusCard","title":"学习统计","icon":"timer","viewId":"main","allowedViews":["main"],"size":"small","color":"sky"}
   ],
   "config": [{"key":"targetMinutes","type":"number","label":"目标分钟数","default":120,"min":1,"max":1440}]
 }

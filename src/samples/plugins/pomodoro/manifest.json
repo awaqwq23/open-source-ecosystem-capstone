@@ -28,17 +28,6 @@
       ],
       "size": "small",
       "color": "sky"
-    },
-    {
-      "id": "settings",
-      "slot": "settingsRow",
-      "title": "番茄钟设置",
-      "icon": "tune",
-      "viewId": "preferences",
-      "allowedViews": [
-        "preferences"
-      ],
-      "group": "extensions"
     }
   ],
   "config": [

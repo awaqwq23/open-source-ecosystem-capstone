@@ -18,7 +18,7 @@ void main() {
       );
       final store = PluginStore(temp);
       final manager = PluginManager(store: store);
-      await manager.updatePresentation('luotopia.home-settings/row', {
+      await manager.updatePresentation('luotopia.timetable/card', {
         'title': 'Original',
       });
       final backup = PluginManager().exportBackup();
@@ -29,21 +29,18 @@ void main() {
         }),
         throwsStateError,
       );
-      expect(
-        manager.contribution('luotopia.home-settings/row').title,
-        'Original',
-      );
+      expect(manager.contribution('luotopia.timetable/card').title, 'Original');
       final reloaded = PluginManager(store: store);
       await reloaded.load();
       expect(
-        reloaded.contribution('luotopia.home-settings/row').title,
+        reloaded.contribution('luotopia.timetable/card').title,
         'Original',
       );
       await manager.restoreBackupWithDatabase(backup, (writePlugins) async {
         await writePlugins();
       });
       expect(
-        manager.hasPresentationOverride('luotopia.home-settings/row', 'title'),
+        manager.hasPresentationOverride('luotopia.timetable/card', 'title'),
         isFalse,
       );
       manager.dispose();

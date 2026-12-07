@@ -67,16 +67,15 @@ def validate_manifest(m):
     for c in contributions:
         require(isinstance(c, dict), 'contribution must be object')
         required = {'id', 'slot', 'title', 'icon', 'viewId', 'allowedViews'}
-        require(required <= set(c) and set(c) <= required | {'size', 'color', 'group'}, 'unknown/missing contribution field')
+        require(required <= set(c) and set(c) <= required | {'size', 'color'}, 'unknown/missing contribution field')
         require(isinstance(c['id'], str) and re.fullmatch(LOCAL_ID, c['id']) and c['id'] not in ids, 'invalid/duplicate contribution ID')
         ids.add(c['id'])
-        require(c['slot'] in ('navigation', 'campusCard', 'settingsRow'), 'invalid contribution slot')
+        require(c['slot'] == 'campusCard', 'invalid contribution slot')
         require(text(c['title'], 64) and isinstance(c['icon'], str) and c['icon'] in ICONS and isinstance(c['viewId'], str), 'invalid contribution metadata/icon')
         allowed = unique_strings(c['allowedViews'], LOCAL_ID)
         require(c['viewId'] in allowed and set(allowed) <= set(views), 'invalid allowedViews')
-        require(c.get('size') is None or c['slot'] == 'campusCard' and c['size'] in ('small', 'wide'), 'invalid card size')
-        require('color' not in c or c['color'] is None or c['slot'] == 'campusCard' and isinstance(c['color'], str) and c['color'] in COLORS, 'invalid card color')
-        require(c.get('group') is None or c['slot'] == 'settingsRow' and c['group'] == 'extensions', 'invalid settings group')
+        require(c.get('size') is None or c['size'] in ('small', 'wide'), 'invalid card size')
+        require('color' not in c or c['color'] is None or isinstance(c['color'], str) and c['color'] in COLORS, 'invalid card color')
     require(isinstance(m['config'], list) and len(m['config']) <= 32, 'config count exceeds 32')
     keys = set()
     for field in m['config']:

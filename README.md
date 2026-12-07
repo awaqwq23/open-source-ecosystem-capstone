@@ -6,7 +6,7 @@
 
 学生可在校园页按需选用工具。例如，导入学习统计插件并输入两段学习时长 30 与 45 后，页面将计算并显示合计 75 分钟；若输入不合法，则会展示校验提示。安装该插件前，校园页仅保留原有工具；安装后则会新增学习统计入口。
 
-本次迭代在原有 Flutter App 中实现了统一插件机制，涵盖导航大模块（navigation）、校园卡片（campusCard）与设置功能行（settingsRow）。内置功能继续复用原生页面及业务服务；Android 端支持导入独立 JavaScript 插件包，经预览、授权与试运行后即可生效，无需因导入、启用或停用而重新打包宿主应用。其他平台仍保留原有内置功能与插件管理，但外部插件执行会返回 UNSUPPORTED_RUNTIME。
+本次迭代在原有 Flutter App 中实现了统一插件机制，插件以校园卡片（campusCard）形式接入；设置页入口固定写死，不接受插件贡献，底部导航同样由宿主静态维护。内置功能继续复用原生页面及业务服务；Android 端支持导入独立 JavaScript 插件包，经预览、授权与试运行后即可生效，无需因导入、启用或停用而重新打包宿主应用。其他平台仍保留原有内置功能与插件管理，但外部插件执行会返回 UNSUPPORTED_RUNTIME。
 
 本仓库为 [Enchograph/Luotopia](https://github.com/Enchograph/Luotopia) 的课程 fork，基于基线 `e40a726` 构建，访问地址为[课程仓库](https://github.com/awaqwq23/open-source-ecosystem-capstone)。具体实现位置、使用步骤及验收记录详见[插件实现与验收说明](docs/plugins/IMPLEMENTATION.md)，目前已于 Android 35 独立模拟器上完成同一 APK 导入并运行外部插件的验证。
 

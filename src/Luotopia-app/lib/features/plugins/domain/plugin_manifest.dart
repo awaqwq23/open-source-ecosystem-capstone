@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'plugin_error.dart';
 
-enum ContributionSlot { campusCard, settingsRow }
+enum ContributionSlot { campusCard }
 
-enum PluginSource { core, system, external }
+enum PluginSource { system, external }
 
 const pluginIcons = {
   'timer',
@@ -87,34 +87,29 @@ class PluginContribution {
     this.size = 'small',
     this.color = 'sky',
     this.nativeRoute,
-    this.protected = false,
   });
   final String pluginId, id, title, icon, viewId, size, color;
   final ContributionSlot slot;
   final List<String> allowedViews;
   final String? nativeRoute;
-  final bool protected;
   String get key => '$pluginId/$id';
   String get route => nativeRoute ?? '/plugins/$pluginId/$id/$viewId';
   String get detailRoute => '/plugin-detail/$pluginId/$id/$viewId';
   PluginContribution present(
     Map<String, dynamic> override, {
     ContributionSlot? displaySlot,
-  }) => protected
-      ? this
-      : PluginContribution(
-          pluginId: pluginId,
-          id: id,
-          slot: displaySlot ?? slot,
-          title: override['title'] as String? ?? title,
-          icon: override['icon'] as String? ?? icon,
-          viewId: viewId,
-          allowedViews: allowedViews,
-          size: size,
-          color: override['color'] as String? ?? color,
-          nativeRoute: nativeRoute,
-          protected: protected,
-        );
+  }) => PluginContribution(
+    pluginId: pluginId,
+    id: id,
+    slot: displaySlot ?? slot,
+    title: override['title'] as String? ?? title,
+    icon: override['icon'] as String? ?? icon,
+    viewId: viewId,
+    allowedViews: allowedViews,
+    size: size,
+    color: override['color'] as String? ?? color,
+    nativeRoute: nativeRoute,
+  );
   Map<String, dynamic> toJson() => {
     'id': id,
     'slot': slot.name,
@@ -122,8 +117,8 @@ class PluginContribution {
     'icon': icon,
     'viewId': viewId,
     'allowedViews': allowedViews,
-    if (slot == ContributionSlot.campusCard) ...{'size': size, 'color': color},
-    if (slot == ContributionSlot.settingsRow) 'group': 'extensions',
+    'size': size,
+    'color': color,
   };
 }
 
@@ -236,7 +231,6 @@ class PluginManifest {
         'allowedViews',
         'size',
         'color',
-        'group',
       });
       final cid = pluginText(c['id'], 48);
       requirePlugin(localIdPattern.hasMatch(cid), '贡献标识不正确');
@@ -253,22 +247,12 @@ class PluginManifest {
       );
       requirePlugin(pluginIcons.contains(c['icon']), '图标不受支持');
       requirePlugin(
-        c['size'] == null ||
-            (slot == ContributionSlot.campusCard &&
-                {'small', 'wide'}.contains(c['size'])),
+        c['size'] == null || {'small', 'wide'}.contains(c['size']),
         '卡片尺寸不正确',
       );
       requirePlugin(
-        c['color'] == null ||
-            (slot == ContributionSlot.campusCard &&
-                pluginColors.contains(c['color'])),
+        c['color'] == null || pluginColors.contains(c['color']),
         '卡片颜色不正确',
-      );
-      requirePlugin(
-        c['group'] == null ||
-            (slot == ContributionSlot.settingsRow &&
-                c['group'] == 'extensions'),
-        '设置分组不正确',
       );
       contributions.add(
         PluginContribution(

@@ -41,9 +41,9 @@ python src/plugin/luotopia-plugin-sdk/pack.py study-time-payload study-time-1.0.
 
 版本字符串长度上限为32个字符。name、author 和 license 的长度均须为 1..128 个 UTF-16 代码单元，description 为 1..2000，贡献 title 为 1..64，配置 label 及选项的 value/label 为 1..128。SDK 按 Dart/JavaScript 的 UTF-16 长度进行计算，例如两个 emoji 占4个代码单元。除文本配置的 default 允许为空字符串外，其余上述文本均不能为空。
 
-贡献 ID 与 view ID 均须符合 `^[a-z][a-z0-9_-]{0,47}$` 规范。单个包最多包含32个贡献，局部贡献 ID 须保持唯一，由宿主生成 `pluginId/contributionId`。每个贡献均包含 `id,slot,title,icon,viewId,allowedViews`，其中 slot 仅接受 `campusCard/settingsRow`。allowedViews 必须包含根 viewId，且所有项均须属于本包的 views，导航时不允许凭空跳转至另一个贡献的设置页。卡片可配置 `size:small|wide` 与宿主颜色名 `color`，设置行可配置 `group:extensions`；图标与颜色最终由宿主支持列表进行校验。
+贡献 ID 与 view ID 均须符合 `^[a-z][a-z0-9_-]{0,47}$` 规范。单个包最多包含32个贡献，局部贡献 ID 须保持唯一，由宿主生成 `pluginId/contributionId`。每个贡献均包含 `id,slot,title,icon,viewId,allowedViews`，其中 slot 目前仅接受 `campusCard`。allowedViews 必须包含根 viewId，且所有项均须属于本包的 views，导航时不允许凭空跳转至另一个贡献的页面。卡片可配置 `size:small|wide` 与宿主颜色名 `color`；图标与颜色最终由宿主支持列表进行校验。
 
-views 的数量范围为 1..32；networkHosts 最多 16 个，config 最多 32 个，allowedViews 最多 32 个且不可重复。当前公开图标为 `timer,tune,home,list,forum,school,settings,book,calendar,star,code,cloud,chart,info`，颜色为 `sky,blue,green,amber,purple,pink,slate`，打包预检将拒绝未知值。当可选字段 size、color 或 group 缺省或为 null 时，将采用默认值。networkHosts 必须使用规范的小写 DNS 标签（每段 1..63 个字符，全长最多 253），且顶级域名仅限 2..63 个英文字母；不接受 IP、URL、端口、通配符、尾点，以及当前宿主不支持的数字或连字符顶级域名。
+views 的数量范围为 1..32；networkHosts 最多 16 个，config 最多 32 个，allowedViews 最多 32 个且不可重复。当前公开图标为 `timer,tune,home,list,forum,school,settings,book,calendar,star,code,cloud,chart,info`，颜色为 `sky,blue,green,amber,purple,pink,slate`，打包预检将拒绝未知值。当可选字段 size 或 color 缺省或为 null 时，将采用默认值。networkHosts 必须使用规范的小写 DNS 标签（每段 1..63 个字符，全长最多 253），且顶级域名仅限 2..63 个英文字母；不接受 IP、URL、端口、通配符、尾点，以及当前宿主不支持的数字或连字符顶级域名。
 
 SDK 配置字段采用以下带边界的 JSON 结构：所有字段均须包含 `key,type,label,default`，key 须唯一且符合 `^[a-zA-Z][a-zA-Z0-9_]{0,47}$`，同时默认值必须满足对应的边界限制：
 

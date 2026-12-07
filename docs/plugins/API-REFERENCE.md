@@ -53,27 +53,25 @@
 ```typescript
 interface Contribution {
   id: string;
-  slot: 'navigation' | 'campusCard' | 'settingsRow';
+  slot: 'campusCard';
   title: string;
   icon: PluginIcon;
   viewId: string;
   allowedViews: string[];
   size?: 'small' | 'wide' | null;
   color?: PluginColor | null;
-  group?: 'extensions' | null;
 }
 ```
 
 | 字段 | 规则 |
 | --- | --- |
 | `id` | 包内唯一，且与页面 ID 一样须匹配`^[a-z][a-z0-9_-]{0,47}$` |
-| `slot` | `navigation`表示导航入口，`campusCard`表示校园卡片，`settingsRow`表示设置行 |
+| `slot` | 当前仅支持`campusCard`，表示校园卡片 |
 | `title` | 1～64 个 UTF-16 代码单元 |
 | `icon` | 须为下文列出的公开图标名之一 |
 | `viewId` | 入口根页面，必须在`views`中声明 |
 | `allowedViews` | 最多 32 个唯一页面 ID，须包含根页面，且全部属于`views` |
-| `size`、`color` | 仅校园卡片允许填写非空值，默认为`small`、`sky` |
-| `group` | 设置行可填写`extensions`；省略或`null`时使用默认值 |
+| `size`、`color` | 校园卡片可填写非空值，默认为`small`、`sky` |
 
 可选图标包括：`timer`、`tune`、`home`、`list`、`forum`、`school`、`settings`、`book`、`calendar`、`star`、`code`、`cloud`、`chart`、`info`。
 

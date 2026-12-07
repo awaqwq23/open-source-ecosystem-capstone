@@ -208,16 +208,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
           final update = _updates[id];
           final groups = <String, List<PluginContribution>>{};
           for (final c in plugin.contributions) {
-            if (c.protected ||
-                (plugin.script == null && c.nativeRoute == null)) {
-              continue;
-            }
-            if (c.slot == ContributionSlot.settingsRow &&
-                plugin.contributions.any(
-                  (e) => e.slot != ContributionSlot.settingsRow,
-                )) {
-              continue;
-            }
+            if (plugin.script == null && c.nativeRoute == null) continue;
             groups.putIfAbsent(c.nativeRoute ?? c.viewId, () => []).add(c);
           }
           return AppSheetEntrance(
@@ -488,9 +479,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
         (p) =>
             p.source == PluginSource.system &&
             p.contributions.any(
-              (c) =>
-                  c.slot != ContributionSlot.settingsRow &&
-                  (c.nativeRoute != null || p.script != null),
+              (c) => c.nativeRoute != null || p.script != null,
             ),
       )) {
         rows.add(

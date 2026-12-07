@@ -76,7 +76,7 @@ void main() {
     'runtime asset manifest discovers system packages without loading market assets',
     () async {
       final packages = await loadBundledPlugins();
-      expect(packages.length, 10);
+      expect(packages.length, 5);
       expect(
         packages.every((p) => p.manifest.id.startsWith('luotopia.')),
         isTrue,
@@ -84,7 +84,7 @@ void main() {
     },
   );
   test(
-    'new shipped provider needs no Dart registry entry and cannot replace a core plugin',
+    'new shipped provider needs no Dart registry entry and duplicate IDs are rejected',
     () async {
       final packages = await loadBundledPlugins(
         bundle: _ExtraAssets('luotopia.future'),
@@ -97,7 +97,7 @@ void main() {
         '/plugins/luotopia.future/card/main',
       );
       await expectLater(
-        loadBundledPlugins(bundle: _ExtraAssets('luotopia.settings')),
+        loadBundledPlugins(bundle: _ExtraAssets('luotopia.library')),
         throwsA(pluginError('INVALID_PACKAGE')),
       );
     },
@@ -106,7 +106,7 @@ void main() {
     'shipped assets preserve existing entries and add a discoverable news card',
     () async {
       final packages = await loadBundledPlugins(bundle: _Assets());
-      expect(packages.length, 10);
+      expect(packages.length, 5);
       final original = PluginManager();
       final migrated = PluginManager(bundledPackages: packages);
       addTearDown(original.dispose);

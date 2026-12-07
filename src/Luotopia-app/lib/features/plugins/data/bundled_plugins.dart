@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import '../domain/plugin_manifest.dart';
-import '../domain/builtin_plugins.dart';
 import 'plugin_package.dart';
 
 Future<List<PluginPackage>> loadBundledPlugins({AssetBundle? bundle}) async {
@@ -22,9 +21,6 @@ Future<List<PluginPackage>> loadBundledPlugins({AssetBundle? bundle}) async {
     final package = await PluginPackage.loadBundledAsset(path, assets);
     requirePlugin(
       package.manifest.id.startsWith('luotopia.') &&
-          !builtinPlugins.any(
-            (p) => p.id == package.manifest.id && p.source == PluginSource.core,
-          ) &&
           ids.add(package.manifest.id),
       '内置插件身份无效或重复',
     );

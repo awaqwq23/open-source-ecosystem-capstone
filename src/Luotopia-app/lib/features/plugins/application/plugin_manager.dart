@@ -44,19 +44,13 @@ class PluginManager extends ChangeNotifier {
   Future<void> _queue = Future.value();
   String? loadError;
   int get revision => _state['revision'] as int;
-  static final _settingsExampleKeys = [
-    for (var index = 1; index <= 5; index++) 'luotopia.placeholder-$index/row',
-  ];
-
-  static List<String> _defaultHidden() => [..._settingsExampleKeys];
 
   static Map<String, dynamic> _defaults() => {
     'schema': 1,
     'revision': 0,
     'disabled': <String>[],
     'removedSystem': <String>[],
-    'hidden': _defaultHidden(),
-    'settingsExamplesVisibilityInitialized': true,
+    'hidden': <String>[],
     'external': <String, dynamic>{},
     'presentation': <String, dynamic>{},
     'config': <String, dynamic>{},
@@ -78,19 +72,7 @@ class PluginManager extends ChangeNotifier {
       final saved = await store?.read();
       if (saved != null) {
         final old = _state;
-        _state = {
-          ..._defaults(),
-          ...saved,
-          if (saved['settingsExamplesVisibilityInitialized'] != true) ...{
-            'settingsExamplesVisibilityInitialized': true,
-            'hidden': <String>{
-              ...List<String>.from(
-                saved['hidden'] as List? ?? _defaultHidden(),
-              ),
-              ..._settingsExampleKeys,
-            }.toList(),
-          },
-        };
+        _state = {..._defaults(), ...saved};
         _catalog = null;
         try {
           list();
@@ -125,8 +107,7 @@ class PluginManager extends ChangeNotifier {
       builtin.id,
       builtin.name,
       builtin.source,
-      builtin.source == PluginSource.core ||
-          !_list('disabled').contains(builtin.id),
+      !_list('disabled').contains(builtin.id),
       builtin.contributions,
     );
   }
@@ -192,8 +173,7 @@ class PluginManager extends ChangeNotifier {
   bool isVisible(String key) {
     try {
       final c = contribution(key);
-      return c.protected ||
-          (details(c.pluginId).enabled && !_list('hidden').contains(key));
+      return details(c.pluginId).enabled && !_list('hidden').contains(key);
     } on PluginException {
       return false;
     }
@@ -201,7 +181,7 @@ class PluginManager extends ChangeNotifier {
 
   Set<ContributionSlot> placements(PluginContribution c) {
     final saved = (_map('presentation')[c.key] as Map?)?['placements'] as List?;
-    if (c.protected || saved == null) return {c.slot};
+    if (saved == null) return {c.slot};
     return {
       for (final name in saved)
         if (ContributionSlot.values.any((s) => s.name == name))
@@ -215,11 +195,6 @@ class PluginManager extends ChangeNotifier {
     bool visible,
   ) => _mutate((s) {
     final c = contribution(key);
-    requirePlugin(
-      !c.protected && target != ContributionSlot.settingsRow,
-      '该入口位置固定',
-      'CORE_PLUGIN_LOCKED',
-    );
     final slots = isVisible(key) ? placements(c) : <ContributionSlot>{};
     if (visible) {
       slots.add(target);
@@ -243,21 +218,13 @@ class PluginManager extends ChangeNotifier {
       for (final p in list())
         for (final c in p.contributions)
           if (placements(c).contains(slot) &&
-              (c.protected || (p.enabled && !hidden.contains(c.key))))
+              p.enabled &&
+              !hidden.contains(c.key))
             c.present(
               Map<String, dynamic>.from(overrides[c.key] as Map? ?? {}),
               displaySlot: slot,
             ),
     ];
-    if (slot == ContributionSlot.settingsRow) {
-      final notification = all
-          .where((c) => c.pluginId == 'luotopia.notification')
-          .firstOrNull;
-      if (notification != null) {
-        all.remove(notification);
-        all.insert(all.isEmpty ? 0 : 1, notification);
-      }
-    }
     final order = List<String>.from(_map('order')[slot.name] as List? ?? []);
     final original = {for (var i = 0; i < all.length; i++) all[i].key: i};
     int rank(PluginContribution c) {
@@ -338,15 +305,9 @@ class PluginManager extends ChangeNotifier {
 
   void _bump(Map<String, dynamic> s, String id) =>
       (s['generations'] as Map)[id] = generation(id) + 1;
-  void _editable(String id) => requirePlugin(
-    details(id).source != PluginSource.core,
-    '核心插件必须保留',
-    'CORE_PLUGIN_LOCKED',
-  );
   bool isRemoved(String id) => _list('removedSystem').contains(id);
 
   Future<void> setEnabled(String id, bool enabled) => _mutate((s) {
-    _editable(id);
     requirePlugin(!isRemoved(id), '请先重新安装系统插件', 'PLUGIN_NOT_FOUND');
     final disabled = s['disabled'] as List;
     disabled.remove(id);
@@ -354,7 +315,6 @@ class PluginManager extends ChangeNotifier {
     _bump(s, id);
   });
   Future<void> uninstall(String id, {bool deleteData = false}) => _mutate((s) {
-    _editable(id);
     final previous = details(id);
     if (details(id).source == PluginSource.external) {
       (s['retainedPackages'] as Map)[id] = {
@@ -402,7 +362,6 @@ class PluginManager extends ChangeNotifier {
 
   Future<void> setContributionVisible(String key, bool visible) => _mutate((s) {
     final c = contribution(key);
-    requirePlugin(!c.protected, '核心入口必须保留', 'CORE_PLUGIN_LOCKED');
     final hidden = s['hidden'] as List;
     hidden.remove(key);
     if (!visible) hidden.add(key);
@@ -413,8 +372,7 @@ class PluginManager extends ChangeNotifier {
   });
   Future<void> updatePresentation(String key, Map<String, dynamic> patch) =>
       _mutate((s) {
-        final c = contribution(key);
-        requirePlugin(!c.protected, '核心入口不可修改', 'CORE_PLUGIN_LOCKED');
+        contribution(key);
         pluginFields(patch, {'title', 'icon', 'color'}, 'INVALID_INPUT');
         if (patch.containsKey('title')) {
           pluginText(patch['title'], 64, 'INVALID_INPUT');
@@ -472,7 +430,6 @@ class PluginManager extends ChangeNotifier {
       'disabled',
     ).where((id) => !id.startsWith('luotopia.')).toList();
     s['hidden'] = [
-      ..._defaultHidden(),
       for (final p in list())
         if (p.source == PluginSource.external)
           ...p.contributions.map((c) => c.key),
@@ -762,7 +719,7 @@ class PluginManager extends ChangeNotifier {
         'placements',
       }, 'INVALID_INPUT');
       if (p.containsKey('placements')) {
-        p['placements'] = pluginStrings(p['placements'], 3)
+        p['placements'] = pluginStrings(p['placements'], 1)
             .where((s) => ContributionSlot.values.any((slot) => slot.name == s))
             .toList();
       }
@@ -885,13 +842,7 @@ class PluginManager extends ChangeNotifier {
       ),
     ];
     s['removedSystem'] = removedSystem;
-    // Keep the local opt-in for demo entries when importing any backup layout.
-    s['hidden'] = [
-      ...(layout['hidden'] as List).where(
-        (key) => !_settingsExampleKeys.contains(key),
-      ),
-      ..._list('hidden').where(_settingsExampleKeys.contains),
-    ];
+    s['hidden'] = layout['hidden'];
     s['order'] = layout['order'];
     s['presentation'] = layout['presentation'];
     // External configuration stays inert until explicit reuse. A bundled

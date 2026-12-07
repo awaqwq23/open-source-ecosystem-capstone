@@ -37,7 +37,7 @@ void main() {
       });
       final package = await pickPluginPackage();
       expect(package!.manifest.id, 'org.example.study-time');
-      expect(package.manifest.contributions.length, 2);
+      expect(package.manifest.contributions.length, 1);
     },
   );
   test('cancel, native limit errors and invalid bytes stay distinct', () async {

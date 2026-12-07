@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:luotopia/features/plugins/application/plugin_manager.dart';
 import 'package:luotopia/features/plugins/data/plugin_package.dart';
-import 'package:luotopia/features/plugins/domain/plugin_error.dart';
 import 'package:luotopia/features/plugins/domain/plugin_manifest.dart';
 import 'package:luotopia/shared/data/database/app_database.dart';
 import 'package:luotopia/shared/data/export/local_database_backup_service.dart';
@@ -344,21 +343,6 @@ void main() {
       expect(restored.hasRetainedData(_id), isFalse);
     },
   );
-  test('malicious backup cannot change a core title or icon', () async {
-    final backup = source.exportBackup();
-    (backup['layout'] as Map)['presentation'] = {
-      'luotopia.settings/general': {'title': 'forged', 'icon': 'code'},
-    };
-    final before = source.contribution('luotopia.settings/general');
-    try {
-      await source.restoreBackup(backup);
-    } on PluginException {
-      /* rejecting the whole backup is also safe */
-    }
-    final after = source.contribution('luotopia.settings/general');
-    expect(after.title, before.title);
-    expect(after.icon, before.icon);
-  });
   test(
     'unknown permission/code fields in backups are rejected atomically',
     () async {
@@ -435,9 +419,8 @@ void main() {
     'restore defaults restores every builtin and hides installed external entries',
     () async {
       await populated();
-      await source.uninstall('luotopia.notification');
+      await source.uninstall('luotopia.grading');
       await source.setEnabled('luotopia.timetable', false);
-      await source.setContributionVisible('luotopia.placeholder-1/row', true);
       await source.restoreDefaultLayout();
       final defaults = PluginManager();
       addTearDown(defaults.dispose);

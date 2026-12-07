@@ -17,7 +17,7 @@ void main() {
     expect(await PluginEngine.memoryUsage(), isEmpty);
   });
 
-  testWidgets('filters every slot and removes position controls', (
+  testWidgets('lists installed plugins without position controls', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 2400);
@@ -42,13 +42,9 @@ void main() {
     expect(find.byKey(const ValueKey('luotopia.campus-info')), findsOneWidget);
     expect(find.byIcon(Icons.arrow_upward), findsNothing);
     expect(find.byIcon(Icons.arrow_downward), findsNothing);
-    await tester.tap(find.widgetWithText(ChoiceChip, '设置行'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('luotopia.settings')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('luotopia.settings')));
+    await tester.tap(find.byKey(const ValueKey('luotopia.campus-info')));
     await tester.pumpAndSettle();
     expect(find.textContaining('内存：宿主共享，无法单独统计'), findsWidgets);
-    expect(find.text('导航栏 · 设置'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });
@@ -73,8 +69,6 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, '校园卡片'));
     await tester.pumpAndSettle();
     final tile = find.byKey(const ValueKey('luotopia.library'));
     expect(tile, findsOneWidget);

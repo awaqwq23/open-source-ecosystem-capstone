@@ -25,7 +25,6 @@ class PluginManagementPage extends ConsumerStatefulWidget {
 
 class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
   bool _busy = false;
-  ContributionSlot _slot = ContributionSlot.campusCard;
   Map<String, int?> _memory = {};
   Map<String, int?> _lastMemory = {};
   Timer? _memoryTimer;
@@ -168,7 +167,7 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
             const SizedBox(height: 12),
             const Text('新增入口'),
             for (final c in package.manifest.contributions)
-              Text('${_slotName(c.slot)} · ${c.title}'),
+              Text('校园卡片 · ${c.title}'),
             const SizedBox(height: 12),
             Text(
               'SHA-256：${package.digest}',
@@ -231,16 +230,15 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
                 ],
                 onChanged: (v) => update(() => icon = v!),
               ),
-              if (c.slot == ContributionSlot.campusCard)
-                DropdownButtonFormField<String>(
-                  initialValue: color,
-                  decoration: const InputDecoration(labelText: '颜色'),
-                  items: [
-                    for (final value in pluginColors)
-                      DropdownMenuItem(value: value, child: Text(value)),
-                  ],
-                  onChanged: (v) => update(() => color = v!),
-                ),
+              DropdownButtonFormField<String>(
+                initialValue: color,
+                decoration: const InputDecoration(labelText: '颜色'),
+                items: [
+                  for (final value in pluginColors)
+                    DropdownMenuItem(value: value, child: Text(value)),
+                ],
+                onChanged: (v) => update(() => color = v!),
+              ),
             ],
           ),
         ),
@@ -250,7 +248,7 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
           () => ref.read(pluginManagerProvider).updatePresentation(c.key, {
             'title': controller.text.trim(),
             'icon': icon,
-            if (c.slot == ContributionSlot.campusCard) 'color': color,
+            'color': color,
           }),
         );
       }
@@ -420,30 +418,15 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
               padding: EdgeInsets.symmetric(vertical: 16),
               child: Text('已安装与系统插件'),
             ),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final slot in ContributionSlot.values)
-                  ChoiceChip(
-                    label: Text(_slotName(slot)),
-                    selected: _slot == slot,
-                    onSelected: (_) => setState(() => _slot = slot),
-                  ),
-              ],
-            ),
             for (final p in manager.list().where(
-              (p) => p.contributions.any((c) => c.slot == _slot),
+              (p) => p.contributions.isNotEmpty,
             ))
               Card(
                 child: ExpansionTile(
                   key: ValueKey(p.id),
                   title: Text(p.name),
                   subtitle: Text(
-                    '${p.source == PluginSource.core
-                        ? '核心 · 必须保留'
-                        : p.source == PluginSource.system
-                        ? '系统默认 · 可恢复'
-                        : '外部插件 · ${p.manifest!.version}'} · ${manager.isRemoved(p.id)
+                    '${p.source == PluginSource.system ? '系统默认 · 可恢复' : '外部插件 · ${p.manifest!.version}'} · ${manager.isRemoved(p.id)
                         ? '已移除'
                         : p.enabled
                         ? '已启用'
@@ -464,111 +447,93 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
                             if (p.manifest!.networkHosts.isNotEmpty)
                               Text('网站：${p.manifest!.networkHosts.join('、')}'),
                           ],
-                          if (p.source != PluginSource.core)
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                TextButton(
-                                  onPressed: _busy
-                                      ? null
-                                      : () => _run(
-                                          () => manager.isRemoved(p.id)
-                                              ? manager.restoreBuiltin(p.id)
-                                              : manager.setEnabled(
-                                                  p.id,
-                                                  !p.enabled,
-                                                ),
-                                        ),
-                                  child: Text(
-                                    manager.isRemoved(p.id)
-                                        ? '重新安装'
-                                        : p.enabled
-                                        ? '停用'
-                                        : '启用',
-                                  ),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              TextButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _run(
+                                        () => manager.isRemoved(p.id)
+                                            ? manager.restoreBuiltin(p.id)
+                                            : manager.setEnabled(
+                                                p.id,
+                                                !p.enabled,
+                                              ),
+                                      ),
+                                child: Text(
+                                  manager.isRemoved(p.id)
+                                      ? '重新安装'
+                                      : p.enabled
+                                      ? '停用'
+                                      : '启用',
                                 ),
+                              ),
+                              TextButton(
+                                onPressed: _busy || manager.isRemoved(p.id)
+                                    ? null
+                                    : () async {
+                                        if (await _confirm(
+                                              '删除插件',
+                                              Text(
+                                                '${p.name} 的入口将移除，业务数据保留。系统插件可再次添加。',
+                                              ),
+                                            ) &&
+                                            mounted) {
+                                          await _run(
+                                            () => manager.uninstall(p.id),
+                                          );
+                                        }
+                                      },
+                                child: const Text('删除'),
+                              ),
+                              if (p.manifest?.config.isNotEmpty == true)
                                 TextButton(
-                                  onPressed: _busy || manager.isRemoved(p.id)
-                                      ? null
-                                      : () async {
-                                          if (await _confirm(
-                                                '删除插件',
-                                                Text(
-                                                  '${p.name} 的入口将移除，业务数据保留。系统插件可再次添加。',
-                                                ),
-                                              ) &&
-                                              mounted) {
-                                            await _run(
-                                              () => manager.uninstall(p.id),
-                                            );
-                                          }
-                                        },
-                                  child: const Text('删除'),
+                                  onPressed: _busy ? null : () => _configure(p),
+                                  child: const Text('配置'),
                                 ),
-                                if (p.manifest?.config.isNotEmpty == true)
-                                  TextButton(
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _configure(p),
-                                    child: const Text('配置'),
-                                  ),
-                              ],
-                            ),
-                          for (final original in p.contributions.where(
-                            (c) => c.slot == _slot,
-                          ))
+                            ],
+                          ),
+                          for (final original in p.contributions)
                             Builder(
                               builder: (context) {
                                 final c = manager.contribution(original.key);
                                 return ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  title: Text(
-                                    '${_slotName(c.slot)} · ${c.title}',
-                                  ),
+                                  title: Text('校园卡片 · ${c.title}'),
                                   subtitle: Text(
-                                    c.protected
-                                        ? '核心入口'
-                                        : manager.isVisible(c.key)
-                                        ? '显示中'
-                                        : '已隐藏',
+                                    manager.isVisible(c.key) ? '显示中' : '已隐藏',
                                   ),
-                                  trailing: c.protected
-                                      ? const Icon(Icons.lock_outline)
-                                      : Wrap(
-                                          children: [
-                                            IconButton(
-                                              tooltip: '编辑 ${c.title}',
-                                              onPressed: _busy
-                                                  ? null
-                                                  : () => _edit(c),
-                                              icon: const Icon(
-                                                Icons.edit_outlined,
-                                              ),
-                                            ),
-                                            IconButton(
-                                              tooltip: manager.isVisible(c.key)
-                                                  ? '隐藏 ${c.title}'
-                                                  : '显示 ${c.title}',
-                                              onPressed: _busy
-                                                  ? null
-                                                  : () => _run(
-                                                      () => manager
-                                                          .setContributionVisible(
-                                                            c.key,
-                                                            !manager.isVisible(
-                                                              c.key,
-                                                            ),
-                                                          ),
+                                  trailing: Wrap(
+                                    children: [
+                                      IconButton(
+                                        tooltip: '编辑 ${c.title}',
+                                        onPressed: _busy
+                                            ? null
+                                            : () => _edit(c),
+                                        icon: const Icon(Icons.edit_outlined),
+                                      ),
+                                      IconButton(
+                                        tooltip: manager.isVisible(c.key)
+                                            ? '隐藏 ${c.title}'
+                                            : '显示 ${c.title}',
+                                        onPressed: _busy
+                                            ? null
+                                            : () => _run(
+                                                () => manager
+                                                    .setContributionVisible(
+                                                      c.key,
+                                                      !manager.isVisible(c.key),
                                                     ),
-                                              icon: Icon(
-                                                manager.isVisible(c.key)
-                                                    ? Icons.visibility_outlined
-                                                    : Icons
-                                                          .visibility_off_outlined,
                                               ),
-                                            ),
-                                          ],
+                                        icon: Icon(
+                                          manager.isVisible(c.key)
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
                                         ),
+                                      ),
+                                    ],
+                                  ),
                                 );
                               },
                             ),
@@ -584,8 +549,3 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
     );
   }
 }
-
-String _slotName(ContributionSlot slot) => switch (slot) {
-  ContributionSlot.campusCard => '校园卡片',
-  ContributionSlot.settingsRow => '设置行',
-};

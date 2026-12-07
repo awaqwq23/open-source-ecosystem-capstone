@@ -30,15 +30,14 @@ Map<String, dynamic> manifest({String version = '1.0.0'}) => {
   'views': ['main'],
   'config': [],
   'contributions': [
-    for (final slot in ['navigation', 'campusCard', 'settingsRow'])
-      {
-        'id': slot.toLowerCase(),
-        'slot': slot,
-        'title': 'Runtime',
-        'icon': 'timer',
-        'viewId': 'main',
-        'allowedViews': ['main'],
-      },
+    {
+      'id': 'campuscard',
+      'slot': 'campusCard',
+      'title': 'Runtime',
+      'icon': 'timer',
+      'viewId': 'main',
+      'allowedViews': ['main'],
+    },
   ],
 };
 PluginPackage package(String script, {String version = '1.0.0'}) {
@@ -119,7 +118,7 @@ globalThis.luotopiaPlugin = {
       );
       final session = PluginSession(
         manager,
-        manager.contribution('org.example.runtime/navigation'),
+        manager.contribution('org.example.runtime/campuscard'),
         'main',
       );
       expect((await session.open()).view.title, 'Imported');
@@ -202,7 +201,7 @@ globalThis.luotopiaPlugin = {
       );
       final session = PluginSession(
         manager,
-        manager.contribution('org.example.runtime/navigation'),
+        manager.contribution('org.example.runtime/campuscard'),
         'main',
       );
       expect(
@@ -210,7 +209,7 @@ globalThis.luotopiaPlugin = {
         'undefined:undefined:undefined:undefined:undefined',
       );
       await manager.setContributionVisible(
-        'org.example.runtime/navigation',
+        'org.example.runtime/campuscard',
         false,
       );
       await expectLater(

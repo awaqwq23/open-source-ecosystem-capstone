@@ -107,7 +107,7 @@ python src/plugin/luotopia-plugin-sdk/pack.py $pluginDir $package
 
 ### 对照真实界面
 
-以下两张截图来自仓库已有的 Android 验收记录，用于演示[学习时长统计插件](../../src/samples/plugins/study-time/)：左侧为导入时显示的三个入口与权限信息，右侧为输入 `30,45` 并点击「计算」后的界面结果。
+以下两张截图来自早期 Android 验收记录（当时插件还可贡献导航与设置行，现仅保留 campusCard），用于演示[学习时长统计插件](../../src/samples/plugins/study-time/)：左侧为导入时显示的入口与权限信息，右侧为输入 `30,45` 并点击「计算」后的界面结果。
 
 | 导入时核对入口和权限 | 打开插件后验证输入和结果 |
 | :---: | :---: |
@@ -119,7 +119,7 @@ python src/plugin/luotopia-plugin-sdk/pack.py $pluginDir $package
 
 | 常见需求 | 修改位置与实现方式 |
 | --- | --- |
-| 增加一个入口 | 在 `contributions` 中新增独立 ID。底部导航对应 `navigation`，校园页卡片对应 `campusCard`，设置页功能行对应 `settingsRow`；不同入口支持共用同一 `viewId`。 |
+| 增加一个入口 | 在 `contributions` 中新增独立 ID，当前贡献位置为校园页卡片 `campusCard`；不同入口支持共用同一 `viewId`。 |
 | 让用户填写内容 | 在 `view.nodes` 中加入 `input` 等表单节点。按钮点击时通过 `request.actionId` 区分具体动作，并根据节点 ID 获取输入值（例如学习统计通过读取 `request.input.minutes` 获取数据）。 |
 | 保存用户偏好 | 在清单的 `config` 中声明配置字段，由用户在插件管理界面修改设置，脚本再从 `context.config` 读取当前值（例如学习统计的每日目标即对应 `targetMinutes`）。 |
 | 从列表进入详情 | 将详情页 ID 同时写入清单的 `views` 和当前入口的 `allowedViews`，随后在 `onAction` 中调用 `await context.host.openView(viewId)` 完成跳转。 |

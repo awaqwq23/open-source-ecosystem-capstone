@@ -1,13 +1,5 @@
 import 'plugin_manifest.dart';
 
-String settingsGroupFor(String pluginId) => switch (pluginId) {
-  'luotopia.settings' ||
-  'luotopia.home-settings' ||
-  'luotopia.ai-settings' => 'main',
-  'luotopia.notification' => 'notification',
-  _ => pluginId.startsWith('luotopia.') ? 'legacy' : 'extensions',
-};
-
 class BuiltinPlugin {
   const BuiltinPlugin(this.id, this.name, this.source, this.contributions);
   final String id, name;
@@ -16,22 +8,6 @@ class BuiltinPlugin {
 }
 
 final builtinPlugins = <BuiltinPlugin>[
-  BuiltinPlugin('luotopia.settings', '设置', PluginSource.core, [
-    for (final row in [
-      ('accounts', '账户', '/settings/accounts'),
-      ('general', '通用设置', '/settings/general'),
-      ('data', '数据更新与备份', '/settings/data-updates'),
-    ])
-      PluginContribution(
-        pluginId: 'luotopia.settings',
-        id: row.$1,
-        slot: ContributionSlot.settingsRow,
-        title: row.$2,
-        icon: 'settings',
-        nativeRoute: row.$3,
-        protected: true,
-      ),
-  ]),
   BuiltinPlugin('luotopia.campus-info', '校园天气与通知', PluginSource.system, [
     const PluginContribution(
       pluginId: 'luotopia.campus-info',
@@ -65,26 +41,6 @@ final builtinPlugins = <BuiltinPlugin>[
         title: card.$2,
         icon: 'school',
         nativeRoute: card.$3.isEmpty ? null : card.$3,
-      ),
-    ]),
-  for (final row in [
-    ('home-settings', '首页设置', '/settings/home'),
-    ('ai-settings', 'AI 设置', '/settings/ai'),
-    ('notification', '通知', ''),
-    ('placeholder-1', '可选功能示例 1', ''),
-    ('placeholder-2', '可选功能示例 2', ''),
-    ('placeholder-3', '可选功能示例 3', ''),
-    ('placeholder-4', '可选功能示例 4', ''),
-    ('placeholder-5', '可选功能示例 5', ''),
-  ])
-    BuiltinPlugin('luotopia.${row.$1}', row.$2, PluginSource.system, [
-      PluginContribution(
-        pluginId: 'luotopia.${row.$1}',
-        id: 'row',
-        slot: ContributionSlot.settingsRow,
-        title: row.$2,
-        icon: 'settings',
-        nativeRoute: row.$3.isEmpty ? null : row.$3,
       ),
     ]),
 ];

@@ -1,7 +1,7 @@
 /** SPI v1. Types describe data; the host validates every boundary at runtime. */
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type Permission = 'storage.self' | 'network.https' | 'schoolTimetable.read';
-export type ContributionSlot = 'navigation' | 'campusCard' | 'settingsRow';
+export type ContributionSlot = 'campusCard';
 export type PluginIcon = 'timer' | 'tune' | 'home' | 'list' | 'forum' | 'school' | 'settings' | 'book' | 'calendar' | 'star' | 'code' | 'cloud' | 'chart' | 'info';
 export type PluginColor = 'sky' | 'blue' | 'green' | 'amber' | 'purple' | 'pink' | 'slate';
 export interface Contribution {
@@ -14,7 +14,6 @@ export interface Contribution {
   allowedViews: string[];
   size?: 'small' | 'wide' | null;
   color?: PluginColor | null;
-  group?: 'extensions' | null;
 }
 export type ConfigField =
   // key: /^[a-zA-Z][a-zA-Z0-9_]{0,47}$/; labels/option values: 1..128 UTF-16 units.

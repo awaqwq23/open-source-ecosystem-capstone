@@ -10,7 +10,7 @@
 
 ## 1. 契约边界
 
-系统将插件的贡献位置统一为三类：`navigation`、`campusCard` 和 `settingsRow`。内置原生插件与外部 JavaScript 插件使用统一的身份标识、贡献声明、管理状态和错误语义。两者在内部实现上存在明确边界：原生插件可直接复用现有的 Flutter Widget，外部插件包则只能通过 JSON 协议与宿主能力通信。
+系统当前开放的插件贡献位置为 `campusCard`；底部导航与设置页入口由宿主静态维护，不接受插件贡献。内置原生插件与外部 JavaScript 插件使用统一的身份标识、贡献声明、管理状态和错误语义。两者在内部实现上存在明确边界：原生插件可直接复用现有的 Flutter Widget，外部插件包则只能通过 JSON 协议与宿主能力通信。
 
 宿主启动时依次完成三项初始化操作：注册受信任的内置目录、读取已校验的外部插件包索引，并根据用户配置生成上述三个入口集合。外部插件采用按需激活机制，宿主在启动阶段不会无条件执行所有插件包；用户导入新插件后，系统直接更新注册表与界面，无需重新编译 App。
 
@@ -42,11 +42,9 @@ study-time.luoplugin
   "license": "MIT",
   "permissions": ["storage.self"],
   "networkHosts": [],
-  "views": ["main", "preferences"],
+  "views": ["main"],
   "contributions": [
-    {"id":"tab", "slot":"navigation", "title":"学习统计", "icon":"timer", "viewId":"main", "allowedViews":["main"]},
-    {"id":"card", "slot":"campusCard", "title":"学习统计", "icon":"timer", "viewId":"main", "allowedViews":["main"], "size":"small", "color":"sky"},
-    {"id":"settings", "slot":"settingsRow", "title":"学习统计设置", "icon":"tune", "viewId":"preferences", "allowedViews":["preferences"], "group":"extensions"}
+    {"id":"card", "slot":"campusCard", "title":"学习统计", "icon":"timer", "viewId":"main", "allowedViews":["main"], "size":"small", "color":"sky"}
   ],
   "config": [
     {"key":"targetMinutes", "type":"number", "label":"目标分钟数", "default":120, "min":1, "max":1440}
@@ -61,9 +59,9 @@ study-time.luoplugin
 - **包结构与安全限制**：`entry` 固定为 `main.js`。包内条目不得包含路径穿越、绝对路径、盘符、反斜杠或符号链接，也不允许重复或大小写等价的条目。
 - **体积与数量上限**：首版包必须恰好包含上述 3 个文件，其中压缩包不超过 5MiB，解压总量不超过 10MiB，manifest 不超过 64KiB，脚本不超过 2MiB，LICENSE.txt 不超过 1MiB；脚本与许可文件不能仅含空白字符或 BOM。解压时按实际读取字节数统计，不信任 ZIP 头声称的大小；manifest 拒绝重复 JSON 键。按 pluginId 去重后，活动包、保留包元信息、活动数据与封存数据合计最多占用 16 个命名空间（卸载后保留的数据仍占名额），整个插件状态文件上限为 64MiB；可在插件管理的“待重新导入”行永久删除不再需要的保留数据以释放名额。
 - **宿主字段与贡献隔离**：外部包不能提供 `core`、`nativeBuilder`、`route`、`protected` 等宿主字段，外部贡献只能指向本包声明的 viewId。每个贡献必须声明 `allowedViews`，包含自身的根 viewId 且仅引用包内 views；子页面导航继承当前贡献身份，共享页面须由多个贡献分别显式允许，隐藏其中某个入口不会关闭其他合法共享入口。
-- **设置组与卡片支持**：外部插件的 `group` 仅允许使用 `extensions`，内置设置组由宿主定义。卡片 `size` 仅支持 `small` 和 `wide`，新增贡献的默认值在安装预览阶段确认。
+- **卡片支持**：卡片 `size` 仅支持 `small` 和 `wide`，新增贡献的默认值在安装预览阶段确认。
 - **列表容量与字符串长度**：views 为 1..32 项，单包贡献为 1..32 项，每个 allowedViews 最多 32 项，config 最多 32 项，networkHosts 最多 16 项，且各 ID 列表不可重复。name、author、license 长度为 1..128 个 UTF-16 代码单元，description 为 1..2000，贡献 title 为 1..64，配置 label 及选项 value/label 为 1..128；Dart、JavaScript 与 SDK 的 Python 工具均按 UTF-16 计数。
-- **图标、颜色与配置项**：公开图标范围为 `timer,tune,home,list,forum,school,settings,book,calendar,star,code,cloud,chart,info`，颜色范围为 `sky,blue,green,amber,purple,pink,slate`，可选字段 size、color、group 缺省或为 null 时使用默认值。配置字段支持 `text`、`number`、`boolean`、`choice`，共同字段为 key、type、label、default，其中 key 须符合 `^[a-zA-Z][a-zA-Z0-9_]{0,47}$` 且唯一。各类型约束如下：text 须提供 1..4096 的 maxLength（default 允许空串）；number 须提供有限 min/max 且 default 位于闭区间内；boolean 的 default 必须为布尔值；choice 须包含 1..100 个 `{value,label}` 选项，value 唯一且 default 属于其中。v1 不支持秘密配置字段，避免插件将 Token 写入普通偏好或备份。
+- **图标、颜色与配置项**：公开图标范围为 `timer,tune,home,list,forum,school,settings,book,calendar,star,code,cloud,chart,info`，颜色范围为 `sky,blue,green,amber,purple,pink,slate`，可选字段 size、color 缺省或为 null 时使用默认值。配置字段支持 `text`、`number`、`boolean`、`choice`，共同字段为 key、type、label、default，其中 key 须符合 `^[a-zA-Z][a-zA-Z0-9_]{0,47}$` 且唯一。各类型约束如下：text 须提供 1..4096 的 maxLength（default 允许空串）；number 须提供有限 min/max 且 default 位于闭区间内；boolean 的 default 必须为布尔值；choice 须包含 1..100 个 `{value,label}` 选项，value 唯一且 default 属于其中。v1 不支持秘密配置字段，避免插件将 Token 写入普通偏好或备份。
 - **网络主机白名单**：`networkHosts` 仅在声明 `network.https` 时生效，须填写规范小写的精确 DNS 主机名，不接受通配符、IP、URL、端口或尾点；整名最长 253 字符，每段 1..63 字符，当前顶级域名仅接受 2..63 个英文字母。
 
 ## 3. 外部 provider 方法
@@ -122,7 +120,7 @@ interface LuotopiaPlugin {
 
 ## 4. 原生界面协议
 
-宿主负责绘制导航、卡片与设置行的外层外观，外部脚本仅描述内容与交互，不提供任意 CSS、Flutter 构造器或 HTML。
+宿主负责绘制卡片的外层外观，外部脚本仅描述内容与交互，不提供任意 CSS、Flutter 构造器或 HTML。
 
 ```typescript
 interface PluginView {
