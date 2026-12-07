@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:luotopia/features/plugins/application/plugin_manager.dart';
 import 'package:luotopia/features/plugins/presentation/plugin_page.dart';
 import 'package:luotopia/features/plugins/presentation/plugin_management_page.dart';
+import 'package:luotopia/features/plugins/presentation/repository_sources_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:animations/animations.dart';
 import 'package:go_router/go_router.dart';
@@ -459,6 +460,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   context,
                   state,
                   const PluginManagementPage(),
+                ),
+          ),
+          GoRoute(
+            path: 'sources',
+            pageBuilder: (context, state) =>
+                AppRouteTransitions.sharedAxisPage<void>(
+                  context,
+                  state,
+                  const RepositorySourcesPage(),
                 ),
           ),
         ],

@@ -81,23 +81,46 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     });
     try {
       final manager = ref.read(pluginManagerProvider);
-      final repos = <String, String>{
-        PluginMarketService.defaultRepository: PluginMarketService.defaultRef,
-      };
-      for (final plugin in manager.list()) {
-        final source = plugin.sourceRef;
-        if (source != null) repos[source.repo] = source.ref;
+      final selected = ref
+          .read(pluginMarketRepoSourcesProvider)
+          .selected
+          .toList();
+      if (selected.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _remote = const [];
+          _updates.clear();
+          _loading = false;
+        });
+        return;
       }
+      final failed = <String>[];
       final lists = <String, List<MarketPlugin>>{};
-      for (final entry in repos.entries) {
+      for (final repo in selected) {
         try {
-          lists[entry.key] = await _service.listFunctionPlugins(
-            repo: entry.key,
-            ref: entry.value,
+          lists[repo] = await _service.listFunctionPlugins(
+            repo: repo,
+            ref: PluginMarketService.defaultRef,
             refresh: force,
           );
         } on PluginException {
-          if (entry.key == PluginMarketService.defaultRepository) rethrow;
+          failed.add(repo);
+        }
+      }
+      if (lists.isEmpty) {
+        throw PluginException(
+          'REPOSITORY_UNAVAILABLE',
+          '无法读取插件仓库：${failed.join('、')}',
+        );
+      }
+      final merged = <String, MarketPlugin>{};
+      for (final repo in selected) {
+        for (final plugin in lists[repo] ?? const <MarketPlugin>[]) {
+          final existing = merged[plugin.id];
+          if (existing == null ||
+              comparePluginVersions(plugin.version, existing.version) > 0) {
+            merged[plugin.id] = plugin;
+          }
         }
       }
       final updates = <String, MarketPlugin>{};
@@ -115,14 +138,15 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
       }
       if (!mounted) return;
       setState(() {
-        _remote =
-            lists[PluginMarketService.defaultRepository] ??
-            const <MarketPlugin>[];
+        _remote = merged.values.toList();
         _updates
           ..clear()
           ..addAll(updates);
         _loading = false;
       });
+      if (failed.isNotEmpty) {
+        _showMessage('部分仓库读取失败：${failed.join('、')}');
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -220,24 +244,14 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                     widget.onFile!();
                   },
                 ),
-              if (standalone)
-                ListTile(
-                  leading: const Icon(AppIcons.settingsOutlined),
-                  title: const Text('高级管理'),
-                  onTap: () {
-                    ui.closeDrawer(sheetContext);
-                    context.push('/market/manage');
-                  },
-                ),
-              if (standalone)
-                ListTile(
-                  leading: const Icon(Icons.sync_outlined),
-                  title: const Text('用户数据备份与恢复'),
-                  onTap: () {
-                    ui.closeDrawer(sheetContext);
-                    context.push('/settings/data-updates');
-                  },
-                ),
+              ListTile(
+                leading: const Icon(Icons.source_outlined),
+                title: const Text('仓库源选择'),
+                onTap: () {
+                  ui.closeDrawer(sheetContext);
+                  context.push('/market/sources');
+                },
+              ),
             ],
           ),
         ),
@@ -317,6 +331,8 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    ref.listen(pluginMarketRepoSourcesProvider, (_, _) => _refresh());
+    final sources = ref.watch(pluginMarketRepoSourcesProvider);
     final manager = ref.watch(pluginManagerProvider);
     final installed = {for (final p in manager.list()) p.id: p};
     final standalone = widget.onInstall != null;
@@ -441,7 +457,9 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                 child: Center(
                   child: Text(
                     _section == '发现'
-                        ? '仓库中没有可安装的插件。'
+                        ? sources.selected.isEmpty
+                              ? '未选择任何仓库，请在「仓库源选择」中勾选。'
+                              : '仓库中没有可安装的插件。'
                         : _section == '已安装'
                         ? '还没有安装插件，去「发现」选一个吧。'
                         : '暂无系统功能',
