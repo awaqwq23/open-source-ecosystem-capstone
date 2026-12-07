@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
+import 'plugin_image.dart';
+
 /// Searchable, filterable directory rendered by the host. Search and filter
 /// state stays local; only row taps reach the plugin.
 class PluginCatalogView extends StatefulWidget {
@@ -348,19 +350,12 @@ class _CatalogAvatar extends StatelessWidget {
     );
     final image = item.image;
     if (image == null) return fallback;
-    return ClipRRect(
+    return PluginImage(
+      url: image,
+      width: 42,
+      height: 42,
       borderRadius: BorderRadius.circular(12),
-      child: Image.network(
-        image,
-        width: 42,
-        height: 42,
-        fit: BoxFit.cover,
-        cacheWidth: 120,
-        cacheHeight: 120,
-        errorBuilder: (_, _, _) => fallback,
-        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
-            wasSynchronouslyLoaded || frame != null ? child : fallback,
-      ),
+      fallback: fallback,
     );
   }
 }

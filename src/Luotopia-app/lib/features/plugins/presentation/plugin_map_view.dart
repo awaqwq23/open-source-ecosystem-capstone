@@ -6,6 +6,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
+import 'plugin_image.dart';
+
 /// Map node rendered by the host. Plugins only provide WGS-84 coordinates and
 /// plain text; the host owns the tile source, permissions and animation.
 class PluginMapView extends StatefulWidget {
@@ -683,16 +685,11 @@ class _PinIcon extends StatelessWidget {
     final url = imageUrl;
     if (url == null) return fallback;
     return ClipOval(
-      child: Image.network(
-        url,
+      child: PluginImage(
+        url: url,
         width: size * 0.52,
         height: size * 0.52,
-        fit: BoxFit.cover,
-        cacheWidth: 120,
-        cacheHeight: 120,
-        errorBuilder: (_, _, _) => fallback,
-        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
-            wasSynchronouslyLoaded || frame != null ? child : fallback,
+        fallback: fallback,
       ),
     );
   }
