@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/info_source/data/info_timeline_cache.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/models/info_source_models.dart';
 import 'package:luotopia/features/unified_pull/presentation/providers/pull_providers.dart';
 import 'package:luotopia/shared/data/api_client.dart';
@@ -27,6 +30,7 @@ class InfoSourceApi {
     ttl: const Duration(seconds: 60),
     maxEntries: 48,
   );
+  final _timelineDisk = InfoTimelineCache();
 
   Future<List<InfoFeed>> listFeeds({bool refresh = false}) async {
     if (!refresh) {
@@ -100,7 +104,36 @@ class InfoSourceApi {
     ).toString();
     final page = _parseArticlePage(await _api.get(path));
     _timelineCache.write(key, page);
+    if (cursor.isEmpty && query.isEmpty) {
+      unawaited(
+        _timelineDisk.write(
+          _timelineDiskKey(sources, platform, limit),
+          page.toJson(),
+        ),
+      );
+    }
     return page;
+  }
+
+  Future<InfoArticlePageResult?> readCachedTimeline({
+    Iterable<String> sourceIds = const [],
+    String platform = '',
+    int limit = 20,
+  }) async {
+    final sources = sourceIds.where((id) => id.isNotEmpty).join(',');
+    final payload = await _timelineDisk.read(
+      _timelineDiskKey(sources, platform, limit),
+    );
+    if (payload == null) return null;
+    try {
+      return InfoArticlePageResult.fromJson(payload);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _timelineDiskKey(String sources, String platform, int limit) {
+    return '$sources|$platform|$limit';
   }
 
   InfoArticlePageResult _parseArticlePage(Map<String, dynamic> json) {

@@ -81,13 +81,29 @@ class InfoTimelineViewModel extends StateNotifier<InfoTimelineState> {
   final InfoSourceApi _api;
   final InfoTimelineQuery query;
 
-  Future<void> load() async {
+  Future<void> load({bool refresh = false}) async {
+    if (!refresh && state.items.isEmpty) {
+      final cached = await _api.readCachedTimeline(
+        sourceIds: query.sources,
+        platform: query.platform,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      if (cached != null && state.items.isEmpty) {
+        state = InfoTimelineState(
+          items: cached.items,
+          nextCursor: cached.nextCursor,
+          loading: true,
+        );
+      }
+    }
     state = state.copyWith(loading: true, error: null, loadMoreError: null);
     try {
       final page = await _api.listTimeline(
         sourceIds: query.sources,
         platform: query.platform,
         limit: _pageSize,
+        refresh: refresh,
       );
       if (!mounted) return;
       state = InfoTimelineState(

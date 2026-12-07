@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/app/router/app_navigator.dart';
 import 'package:luotopia/app/router/app_route_paths.dart';
-import 'package:luotopia/features/pages/campus/sub_apps/info_source/data/info_source_api.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/models/info_source_models.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/providers/info_selection_provider.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/providers/info_source_providers.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/viewmodels/info_timeline_view_model.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/widgets/info_source_widgets.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/widgets/info_timeline_post.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
@@ -19,13 +19,13 @@ class InfoPage extends ConsumerStatefulWidget {
 }
 
 class _InfoPageState extends ConsumerState<InfoPage> {
-  static const _platformOrder = [
-    'whu_news',
-    'wechat_mp',
-    'rss',
-    'weibo',
-    'xiaohongshu',
+  static const _fixedTabs = <_InfoTab>[
+    _InfoTab(platform: '', label: '全部'),
+    _InfoTab(platform: 'whu_news', label: 'web'),
+    _InfoTab(platform: 'xiaohongshu', label: '小红书'),
+    _InfoTab(platform: 'wechat_mp', label: '公众号'),
   ];
+  static const _extraPlatforms = ['rss', 'weibo'];
 
   final _scroll = ScrollController();
   String _platform = '';
@@ -50,8 +50,10 @@ class _InfoPageState extends ConsumerState<InfoPage> {
     final disabled = ref.read(infoSelectionProvider);
     final selectedFeeds = _selectedFeeds(feeds, disabled);
     if (selectedFeeds.isEmpty) return;
-    final platforms = _platforms(selectedFeeds);
-    final activePlatform = platforms.contains(_platform) ? _platform : '';
+    final tabs = _tabsFor(selectedFeeds);
+    final activePlatform = tabs.any((tab) => tab.platform == _platform)
+        ? _platform
+        : '';
     final sources = selectedFeeds.map((feed) => feed.id).toList()..sort();
     ref
         .read(
@@ -65,19 +67,29 @@ class _InfoPageState extends ConsumerState<InfoPage> {
   List<InfoFeed> _selectedFeeds(List<InfoFeed> feeds, Set<String> disabled) =>
       feeds.where((feed) => !disabled.contains(feed.id)).toList(growable: false);
 
-  List<String> _platforms(List<InfoFeed> feeds) {
-    final labels = <String>[];
-    for (final platform in _platformOrder) {
-      if (feeds.any((feed) => feed.platform == platform)) {
-        labels.add(platform);
-      }
+  List<_InfoTab> _tabsFor(List<InfoFeed> feeds) {
+    final present = feeds.map((feed) => feed.platform).toSet();
+    final tabs = <_InfoTab>[
+      for (final tab in _fixedTabs)
+        if (tab.platform.isEmpty || present.contains(tab.platform)) tab,
+    ];
+    for (final platform in _extraPlatforms) {
+      if (!present.contains(platform)) continue;
+      if (tabs.any((tab) => tab.platform == platform)) continue;
+      tabs.add(
+        _InfoTab(
+          platform: platform,
+          label: infoPlatformShortLabel(platform),
+        ),
+      );
     }
-    return labels;
+    return tabs;
   }
 
-  String _label(List<InfoFeed> feeds, String platform) {
-    if (platform.isEmpty) return '全部';
-    return feeds.firstWhere((feed) => feed.platform == platform).platformLabel;
+  void _selectPlatform(String platform) {
+    if (_platform == platform) return;
+    setState(() => _platform = platform);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   @override
@@ -127,46 +139,36 @@ class _InfoPageState extends ConsumerState<InfoPage> {
               ),
             );
           }
-          final platforms = _platforms(selected);
-          final activePlatform = platforms.contains(_platform) ? _platform : '';
-          final tabs = ['', ...platforms];
+          final tabs = _tabsFor(selected);
+          final activePlatform = tabs.any((tab) => tab.platform == _platform)
+              ? _platform
+              : '';
           final sources = selected.map((feed) => feed.id).toList()..sort();
           final query = InfoTimelineQuery(
             sources: sources,
             platform: activePlatform,
           );
           final state = ref.watch(infoTimelineViewModelProvider(query));
+          final platforms = <String, String>{
+            for (final feed in selected) feed.id: feed.platform,
+          };
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (platforms.length > 1)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ui.TabList(
-                    index: tabs.indexOf(activePlatform),
-                    onChanged: (index) =>
-                        setState(() => _platform = tabs[index]),
-                    children: [
-                      for (final platform in tabs)
-                        ui.TabChildWidget(
-                          child: Text(
-                            _label(selected, platform),
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                        ),
-                    ],
-                  ),
+              if (tabs.length > 1)
+                _InfoTabBar(
+                  tabs: tabs,
+                  selected: activePlatform,
+                  onSelected: _selectPlatform,
                 ),
               Expanded(
                 child: _TimelineBody(
                   state: state,
                   scroll: _scroll,
-                  onRefresh: () {
-                    ref.read(infoSourceApiProvider).clearCache();
-                    return ref
-                        .read(infoTimelineViewModelProvider(query).notifier)
-                        .load();
-                  },
+                  platformOf: (sourceId) => platforms[sourceId] ?? '',
+                  onRefresh: () => ref
+                      .read(infoTimelineViewModelProvider(query).notifier)
+                      .load(refresh: true),
                   onLoadMore: () => ref
                       .read(infoTimelineViewModelProvider(query).notifier)
                       .loadMore(),
@@ -182,10 +184,119 @@ class _InfoPageState extends ConsumerState<InfoPage> {
   }
 }
 
+class _InfoTab {
+  const _InfoTab({required this.platform, required this.label});
+
+  final String platform;
+  final String label;
+}
+
+class _InfoTabBar extends StatelessWidget {
+  const _InfoTabBar({
+    required this.tabs,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<_InfoTab> tabs;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: colors.outlineVariant.withValues(alpha: 0.45),
+          ),
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth / tabs.length;
+          final itemWidth = width.clamp(88.0, 168.0);
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final tab in tabs)
+                  SizedBox(
+                    width: itemWidth,
+                    child: _InfoTabItem(
+                      label: tab.label,
+                      selected: tab.platform == selected,
+                      onTap: () => onSelected(tab.platform),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _InfoTabItem extends StatelessWidget {
+  const _InfoTabItem({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 48,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected
+                    ? colors.onSurface
+                    : colors.onSurfaceVariant,
+              ),
+            ),
+            Positioned(
+              bottom: 0,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOut,
+                height: 2.5,
+                width: selected ? 44 : 0,
+                decoration: BoxDecoration(
+                  color: colors.onSurface,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _TimelineBody extends StatelessWidget {
   const _TimelineBody({
     required this.state,
     required this.scroll,
+    required this.platformOf,
     required this.onRefresh,
     required this.onLoadMore,
     required this.onRetry,
@@ -193,6 +304,7 @@ class _TimelineBody extends StatelessWidget {
 
   final InfoTimelineState state;
   final ScrollController scroll;
+  final String Function(String sourceId) platformOf;
   final Future<void> Function() onRefresh;
   final Future<void> Function() onLoadMore;
   final VoidCallback onRetry;
@@ -240,12 +352,12 @@ class _TimelineBody extends StatelessWidget {
       thickness: 1,
       color: colors.outlineVariant.withValues(alpha: 0.45),
     );
-    return RefreshIndicator(
+    final list = RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView.separated(
         controller: scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: EdgeInsets.zero,
         itemCount: state.items.length + 1,
         separatorBuilder: (_, index) => index < state.items.length - 1
             ? divider
@@ -255,14 +367,25 @@ class _TimelineBody extends StatelessWidget {
             return _TimelineFooter(state: state, onRetry: onLoadMore);
           }
           final article = state.items[index];
-          return InfoArticleRow(
+          return InfoTimelinePost(
             article: article,
+            platform: platformOf(article.sourceId),
             onTap: () => context.openSecondary(
               AppRoutePaths.infoArticle(article.sourceId, article.id),
             ),
           );
         },
       ),
+    );
+    if (state.error == null) return list;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: InfoInlineError(message: state.error!, onRetry: onRefresh),
+        ),
+        Expanded(child: list),
+      ],
     );
   }
 }

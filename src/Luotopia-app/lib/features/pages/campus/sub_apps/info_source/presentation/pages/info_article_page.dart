@@ -153,11 +153,11 @@ class _ArticleBody extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 12),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.network(
-                        imageUrl,
+                      child: InfoNetworkImage(
+                        url: imageUrl,
                         width: double.infinity,
                         fit: BoxFit.fitWidth,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        memCacheWidth: 720,
                       ),
                     ),
                   ),

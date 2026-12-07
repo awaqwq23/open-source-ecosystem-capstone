@@ -1,6 +1,66 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/models/info_source_models.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
+
+final CacheManager infoImageCacheManager = CacheManager(
+  Config(
+    'luotopia-info-images',
+    stalePeriod: const Duration(days: 14),
+    maxNrOfCacheObjects: 300,
+  ),
+);
+
+/// 信息页统一的磁盘 + 内存图片缓存。
+class InfoNetworkImage extends StatelessWidget {
+  const InfoNetworkImage({
+    super.key,
+    required this.url,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.borderRadius,
+    this.memCacheWidth = 480,
+  });
+
+  final String url;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final BorderRadius? borderRadius;
+  final int memCacheWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = ColoredBox(
+      color: Theme.of(
+        context,
+      ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+    );
+    final image = CachedNetworkImage(
+      imageUrl: url,
+      cacheKey: url,
+      cacheManager: infoImageCacheManager,
+      width: width,
+      height: height,
+      fit: fit,
+      memCacheWidth: memCacheWidth,
+      fadeInDuration: const Duration(milliseconds: 150),
+      httpHeaders: const {
+        'User-Agent':
+            'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 '
+            '(KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
+      },
+      placeholder: (_, _) => placeholder,
+      errorWidget: (_, _, _) => placeholder,
+    );
+    final radius = borderRadius;
+    return radius == null
+        ? image
+        : ClipRRect(borderRadius: radius, child: image);
+  }
+}
 
 IconData infoPlatformIcon(String platform) {
   return switch (platform) {
@@ -112,11 +172,7 @@ class InfoArticleRow extends StatelessWidget {
                 child: SizedBox(
                   width: 84,
                   height: 84,
-                  child: Image.network(
-                    cover,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
+                  child: InfoNetworkImage(url: cover, memCacheWidth: 200),
                 ),
               ),
             ],
