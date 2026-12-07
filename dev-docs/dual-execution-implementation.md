@@ -101,9 +101,10 @@
                ▼                               ▼
      ┌──────────────────┐           ┌─────────────────────────────┐
      │ WHU 教务/珞珈/场馆│           │ Luotopia Server              │
-     │ （线 A 照旧访问） │           │  openclaw/channel：消息路由  │
-     └──────────────────┘           │  token vault（单值、加密）   │
+     │ （线 A 照旧访问） │◄──────────│  openclaw/channel：消息路由  │
+     └──────────────────┘  封装工具  │  token vault（单值、加密）   │
                                     │  sender ↔ user 映射（一次）  │
+                                    │  tools：封装工具（MCP/内部API│
                                     │  审计 / 审批状态             │
                                     └──────────────┬──────────────┘
                                                    │ channel 协议（WS/SSE + HTTP）
@@ -114,18 +115,17 @@
                                     │   └ 收消息 → agent 会话      │
                                     │   └ agent 回复 → Server      │
                                     │  luotopia tools 插件         │
-                                    │   └ whu_http（注入会话）      │
-                                    │   └ whu_browser（可选）       │
-                                    │   └ luotopia_api（可选）      │
+                                    │   └ 封装工具（薄转发，可选）  │
+                                    │   └ whu_http（兜底，默认关闭）│
                                     └──────────────┬──────────────┘
-                                                   │ 携带用户会话访问
+                                                   │ 仅兜底开启时携带会话访问
                                                    ▼
                                     ┌─────────────────────────────┐
                                     │ WHU 教务/珞珈/场馆            │
                                     └─────────────────────────────┘
 ```
 
-> 与飞书/QQ bot 的对应关系：`luotopia` channel ≈ `feishu`/`qq` channel；Luotopia Server ≈ 飞书开放平台/QQ 机器人平台；App ≈ 飞书/QQ 客户端；`whu_http` ≈ 飞书插件里的文档/表格工具。区别在于会话 token 来自 App 上报，而不是平台自带身份。
+> 与飞书/QQ bot 的对应关系：`luotopia` channel ≈ `feishu`/`qq` channel；Luotopia Server ≈ 飞书开放平台/QQ 机器人平台；App ≈ 飞书/QQ 客户端；服务端封装工具 ≈ 飞书插件里的文档/表格等专用工具；`whu_http` ≈ 通用 HTTP 兜底工具，默认关闭。区别在于会话 token 来自 App 上报，而不是平台自带身份。
 
 ### 3.2 两条线的隔离
 
@@ -146,7 +146,7 @@
 | # | 决策点 | 选择 | 不选与原因 |
 | --- | --- | --- | --- |
 | D1 | 线 A 执行位置 | **完全不动** | 不做服务端插件执行、不迁移数据；降低风险与工作量 |
-| D2 | 线 B 工具来源 | Gateway 侧工具（`whu_http`，可选 `whu_browser`） | 不把每个校园业务封装成服务端 API；由 Claw 按指示直接访问上游 |
+| D2 | 线 B 工具来源 | **封装优先**：能封装的校园业务在服务端实现为工具（MCP / 内部 API），OpenClaw 直接调用；仅未封装场景用 `whu_http` 兜底 | 不让 Claw 直接爬所有页面：封装工具可结构化、可审计、可限流，且 WHU 会话不离开服务端；兜底保留灵活性 |
 | D3 | token 定义 | “最高 token”= App 当前有效的 WHU CAS 会话（cookie 集合）；如 Claw 需操作 Luotopia 应用，另行签发短期 scoped JWT | 不把用户密码交给任何一方；不把 Luotopia 长期 JWT 交给 Gateway |
 | D4 | token 下发 | App → Luotopia Server token vault（加密、单值）→ Gateway 内部取用 | 不做 App 直连 Gateway 推送（需要协议扩展且难审计）；不让 token 进入工具参数/模型上下文 |
 | D5 | 唯一性 | 每用户仅保留最新一份；新会话覆盖旧值；撤销即删除 | 不保留历史会话，避免“哪份 token 有效”歧义 |
@@ -225,7 +225,7 @@ CREATE TABLE openclaw_token_events (
 CREATE TABLE openclaw_tool_calls (
   id          bigserial PRIMARY KEY,
   user_id     uuid,
-  tool        text NOT NULL,                -- whu_http / whu_browser / luotopia_api
+  tool        text NOT NULL,                -- luotopia_*（封装） / whu_http（兜底）
   method      text,
   host        text,
   path        text,
@@ -273,14 +273,43 @@ channel 模式下只有一条路径：
 
 不采用 App 直连 Gateway 推送 token 的形态：它需要扩展 WS 协议，且审计与撤销分散在两端。
 
-### 6.5 工具设计：`whu_http` 等
+### 6.5 工具设计：封装优先，兜底爬取
 
-**`whu_http`（必需）**
+工具分两层：能封装的校园业务在服务端实现，OpenClaw 直接调用；只有未封装场景才使用通用爬取工具。
+
+#### 6.5.1 封装工具（首选，服务端执行）
+
+| 工具（服务端名） | 说明 | 数据来源 | 只读 |
+| --- | --- | --- | --- |
+| `weather_current` | 校园天气 | 已有 weather 模块 | 是 |
+| `notifications_list` | 通知列表 | 已有 notification 模块 | 是 |
+| `timetable_current` | 当前用户课表 | WHU 教务（vault 会话） | 是 |
+| `scores_list` | 成绩列表 | WHU 教务（vault 会话） | 是 |
+| `classroom_search` | 空闲教室 | 智慧珞珈（vault 会话） | 是 |
+| `course_review_subject` / `course_review_list_reviews` | 课程评价 | 已有 course_review 模块 | 是 |
+| `school_timetable_search_courses` | 全校课表 | 已有 school_timetable 模块 | 是 |
+
+实现要点：
+
+- handler 在服务端内按 `user_id` 取 vault 会话，调用上游、解析、返回结构化 JSON；**WHU 会话不离开服务端**；
+- 入参/出参 schema 固定，分页默认 20、最大 50；
+- 错误码：`LOGIN_REQUIRED`、`PERMISSION_DENIED`、`UPSTREAM_UNAVAILABLE`、`TIMEOUT`；
+- 写工具（后续）必须审批，默认不注册；
+- 工具描述写给模型看：用途、范围、只读、是否需要登录。
+
+暴露面二选一，共用同一 handler：
+
+1. **MCP Server `/mcp`（推荐）**：OpenClaw 原生 MCP 客户端直接调用，工具名 `luotopia__<tool>`；
+2. **内部 API + Gateway 工具插件**：`/internal/openclaw/tools/{name}`，插件只做薄转发。
+
+#### 6.5.2 兜底工具（次选，未封装场景）
+
+**`whu_http`**
 
 ```json
 {
   "name": "whu_http",
-  "description": "以当前用户的武大 CAS 会话访问白名单内的武大系统接口。默认只读 GET；写操作需要审批。",
+  "description": "以当前用户的武大 CAS 会话访问白名单内的武大系统接口，用于尚未封装为专用工具的页面。默认只读 GET；写操作需要审批。",
   "inputSchema": {
     "type": "object",
     "properties": {
@@ -300,39 +329,49 @@ channel 模式下只有一条路径：
 - 域名白名单（按实际配置）：教务、智慧珞珈、场馆等 `*.whu.edu.cn` 已知子域；
 - 禁止私网、回环、IP 直连、云元数据地址；禁止非白名单域名；
 - 响应上限 1 MiB，超时 15 秒；二进制/大文件不返回；
-- GET 默认可执行；POST 进入审批（6.7）。
+- GET 默认可执行；POST 进入审批（6.7）；
+- **默认 `tools.deny`**，仅当明确需要访问未封装页面时由管理员开启；开启后仍受审批约束。
 
 **`whu_browser`（可选）**
 
 - 无头浏览器 + 用户 cookie 注入，用于必须执行 JS 的页面；
-- 同样受域名白名单与审批约束；
-- 若 `whu_http` 已覆盖目标接口，不启用此项。
+- 同样受域名白名单与审批约束，默认 deny；
+- 若封装工具或 `whu_http` 已覆盖目标接口，不启用此项。
 
 **`luotopia_api`（可选）**
 
-- 使用短期 scoped JWT 调用 Luotopia 后端（日程、事项等）；
+- 使用短期 scoped JWT 调用 Luotopia 已有业务 API（日程、事项等）；
 - scope 与操作白名单在网关配置，写操作审批；
 - 不暴露用户长期 token。
 
+#### 6.5.3 工具策略
+
+- `tools.allow` 默认只放开封装工具；
+- 兜底工具默认 deny，按需开启；
+- 服务端工具名不带前缀，MCP 侧自动 `luotopia__<tool>`；
+- 同一能力不得同时存在“封装工具”和“兜底调用”两条路径被模型看到，避免选择歧义（兜底仅在封装缺失时开放）。
+
 ### 6.6 工具指示（给模型的“操作手册”）
 
-为每个目标系统提供工具指示（OpenClaw skill 或工具描述扩展）：
+封装工具优先时，模型的“指示”就是工具自身的 description 与参数 schema：
 
-- 说明当前会话可访问的系统与域名；
-- 列出常用端点、参数、分页方式、返回结构（课表、成绩、空闲教室、通知）；
-- 说明只读与写操作的审批要求；
-- 明确禁止事项：不访问非白名单域名、不尝试登录、不提交支付/选课类操作；
+- 每个封装工具说明：用途、范围、入参、分页、错误码、是否只读；
+- 模型不需要知道上游 URL、cookie、页面结构；
+- 敏感工具（成绩、评价正文）默认不注册，按需放行；
 - 示例：
 
 ```text
-查询当前用户本学期课表：
-1. GET /jwgl/.../kbcx?xn=2026&xq=1（示例端点，以实际接口为准）
-2. 解析返回的课程列表；
-3. 结果以周次/星期/节次整理后回答。
-只读，不需审批。
+timetable_current：查询当前用户本学期课表。只读。
+输入：无（或 term 可选）。
+输出：课程列表（课程名、教师、周次、星期、节次、地点）。
+错误：LOGIN_REQUIRED 表示用户未在 App 内授权武大会话。
 ```
 
-工具指示只描述方法与参数，不包含任何 token。
+只有兜底 `whu_http` 被显式开启时，才需要额外的 skill 说明：
+
+- 可访问的域名与端点、参数、返回结构、分页；
+- 明确禁止事项：不访问非白名单域名、不尝试登录、不提交支付/选课类操作；
+- 兜底指示不包含任何 token。
 
 ### 6.7 写操作与审批
 
@@ -410,7 +449,10 @@ src/openclaw-plugin/                 # 新增子项目
 │  ├─ session.ts                    # sender → user_id；向 Server 取 WHU 会话
 │  └─ tools/
 │     ├─ register.ts                # api.registerTool 工厂
-│     ├─ whu_http.ts
+│     ├─ timetable.ts               # 封装工具薄转发
+│     ├─ scores.ts
+│     ├─ classroom.ts
+│     ├─ whu_http.ts                # 兜底，默认不注册
 │     ├─ whu_browser.ts             # 可选
 │     └─ luotopia_api.ts            # 可选
 └─ dist/
@@ -425,14 +467,42 @@ src/openclaw-plugin/                 # 新增子项目
   "version": "1.0.0",
   "contracts": {
     "channels": ["luotopia"],
-    "tools": ["whu_http", "whu_browser", "luotopia_api"]
+    "tools": [
+      "luotopia_timetable_current",
+      "luotopia_scores_list",
+      "luotopia_classroom_search",
+      "whu_http",
+      "whu_browser",
+      "luotopia_api"
+    ]
   },
   "toolMetadata": {
-    "whu_http": {
+    "luotopia_timetable_current": {
       "configSignals": [
         { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
       ],
       "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_scores_list": {
+      "configSignals": [
+        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_classroom_search": {
+      "configSignals": [
+        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "whu_http": {
+      "configSignals": [
+        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+      ],
+      "optional": true,
       "sideEffecting": true
     },
     "whu_browser": {
@@ -468,8 +538,13 @@ Gateway 配置（`~/.openclaw/openclaw.json`）：
   },
   tools: {
     profile: "messaging",
-    alsoAllow: ["whu_http"],
-    deny: ["whu_browser", "luotopia_api"]
+    // 封装工具默认可用；兜底工具默认关闭
+    alsoAllow: [
+      "luotopia_timetable_current",
+      "luotopia_scores_list",
+      "luotopia_classroom_search"
+    ],
+    deny: ["whu_http", "whu_browser", "luotopia_api"]
   }
 }
 ```
@@ -570,22 +645,64 @@ export class LuotopiaChannelClient {
 - 只处理 `dmPolicy` 允许的 sender；未知 sender 直接拒绝；
 - 插件不保存 WHU token，只在工具执行时按需向 Server 取。
 
-### 6.14 工具插件实现（代码骨架）
+### 6.14 工具插件实现（封装工具优先）
 
-与飞书的 `registerTool(factory, {name, workspaceAccess})` 同构：工厂在每次调用时拿上下文，检查配置与 sender，返回工具对象或 `null`。
+两种暴露方式：
+
+- **MCP（推荐）**：Gateway 配置 `mcp.servers.luotopia` 指向服务端 `/mcp`，封装工具由服务端直接提供，不需要本节代码；
+- **工具插件薄转发**：Gateway 插件把每个封装工具转发到服务端内部 API（本节骨架）。兜底 `whu_http` 也在这里注册，默认关闭。
+
+与飞书的 `registerTool(factory, {name, workspaceAccess})` 同构：工厂在每次调用时拿上下文，检查 sender，返回工具对象或 `null`。
 
 ```ts
 // src/tools/register.ts
-import { Type } from "typebox";
-import { registerWhuHttp } from "./whu_http";
-import { registerLuotopiaApi } from "./luotopia_api";
+import { registerTimetable } from "./timetable";
+import { registerScores } from "./scores";
+import { registerClassroom } from "./classroom";
+import { registerWhuHttp } from "./whu_http";   // 兜底，默认不注册
 
-export function registerLuotopiaTools(api, config, channel) {
-  registerWhuHttp(api, config, channel);
-  if (config.enableLuotopiaApi) registerLuotopiaApi(api, config);
+export function registerLuotopiaTools(api, config) {
+  registerTimetable(api, config);
+  registerScores(api, config);
+  registerClassroom(api, config);
+  if (config.enableWhuHttp) registerWhuHttp(api, config);
   // whu_browser 默认不注册，按需开启
 }
 ```
+
+封装工具薄壳示例（服务端执行，Gateway 不接触 WHU 会话）：
+
+```ts
+// src/tools/timetable.ts
+import { Type } from "typebox";
+
+export function registerTimetable(api, config) {
+  api.registerTool(
+    (ctx) => {
+      const sender = ctx.requester?.sender ?? ctx.sender;
+      if (!sender?.startsWith("luotopia:")) return null;
+      return {
+        name: "luotopia_timetable_current",
+        label: "Current timetable",
+        description: "查询当前用户本学期课表。只读。",
+        parameters: Type.Object({}),
+        resultContentSource: "network",
+        async execute() {
+          const userId = sender.slice("luotopia:".length);
+          const res = await fetch(
+            `${config.baseUrl}/internal/openclaw/tools/timetable_current?user_id=${encodeURIComponent(userId)}`,
+            { headers: { "X-Service-Token": config.serviceToken } },
+          );
+          return { content: await res.text(), isError: !res.ok };
+        },
+      };
+    },
+    { name: "luotopia_timetable_current", workspaceAccess: "read" },
+  );
+}
+```
+
+以下为兜底工具 `whu_http` 的实现（仅当封装缺失、管理员显式开启时注册）：
 
 ```ts
 // src/tools/whu_http.ts
@@ -652,11 +769,12 @@ export async function fetchWhuSession(config, userId: string) {
 
 要点：
 
+- 默认只注册封装工具（`luotopia_*`），它们调用服务端内部 API，**Gateway 不接触 WHU 会话**；
+- `whu_http` 是兜底：默认不注册，开启后才会调用 `fetchWhuSession` 取会话；
 - 工具名、描述、schema 决定模型能否正确调用（与飞书工具一致：描述写给模型看）；
 - `sideEffecting: true`（manifest）使 OpenClaw 把工具视为可写工具，配合审批；
-- 工具实现只在 Gateway 进程内，不把 cookie 放进返回值；
-- `workspaceAccess` 与工具策略（`tools.allow`）配合，默认只放开 `whu_http`；
-- 写操作（POST）在工具内部检查 `params.method !== "GET"` 时要求审批上下文；具体审批 API 以 OpenClaw plugin-sdk 为准（`operator.approvals` 事件与 `approval.resolve`）。
+- `workspaceAccess` 与工具策略（`tools.allow`）配合；
+- 写操作（POST）在工具内部检查审批上下文；具体审批 API 以 OpenClaw plugin-sdk 为准（`operator.approvals` 事件与 `approval.resolve`）。
 
 ### 6.15 App 端代码改动
 
@@ -708,8 +826,16 @@ src/Luotopia-server/internal/modules/openclaw/
 │  ├─ app/service.go
 │  └─ infra/gorm_repository.go
 ├─ session/
-│  └─ internal.go              # /internal/openclaw/whu-session
-└─ market/                     # 无（线 A 插件市场不动）
+│  └─ internal.go              # /internal/openclaw/whu-session（仅兜底工具使用）
+├─ tools/                      # 封装工具（首选）
+│  ├─ register.go              # 统一注册；同时供内部 API 与 MCP 使用
+│  ├─ timetable.go
+│  ├─ scores.go
+│  ├─ classroom.go
+│  ├─ weather.go
+│  ├─ notification.go
+│  └─ transport.go             # /internal/openclaw/tools/{name}
+└─ mcp/                        # 可选：/mcp（Streamable HTTP）
 ```
 
 数据表（在 6.2 基础上补充）：
@@ -754,8 +880,10 @@ API：
 | App | POST/DELETE/GET | `/openclaw/whu-session` | 上报/撤销/查看授权 |
 | Channel | GET | `/openclaw/channel/stream` | Gateway 插件订阅消息 |
 | Channel | POST | `/openclaw/channel/messages` | Gateway 插件回传回复/工具卡片 |
-| Internal | GET | `/internal/openclaw/whu-session` | Gateway 工具取 token（服务间凭证） |
+| Internal | GET/POST | `/internal/openclaw/tools/{name}` | 封装工具调用（服务间凭证；服务端执行，token 不离开服务端） |
+| Internal | GET | `/internal/openclaw/whu-session` | 兜底工具取 token（仅 whu_http 使用） |
 | Internal | POST | `/internal/openclaw/sender-links` | 首次授权建立 sender 映射 |
+| MCP | POST | `/mcp` | 可选：封装工具经 MCP 暴露为 `luotopia__<tool>` |
 
 鉴权：
 
@@ -768,7 +896,7 @@ API：
 
 1. App 发消息 → 写入 `openclaw_messages(role=user)` → 放入该用户 channel 队列（Redis List/Stream；无 Redis 时用 DB + 轮询）；
 2. Gateway channel 插件从 `/openclaw/channel/stream` 收到消息（带 `sender`、`conversationId`）；
-3. 插件投递给 agent；agent 调 `whu_http`；
+3. 插件投递给 agent；agent 调封装工具（如 `timetable_current`，未封装场景才用 `whu_http`）；
 4. 工具调 `/internal/openclaw/whu-session` 取 token，访问 WHU；
 5. agent 回复 → 插件 `POST /openclaw/channel/messages`；
 6. Server 写 `openclaw_messages(role=assistant)` 并通过 `/stream` 推给 App。
@@ -785,7 +913,7 @@ API：
  |                  |------------------>| 写库 + 入队                |                        |
  |                  |                   |---- stream 推送 ---------->|                        |
  |                  |                   |                            | 投递给 agent           |
- |                  |                   |                            | 调用 whu_http          |
+ |                  |                   |                            | 调用封装工具            |
  |                  |                   |<-- 内部取 token -----------|                        |
  |                  |                   |--- 会话 ------------------>|                        |
  |                  |                   |                            |--- 携带 Cookie ------>|
@@ -999,32 +1127,36 @@ channel 模式下不再有“设备配对”，改为两级绑定：
 
 **回退**：禁用插件或移除配置；线 A 不受影响。
 
-### N4 工具插件 `whu_http` 只读（预计 1 周）
+### N4 服务端封装工具与工具暴露面（预计 1–2 周）
 
-**目标**：agent 能通过工具读取 WHU 数据，token 不离开工具执行路径。
+**目标**：能封装的校园能力由服务端实现，OpenClaw 直接调用；WHU 会话不离开服务端。
 
-**Gateway 侧**
+**服务端**
 
-- `tools/register.ts`：`api.registerTool(factory, {name, workspaceAccess})` 工厂，与飞书 `registerTool` 同构；
-- `tools/whu_http.ts`：
-  - 从 `ctx.requester.sender` 取 `luotopia:<user_id>`；
-  - 调内部接口取当前 WHU 会话；
-  - 域名白名单校验、私网/回环/IP 直连拒绝；
-  - 超时 15s、响应 1 MiB 上限；
-  - GET 默认可执行；POST 进入审批（N6）；
-  - 返回业务数据，不含 token；
-- 工具策略：`tools.allow` 只放开 `whu_http`，`whu_browser`/`luotopia_api` 默认 deny；
-- 错误码：`LOGIN_REQUIRED`、`HOST_NOT_ALLOWED`、`TIMEOUT`、`UPSTREAM_ERROR`。
+- 新增 `openclaw/tools/`：
+  - 实现 4–6 个只读工具：`timetable_current`、`scores_list`、`classroom_search`、`notifications_list`、`weather_current`、`school_timetable_search_courses`；
+  - 每个 handler 按 `user_id` 从 vault 取会话 → 调用上游 → 解析 → 返回结构化 JSON；
+  - 分页（默认 20、最大 50）、错误码、限流；
+- 暴露面（二选一，共用 handler）：
+  - **MCP `/mcp`（推荐）**：工具名 `luotopia__<tool>`；
+  - **内部 API + Gateway 薄转发**：`/internal/openclaw/tools/{name}`；
+- 兜底 `whu_http`：默认 deny、不注册；仅在未封装页面需要时由管理员开启。
+
+**Gateway 侧（若走薄转发）**
+
+- `tools/register.ts` 注册封装工具薄壳（`luotopia_*`），每个工具调用内部 API；
+- `tools/whu_http.ts` 兜底实现保留但默认不注册；
+- `tools.allow` 只放开封装工具。
 
 **验收**
 
-- 工具能读取课表/成绩/教室等只读接口（以实际可用接口为准）；
-- 非白名单域名被拒绝；
+- 模型可调用 `luotopia__timetable_current` 等工具，返回结构化课表/成绩/教室；
+- 兜底工具未开启时 Gateway 无直接访问 WHU 的能力；
 - 未授权用户返回 `LOGIN_REQUIRED`；
-- token 不出现在工具输入/输出/日志；
-- 审计可见每次调用（host/path/status）。
+- WHU 会话不出现在 Gateway 日志/工具结果；
+- 审计可见每次工具调用。
 
-**回退**：关闭工具注册。
+**回退**：关闭 MCP/工具注册；线 A 不受影响。
 
 ### N5 工具指示与只读场景验收（预计 3–5 天）
 
@@ -1216,7 +1348,7 @@ N1 → N7（绑定表）
 ### 11.2 待决问题
 
 1. “最高 token”精确指代：WHU CAS cookie 集合（默认）还是也包括 Luotopia JWT？
-2. Gateway 工具形态：已选定 OpenClaw 插件（与飞书 `registerTool` 同构）；MCP server 仅作为后续可选补充；
+2. 工具暴露面：封装工具优先；MCP `/mcp`（推荐）与 Gateway 薄转发插件二选一，需在 N4 前拍板；兜底 `whu_http` 默认关闭；
 3. 是否需要 `whu_browser`（无头浏览器）覆盖 JS 页面？
 4. 写操作允许清单（N5）与审批策略；
 5. N6 账户统一 UI 是否本期实施；
@@ -1359,7 +1491,7 @@ Accept: text/event-stream
 
 **服务端新增**
 
-- `internal/modules/openclaw/`（channel、token_vault、session、linked，见 6.16）
+- `internal/modules/openclaw/`（channel、token_vault、session、tools、mcp、linked，见 6.16）
 - `internal/database/migrations/openclaw/0001_openclaw_core.sql`
 - `internal/database/migrations/account/0003_linked_accounts.sql`
 
@@ -1390,7 +1522,7 @@ Accept: text/event-stream
 - `src/openclaw-plugin/src/index.ts`
 - `src/openclaw-plugin/src/channel/{client,inbound,outbound}.ts`
 - `src/openclaw-plugin/src/session.ts`
-- `src/openclaw-plugin/src/tools/{register,whu_http,whu_browser,luotopia_api}.ts`
+- `src/openclaw-plugin/src/tools/{register,timetable,scores,classroom,whu_http,whu_browser,luotopia_api}.ts`
 - 工具指示/skill 文档（N5）
 - Gateway 配置：`channels.luotopia`、`tools.allow`
 
@@ -1428,8 +1560,9 @@ Accept: text/event-stream
 
 **N4**
 
-- [ ] 白名单与私网拒绝
-- [ ] GET 只读可用
+- [ ] 封装工具（课表/成绩/教室/通知/天气）可用
+- [ ] 工具名 `luotopia__*` 与模型描述正确
+- [ ] 兜底工具默认关闭
 - [ ] token 不出现在任何输出
 
 **N5**
