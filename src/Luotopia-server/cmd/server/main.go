@@ -251,7 +251,7 @@ func registerOpenClaw(server *httpserver.Server, cfg config.Config, log *slog.Lo
 		School:        schoolTimetableSvc,
 		CourseReview:  courseReviewSvc,
 		WHU:           openclawwhu.NewClient(vault),
-	}, repo, log)
+	}, repo, log, cfg.OpenClaw.AllowWrites)
 
 	userGroup := server.ClientAPI().Group("/openclaw", httpserver.AuthMiddleware(cfg.Auth.AccessTokenSecret))
 	openclawtransport.NewUserHandler(vault, conv).Register(userGroup)

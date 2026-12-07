@@ -59,14 +59,15 @@ type toolHandler func(ctx context.Context, userID string, params map[string]any)
 
 // ToolRegistry 是服务端封装工具的统一注册与执行入口。
 type ToolRegistry struct {
-	repo     *infra.Repository
-	deps     ToolDeps
-	handlers map[string]toolHandler
-	log      *slog.Logger
+	repo        *infra.Repository
+	deps        ToolDeps
+	handlers    map[string]toolHandler
+	log         *slog.Logger
+	allowWrites bool
 }
 
-func NewToolRegistry(deps ToolDeps, repo *infra.Repository, log *slog.Logger) *ToolRegistry {
-	registry := &ToolRegistry{repo: repo, deps: deps, log: log, handlers: map[string]toolHandler{}}
+func NewToolRegistry(deps ToolDeps, repo *infra.Repository, log *slog.Logger, allowWrites bool) *ToolRegistry {
+	registry := &ToolRegistry{repo: repo, deps: deps, log: log, allowWrites: allowWrites, handlers: map[string]toolHandler{}}
 	registry.register("weather_current", registry.weatherCurrent)
 	registry.register("notifications_list", registry.notificationsList)
 	registry.register("school_timetable_search_courses", registry.schoolTimetableSearch)
@@ -87,6 +88,10 @@ func NewToolRegistry(deps ToolDeps, repo *infra.Repository, log *slog.Logger) *T
 	registry.register("sports_rules", registry.sportsRules)
 	registry.register("sports_bulletins", registry.sportsBulletins)
 	registry.register("sports_blacklist", registry.sportsBlacklist)
+	registry.register("sports_cancel_order", registry.sportsCancelOrder)
+	registry.register("sports_apply_refund", registry.sportsApplyRefund)
+	registry.register("sports_delete_order", registry.sportsDeleteOrder)
+	registry.register("app_open", registry.appOpen)
 	return registry
 }
 
@@ -495,6 +500,116 @@ func (r *ToolRegistry) sportsBlacklist(ctx context.Context, userID string, _ map
 		return nil, mapWhuError(err)
 	}
 	return result, nil
+}
+
+func (r *ToolRegistry) requireWrites() *ToolError {
+	if r.allowWrites {
+		return nil
+	}
+	return &ToolError{
+		Code:    ErrCodePermissionDenied,
+		Message: "写操作未在服务端启用（LUOTOPIA_OPENCLAW_ALLOW_WRITES=false）。",
+	}
+}
+
+func writeConfirmationNeeded(action, orderNo string) map[string]any {
+	return map[string]any{
+		"requires_confirmation": true,
+		"action":                action,
+		"order_no":              orderNo,
+		"message":               "写操作需要用户明确同意：请向用户复述操作与订单号，得到确认后以 confirm=true 再次调用。",
+	}
+}
+
+func (r *ToolRegistry) sportsCancelOrder(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	if err := r.requireWrites(); err != nil {
+		return nil, err
+	}
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	orderNo := strings.TrimSpace(paramString(params, "order_no"))
+	if orderNo == "" {
+		return nil, invalidArgument("缺少 order_no。")
+	}
+	if !paramBool(params, "confirm", false) {
+		return writeConfirmationNeeded("取消运动场馆订单", orderNo), nil
+	}
+	result, err := r.deps.WHU.SportsCancelOrder(ctx, userID, orderNo, paramString(params, "remark"))
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return map[string]any{"ok": true, "action": "cancel_order", "order_no": orderNo, "result": result}, nil
+}
+
+func (r *ToolRegistry) sportsApplyRefund(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	if err := r.requireWrites(); err != nil {
+		return nil, err
+	}
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	orderNo := strings.TrimSpace(paramString(params, "order_no"))
+	if orderNo == "" {
+		return nil, invalidArgument("缺少 order_no。")
+	}
+	if !paramBool(params, "confirm", false) {
+		return writeConfirmationNeeded("申请运动场馆订单退款", orderNo), nil
+	}
+	result, err := r.deps.WHU.SportsApplyRefund(ctx, userID, orderNo, paramString(params, "remark"))
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return map[string]any{"ok": true, "action": "apply_refund", "order_no": orderNo, "result": result}, nil
+}
+
+func (r *ToolRegistry) sportsDeleteOrder(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	if err := r.requireWrites(); err != nil {
+		return nil, err
+	}
+	if r.deps.WHU == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "WHU 抓取模块未启用。"}
+	}
+	orderNo := strings.TrimSpace(paramString(params, "order_no"))
+	if orderNo == "" {
+		return nil, invalidArgument("缺少 order_no。")
+	}
+	if !paramBool(params, "confirm", false) {
+		return writeConfirmationNeeded("删除运动场馆订单记录", orderNo), nil
+	}
+	result, err := r.deps.WHU.SportsDeleteOrder(ctx, userID, orderNo)
+	if err != nil {
+		return nil, mapWhuError(err)
+	}
+	return map[string]any{"ok": true, "action": "delete_order", "order_no": orderNo, "result": result}, nil
+}
+
+type appOpenTarget struct {
+	Path  string
+	Title string
+}
+
+var appOpenTargets = map[string]appOpenTarget{
+	"luojia_ecard":       {Path: "/campus/luojia-ecard", Title: "打开珞珈E卡"},
+	"ecard_payment_code": {Path: "/campus/ecard-payment-code", Title: "打开E卡付款码"},
+	"seat_reservation":   {Path: "/campus/seat-reservation", Title: "打开自习座位预约"},
+	"sports_reservation": {Path: "/campus/sports-reservation", Title: "打开运动场馆预约"},
+}
+
+// appOpen 不解锁任何 WebView 能力，只返回 App 内页面的深链，由用户手动打开。
+func (r *ToolRegistry) appOpen(_ context.Context, _ string, params map[string]any) (any, *ToolError) {
+	target := strings.TrimSpace(paramString(params, "target"))
+	entry, ok := appOpenTargets[target]
+	if !ok {
+		return nil, invalidArgument("target 必须是 luojia_ecard、ecard_payment_code、seat_reservation 或 sports_reservation。")
+	}
+	url := "luotopia://" + strings.TrimPrefix(entry.Path, "/")
+	return map[string]any{
+		"url":   url,
+		"title": entry.Title,
+		"instruction": "请在最终回复中以 Markdown 链接展示 url（例如 [打开珞珈E卡](luotopia://campus/luojia-ecard)）。" +
+			"用户点击后会在 App 内打开对应页面；这些页面的实际交互（付款码、选座、下单支付）必须由用户在 App 内完成，不要声称已代为执行。",
+	}, nil
 }
 
 func mapCourseReviewError(err error) *ToolError {

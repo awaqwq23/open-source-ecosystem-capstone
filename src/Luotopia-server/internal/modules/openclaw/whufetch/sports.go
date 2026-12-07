@@ -1,6 +1,7 @@
 package whufetch
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -265,5 +266,73 @@ func (c *Client) SportsBulletins(ctx context.Context, userID string, page, pageS
 func (c *Client) SportsBlacklist(ctx context.Context, userID string) (any, error) {
 	return c.withSportsSession(ctx, userID, func(session *sportsSession) (any, error) {
 		return c.sportsGet(ctx, session, "/api/GSUser/CheckBackList", nil)
+	})
+}
+
+func (c *Client) sportsSend(ctx context.Context, session *sportsSession, method, path string, body any) (any, error) {
+	payload, err := json.Marshal(body)
+	if err != nil {
+		return nil, &Error{Code: "invalid_argument", Message: "请求体序列化失败。"}
+	}
+	req, err := http.NewRequestWithContext(ctx, method, sportsHost+path, bytes.NewReader(payload))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json, text/plain, */*")
+	req.Header.Set("Authorization", "Bearer "+session.jwt)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Referer", session.referer)
+	req.Header.Set("User-Agent", sportsUserAgent)
+	resp, err := sportsHTTPClient.Do(req)
+	if err != nil {
+		return nil, classifyRequestError(ctx, err)
+	}
+	defer resp.Body.Close()
+	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 1024*1024))
+	if err != nil {
+		return nil, classifyRequestError(ctx, err)
+	}
+	return decodeSportsEnvelope(resp.StatusCode, respBody)
+}
+
+// SportsCancelOrder 取消订单（写操作）。
+func (c *Client) SportsCancelOrder(ctx context.Context, userID, orderNo, remark string) (any, error) {
+	if strings.TrimSpace(orderNo) == "" {
+		return nil, &Error{Code: "invalid_argument", Message: "缺少 order_no。"}
+	}
+	if strings.TrimSpace(remark) == "" {
+		remark = "操作取消"
+	}
+	return c.withSportsSession(ctx, userID, func(session *sportsSession) (any, error) {
+		return c.sportsSend(ctx, session, http.MethodPost, "/api/GSOrder/CancelOrder", map[string]any{
+			"version": 1, "orderNo": orderNo, "remark": remark,
+		})
+	})
+}
+
+// SportsApplyRefund 申请退款（写操作）。
+func (c *Client) SportsApplyRefund(ctx context.Context, userID, orderNo, remark string) (any, error) {
+	if strings.TrimSpace(orderNo) == "" {
+		return nil, &Error{Code: "invalid_argument", Message: "缺少 order_no。"}
+	}
+	if strings.TrimSpace(remark) == "" {
+		remark = "操作取消"
+	}
+	return c.withSportsSession(ctx, userID, func(session *sportsSession) (any, error) {
+		return c.sportsSend(ctx, session, http.MethodPost, "/api/GSOrder/ApplyRefund", map[string]any{
+			"version": 1, "orderNo": orderNo, "remark": remark,
+		})
+	})
+}
+
+// SportsDeleteOrder 删除订单记录（写操作）。
+func (c *Client) SportsDeleteOrder(ctx context.Context, userID, orderNo string) (any, error) {
+	if strings.TrimSpace(orderNo) == "" {
+		return nil, &Error{Code: "invalid_argument", Message: "缺少 order_no。"}
+	}
+	return c.withSportsSession(ctx, userID, func(session *sportsSession) (any, error) {
+		return c.sportsSend(ctx, session, http.MethodDelete, "/api/GSOrder/DeleteOrder", map[string]any{
+			"version": 1, "orderNo": orderNo,
+		})
 	})
 }

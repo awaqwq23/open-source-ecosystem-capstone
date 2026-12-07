@@ -37,6 +37,8 @@ type OpenClawConfig struct {
 	ServiceToken string
 	// SessionTTL WHU 会话托管有效期上限。
 	SessionTTL time.Duration
+	// AllowWrites 是否允许写工具（场馆取消/退款/删除订单）。默认关闭。
+	AllowWrites bool
 }
 
 type InfoConfig struct {
@@ -174,6 +176,7 @@ func Load() Config {
 			ChannelToken: optionalEnv("LUOTOPIA_OPENCLAW_CHANNEL_TOKEN", ""),
 			ServiceToken: optionalEnv("LUOTOPIA_OPENCLAW_SERVICE_TOKEN", ""),
 			SessionTTL:   optionalDurationEnv("LUOTOPIA_OPENCLAW_SESSION_TTL", 1800),
+			AllowWrites:  optionalBoolEnv("LUOTOPIA_OPENCLAW_ALLOW_WRITES", false),
 		},
 		Info: InfoConfig{
 			CommunityRepoOwner:    optionalEnv("LUOTOPIA_INFO_COMMUNITY_REPO_OWNER", "Enchograph"),
