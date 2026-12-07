@@ -157,46 +157,8 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     }
   }
 
-  Future<void> _showSectionMenu(BuildContext context) {
-    return ui.openSheet<void>(
-      context: context,
-      position: ui.OverlayPosition.bottom,
-      builder: (sheetContext) => AppSheetEntrance(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: RadioGroup<String>(
-            groupValue: _section,
-            onChanged: (value) {
-              if (value == null) return;
-              setState(() => _section = value);
-              ui.closeDrawer(sheetContext);
-            },
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '插件广场',
-                  style: Theme.of(
-                    sheetContext,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 16),
-                ..._sections.map(
-                  (section) => RadioListTile<String>(
-                    value: section,
-                    title: Text(section),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _showMoreMenu(BuildContext context) {
+  Future<void> _showMenu(BuildContext context) {
+    final standalone = widget.onInstall != null;
     return ui.openSheet<void>(
       context: context,
       position: ui.OverlayPosition.bottom,
@@ -214,22 +176,68 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 16),
+              if (standalone) ...[
+                RadioGroup<String>(
+                  groupValue: _section,
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _section = value);
+                    ui.closeDrawer(sheetContext);
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ..._sections.map(
+                        (section) => RadioListTile<String>(
+                          value: section,
+                          title: Text(section),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Divider(height: 1),
+                const SizedBox(height: 8),
+              ],
               ListTile(
-                leading: const Icon(AppIcons.settingsOutlined),
-                title: const Text('高级管理'),
+                leading: const Icon(AppIcons.refresh),
+                title: const Text('刷新仓库'),
+                enabled: !_loading,
                 onTap: () {
                   ui.closeDrawer(sheetContext);
-                  context.push('/market/manage');
+                  _refresh(force: true);
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.sync_outlined),
-                title: const Text('用户数据备份与恢复'),
-                onTap: () {
-                  ui.closeDrawer(sheetContext);
-                  context.push('/settings/data-updates');
-                },
-              ),
+              if (widget.onFile != null)
+                ListTile(
+                  leading: const Icon(AppIcons.import),
+                  title: const Text('导入插件文件'),
+                  enabled: !widget.working,
+                  onTap: () {
+                    ui.closeDrawer(sheetContext);
+                    widget.onFile!();
+                  },
+                ),
+              if (standalone)
+                ListTile(
+                  leading: const Icon(AppIcons.settingsOutlined),
+                  title: const Text('高级管理'),
+                  onTap: () {
+                    ui.closeDrawer(sheetContext);
+                    context.push('/market/manage');
+                  },
+                ),
+              if (standalone)
+                ListTile(
+                  leading: const Icon(Icons.sync_outlined),
+                  title: const Text('用户数据备份与恢复'),
+                  onTap: () {
+                    ui.closeDrawer(sheetContext);
+                    context.push('/settings/data-updates');
+                  },
+                ),
             ],
           ),
         ),
@@ -367,41 +375,15 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
           context,
           title: standalone ? _section : '插件广场',
           trailing: [
-            if (standalone)
-              Builder(
-                builder: (buttonContext) => ui.Tooltip(
-                  tooltip: (context) => const Text('切换分区'),
-                  child: ui.IconButton.ghost(
-                    icon: const Icon(AppIcons.openListTabs),
-                    onPressed: () => _showSectionMenu(buttonContext),
-                  ),
+            Builder(
+              builder: (buttonContext) => ui.Tooltip(
+                tooltip: (context) => const Text('插件广场菜单'),
+                child: ui.IconButton.ghost(
+                  icon: const Icon(AppIcons.openListTabs),
+                  onPressed: () => _showMenu(buttonContext),
                 ),
-              ),
-            ui.Tooltip(
-              tooltip: (context) => const Text('刷新仓库'),
-              child: ui.IconButton.ghost(
-                icon: const Icon(AppIcons.refresh),
-                onPressed: _loading ? null : () => _refresh(force: true),
               ),
             ),
-            if (widget.onFile != null)
-              ui.Tooltip(
-                tooltip: (context) => const Text('导入插件文件'),
-                child: ui.IconButton.ghost(
-                  icon: const Icon(AppIcons.import),
-                  onPressed: widget.working ? null : widget.onFile,
-                ),
-              ),
-            if (standalone)
-              Builder(
-                builder: (buttonContext) => ui.Tooltip(
-                  tooltip: (context) => const Text('更多管理操作'),
-                  child: ui.IconButton.ghost(
-                    icon: const Icon(AppIcons.moreActions),
-                    onPressed: () => _showMoreMenu(buttonContext),
-                  ),
-                ),
-              ),
           ],
         ),
       ],
