@@ -63,7 +63,6 @@ type InfoConfig struct {
 	FetchBatchSize        int
 	InitialSeedDays       int
 	WHUSeedPages          int
-	XiaohongshuToken      string
 }
 
 type WeatherConfig struct {
@@ -211,7 +210,6 @@ func Load() Config {
 			FetchBatchSize:        optionalIntEnv("LUOTOPIA_INFO_FETCH_BATCH_SIZE", 100),
 			InitialSeedDays:       optionalIntEnv("LUOTOPIA_INFO_INITIAL_SEED_DAYS", 30),
 			WHUSeedPages:          optionalIntEnv("LUOTOPIA_INFO_WHU_SEED_PAGES", 3),
-			XiaohongshuToken:      optionalEnv("LUOTOPIA_INFO_XHS_JUSTONEAPI_TOKEN", ""),
 		},
 		SMS: SMSConfig{
 			TencentSecretID:   declaredEnv("LUOTOPIA_TENCENT_SMS_SECRET_ID"),

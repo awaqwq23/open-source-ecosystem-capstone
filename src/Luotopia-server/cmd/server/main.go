@@ -380,22 +380,16 @@ func registerInfo(ctx context.Context, server *httpserver.Server, cfg config.Con
 		)
 	}
 
-	var xhsFetcher infoapp.Fetcher
-	if cfg.Info.XiaohongshuToken != "" {
-		xhsFetcher = infoinfra.NewXiaohongshuFetcher(cfg.Info.XiaohongshuToken)
-	}
-
 	service := infoapp.NewService(infoapp.ServiceConfig{
-		Repository:         repo,
-		Community:          community,
-		Archive:            archive,
-		RSSFetcher:         infoinfra.NewRSSFetcher(),
-		WHUFetcher:         infoinfra.NewWHUNewsFetcher(cfg.Info.WHUSeedPages),
-		XiaohongshuFetcher: xhsFetcher,
-		Logger:             log,
-		FetchWorkers:       cfg.Info.FetchWorkers,
-		FetchBatchSize:     cfg.Info.FetchBatchSize,
-		InitialSeedDays:    cfg.Info.InitialSeedDays,
+		Repository:      repo,
+		Community:       community,
+		Archive:         archive,
+		RSSFetcher:      infoinfra.NewRSSFetcher(),
+		WHUFetcher:      infoinfra.NewWHUNewsFetcher(cfg.Info.WHUSeedPages),
+		Logger:          log,
+		FetchWorkers:    cfg.Info.FetchWorkers,
+		FetchBatchSize:  cfg.Info.FetchBatchSize,
+		InitialSeedDays: cfg.Info.InitialSeedDays,
 	})
 	infotransport.NewHandler(service).Register(server.ClientAPI())
 

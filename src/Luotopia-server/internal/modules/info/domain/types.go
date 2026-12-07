@@ -19,10 +19,9 @@ const (
 type Strategy string
 
 const (
-	StrategyArchive     Strategy = "archive"
-	StrategyRSS         Strategy = "rss"
-	StrategyWHUNews     Strategy = "whu_news"
-	StrategyXiaohongshu Strategy = "xiaohongshu"
+	StrategyArchive Strategy = "archive"
+	StrategyRSS     Strategy = "rss"
+	StrategyWHUNews Strategy = "whu_news"
 )
 
 type Origin string
@@ -43,7 +42,6 @@ var (
 	ErrArchiveDisabled       = errors.New("info: wechat archive is not configured")
 	ErrRSSDisabled           = errors.New("info: rss fetcher is not configured")
 	ErrWHUNewsDisabled       = errors.New("info: whu news fetcher is not configured")
-	ErrXiaohongshuDisabled   = errors.New("info: xiaohongshu fetcher is not configured")
 	ErrUnsupportedStrategy   = errors.New("info: unsupported source strategy")
 	ErrInvalidCursor         = errors.New("info: invalid cursor")
 	ErrInvalidSourceArgument = errors.New("info: invalid source argument")
