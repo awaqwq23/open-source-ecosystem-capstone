@@ -16,9 +16,11 @@
 2. **数据**：插件数据（storage）以服务端为权威，App 只保留只读缓存；
 3. **分发**：插件市场与包管理由服务端托管，App 不再直连 Git 仓库；
 4. **调用**：服务端建立统一 Tool Registry，同一份能力同时供 App（REST）、OpenClaw（MCP）与后续 SDK 调用；
-5. **配对**：OpenClaw 设备采用一次配对永久有效的绑定方式（对标飞书/QQ 扫码登录体验），详见第 9 章。
+5. **配对**：OpenClaw 设备采用一次配对永久有效的绑定方式（对标飞书/QQ 扫码登录体验），详见第 10 章。
 
-分期按 M0–M9 执行，M0–M4 完成后 App 不再执行任何插件脚本；M5–M6 补齐校园数据类插件；M7–M8 完成市场与统一调用层；M9 清理本地运行时。
+分期按 **P（前置）→ M0–M9** 执行：P 为账户统一与 WHU 绑定预步骤，是后续服务端化的先决条件；M0–M4 完成后 App 不再执行任何插件脚本；M5–M6 补齐校园数据类插件；M7–M8 完成市场与统一调用层；M9 清理本地运行时。
+
+> **预步骤定位**：第 8 章“账户统一与 WHU 绑定”不新增产品功能，它的唯一目的是让后续应用逻辑迁移到服务端后**有一个唯一、稳定的用户主体可以归属**。服务端的插件状态、插件数据、个人课表、AI 会话、审计与配额全部以 Luotopia `user_id` 为键；WHU 教务账户降级为该主体下的绑定授权项，不再承担登录身份。未完成 P 不进入 M0。
 
 ---
 
@@ -32,6 +34,7 @@
 4. 保留现有插件包协议：`manifest.json` + `main.js` + `LICENSE.txt`、`schemaVersion/apiVersion = 1`、view JSON 节点类型不变，已有插件与测试可直接复用。
 5. 原生校园功能（成绩、空闲教室、课评、场馆等）按同一注册表收敛为“原生插件/工具”，消除 App 直连实现。
 6. OpenClaw 配对一次完成、永久有效，用户无需在 Gateway 侧反复批准。
+7. 账户体系统一：唯一登录主体为 Luotopia 账户；WHU 教务账户作为其下的绑定授权项（linked account），这是全部服务端迁移能够生效的前置条件（第 8 章）。
 
 ### 1.2 非目标
 
@@ -121,6 +124,7 @@
 3. **插件数据在本地 `state.json`**。迁移必须幂等、可回滚，且兼容备份 schema 1/2。
 4. **市场直连 Git 仓库**（`LUOTOPIA_PLUGIN_REPOSITORY`）。服务端化后 App 只信服务端目录与包。
 5. **无统一工具面**。MCP 文档所需的 `luotopia__*` 工具需要服务端注册表，不能每个插件手写一遍。
+6. **账户主体不唯一**。当前 App 同时存在 Luotopia 账户与 WHU 认证（`features/whu_auth`）两套登录态，服务端化后无法确定插件数据、个人课表与 AI 会话归属于谁。必须先完成第 8 章的账户统一预步骤。
 
 ---
 
@@ -210,8 +214,10 @@
 | D8 | 布局状态 | 服务端保存，App 本地缓存 | 多设备一致；离线仍可渲染上次布局 |
 | D9 | 备份兼容 | 服务端提供导入接口，接受现有 schema 1/2 | 不要求用户手动重建插件数据 |
 | D10 | 已安装外部插件 | 服务端执行 + 服务端保存包 | App 卸载重装不再丢数据 |
-| D11 | OpenClaw 配对 | setup code / 配对码一次完成，deviceToken 永久保存 | 不做每连接审批；不长期保存共享 operator token（见第 9 章） |
+| D11 | OpenClaw 配对 | setup code / 配对码一次完成，deviceToken 永久保存 | 不做每连接审批；不长期保存共享 operator token（见第 10 章） |
 | D12 | 工具命名 | MCP 侧 `luotopia__<tool>`；服务端内部名不带前缀 | 与 openclaw 文档一致，避免网关侧改名 |
+| D13 | 账户主体 | **Luotopia 账户是唯一登录主体**；WHU 教务账户为 `linked account`（provider = `whu-cas`），只做数据授权，不做登录 | 不保留双账户体系：服务端数据归属、审计、配额、MCP per-requester 都需要单一 user_id；双体系会让每个模块都要处理身份歧义 |
+| D14 | 绑定实现 | 优先服务端 CAS / WebView 回调完成授权；绝不明文存储教务密码；过渡期允许 App 上传已导入会话 | 参照开放银行“授权而非代持密码”；超级课程表式“学号+密码抓取”仅作体验参考，不作为目标形态（见 8.2） |
 
 ### 4.2 goja 执行器约束
 
@@ -393,7 +399,7 @@ CREATE TABLE plugin_tool_calls (
 2. **能力实现**：
    - `storage` → `user_plugin_data`；`set/remove` 仅允许在 `onAction`（或工具调用）中；
    - `http.request` → 服务端出网代理：仅 HTTPS、域名精确白名单（来自 manifest `networkHosts`）、禁私网/回环/元数据地址、10s 超时、响应 ≤ 1 MiB；
-   - `schoolTimetable` → `personal_timetable` 模块（M5 前返回 `login_required`/空）；
+   - `schoolTimetable` → `personal_timetable` 模块；未绑定 WHU 或会话过期时返回 `LOGIN_REQUIRED`（见 8.5）；
    - `openView` → 返回 `nextView` 字段，App 端跳转逻辑不变。
 3. **资源限制**：CPU 500ms 中断、调用 15s、宿主调用 32 次、挂起 16、参数/结果 256 KiB、view 100 节点；每用户每分钟 render/action 60 次、每个插件 30 次（令牌桶，Redis 可选，降级为进程内）。
 4. **隔离**：每请求独立 Runtime；用户态、脚本、数据不跨请求共享；`generation` 变更（启停/更新/配置变更）使旧会话失效。
@@ -621,18 +627,162 @@ App 端入口：设置 → 数据更新与备份 → “导入本机插件数据
 - 服务端恢复时：市场包按 digest 从市场取回；无法取回的标记 `UPDATE_FAILED` 并在响应中列出，不阻塞其余插件；
 - 用户上传包（`source = external` 且非市场）需重新上传，界面给出清单。
 
-### 7.4 未登录用户策略（待拍板）
+### 7.4 未登录用户策略
 
 两个选项：
 
 1. **要求登录**（推荐）：插件功能属于账号能力；未登录时校园页显示内置原生卡与登录引导。实现简单、数据一致；
 2. **设备匿名账户**：首次启动生成设备 ID，服务端匿名账号承载数据；后续绑定正式账号时合并。实现复杂、跨设备差。
 
-本文档按选项 1 编写；若选 2，需在 M1 增加匿名账号与合并接口。
+本文档按选项 1 编写，并依赖第 8 章的账户统一：登录主体唯一为 Luotopia 账户，WHU 教务是绑定项而不是登录方式。若改选 2，需在 M1 增加匿名账号与合并接口，并重新评估绑定表的主键设计。
 
 ---
 
-## 8. 分步实施计划
+## 8. 账户统一与 WHU 绑定（预步骤）
+
+> **定位：预步骤，不是功能交付。** 本章的唯一目的是让后续“应用逻辑迁移到服务端”能够生效：服务端必须有一个唯一、稳定的用户主体，插件状态、插件数据、个人课表、AI 会话、审计与配额才有归属。WHU 教务系统账户从“另一套登录身份”降级为这个主体下的**绑定授权项**（linked account），只提供数据访问，不承担登录。未完成本章不进入 M0。
+
+### 8.1 目标与原则
+
+1. **唯一身份**：登录、会话、数据归属、积分/配额全部以 Luotopia `user_id` 为准；
+2. **绑定即授权**：绑定要明确用途（课表/成绩/教室/场馆）、scope、期限，可随时解绑；
+3. **不存密码**：服务端只保存加密后的 CAS 会话/票据与元数据，绝不明文存储教务密码；
+4. **显式绑定**：由用户主动发起，绑定前必须实际登录成功；不基于邮箱、学号或昵称自动合并账户；
+5. **唯一绑定**：一个 WHU 学号只能绑定一个 Luotopia 账户；一个 Luotopia 账户在同一 provider 下只保留一个绑定；
+6. **可解绑、可过期、可审计**：解绑、CAS 失效、主账户删除都有明确语义与审计记录。
+
+### 8.2 先例与设计依据
+
+本设计不是新发明，商业软件里有成熟参照，取三者之长：
+
+| 参照 | 采用的规则 |
+| --- | --- |
+| **Auth0 / Okta Account Linking** | 主账户 + `identities[]`；用户主动链接；链接时对两个身份都做认证；只链接已验证身份；删除主账户连带清理链接；禁止基于邮箱自动合并（防账号接管） |
+| **开放银行 / Mint + Plaid 账户聚合** | 外部账户是主账户下的授权数据源，不是登录方式；绑定前展示用途与 scope；同意看板；一键撤销；定期重新认证；只读优先 |
+| **超级课程表 / WakeUp 课程表（校园产品先例）** | 主账户为手机号/第三方登录，教务系统作为“导入数据源”绑定（选学校 → 学号 + 教务密码 → 导入）；可重复刷新、支持 SSO/扫码替代。该形态验证了校园场景可行性，但其“密码抓取”只作为体验参考，不作为目标安全模型 |
+| **Connected Accounts UX 模式** | 每个 provider 一行：图标、状态徽章（未绑定/已绑定/需重新认证）、同步时间；解绑二次确认；保留最后一种可用登录方式 |
+
+### 8.3 账户模型与数据表
+
+```sql
+CREATE TABLE user_linked_accounts (
+  id                    uuid PRIMARY KEY,
+  user_id               uuid NOT NULL,
+  provider              text NOT NULL,          -- whu-cas / whu-zhlj / whu-gym
+  subject               text NOT NULL,          -- 学号等机构内标识
+  status                text NOT NULL CHECK (status IN ('linked','expired','revoked')),
+  scopes                text[] NOT NULL,        -- timetable.read / score.read / classroom.read / gym.read
+  credential_ciphertext bytea,                  -- CAS 会话/票据，AES-GCM
+  credential_expires_at timestamptz,
+  linked_at             timestamptz NOT NULL DEFAULT now(),
+  last_verified_at      timestamptz,
+  UNIQUE (provider, subject),                   -- 一个学号只能绑定一个 Luotopia 账户
+  UNIQUE (user_id, provider)                    -- 每个 provider 每用户只保留一个绑定
+);
+
+CREATE TABLE linked_account_events (
+  id         bigserial PRIMARY KEY,
+  user_id    uuid NOT NULL,
+  provider   text NOT NULL,
+  action     text NOT NULL,                     -- link / unlink / verify / expire / delete
+  result     text NOT NULL,
+  detail     jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+```
+
+说明：
+
+- `provider` 预留 `whu-cas`（教务）、`whu-zhlj`（智慧珞珈）、`whu-gym`（场馆），首个实现只做 `whu-cas`；
+- 凭据加密密钥来自环境/Secret Manager，与数据库分离；解绑时清空 `credential_ciphertext`；
+- App 现有 `features/whu_auth` 的本地 CAS cookie 在绑定成功后清除（或保留为只读缓存并标记“已迁移”），不再作为服务端数据来源。
+
+### 8.4 绑定流程
+
+1. 设置 → 账户 → 已绑定账户 → “绑定武汉大学教务”；
+2. 展示授权摘要：用途（课表、成绩、空闲教室）、scope、有效期、可随时解绑；
+3. 登录环节（按优先级）：
+   - **A. 服务端托管登录/回调**（目标形态）：App 打开服务端 `/auth/linked-accounts/whu/start`，服务端完成 CAS 登录并接收回调，App 只负责展示 WebView；
+   - **B. App 上传已导入会话**（过渡形态）：App 在本地完成 WHU 登录后，把会话票据加密上传到 `POST /auth/linked-accounts/whu/session`；
+   - 不采用“App 收集学号密码明文上传”的形态；
+4. 服务端验证登录成功 → 写入 `user_linked_accounts`（`status = linked`）→ 触发一次课表/成绩同步（可选）；
+5. App 显示“已绑定 · 学号（脱敏）· 上次同步时间”，提供“立即同步”“解除绑定”。
+
+失败与冲突：
+
+- 登录取消/失败：不写入绑定；
+- 已存在同 provider 绑定：提示“替换”或先解绑；
+- 学号已被其他 Luotopia 账户绑定：拒绝，并提示联系管理员（防止共享账号）。
+
+### 8.5 解绑、过期与删除
+
+- **解绑**：`status = revoked`，清空凭据，停止同步；已导入数据默认保留展示并标注“已解绑，不再更新”，用户可选择删除；
+- **过期**：CAS 会话失效 → `status = expired`；校园能力返回 `LOGIN_REQUIRED`，提示重新认证，不自动重试登录；
+- **主账户删除**：级联删除绑定、凭据、个人课表、插件数据（与数据删除政策一致）；
+- **审计**：绑定、解绑、重新认证、过期、删除全部写 `linked_account_events`，日志脱敏。
+
+### 8.6 服务端设计
+
+- 模块：`internal/modules/account/linked/`（app/domain/infra/transport），并入 `registerAuth`；
+- API（全部要求 JWT）：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/auth/linked-accounts` | 列表：provider、subject（脱敏）、status、scopes、linked_at、last_verified_at |
+| POST | `/auth/linked-accounts/whu/start` | 发起绑定，返回登录 URL/state（形态 A） |
+| GET | `/auth/linked-accounts/whu/callback` | CAS 回调，服务端捕获会话（形态 A） |
+| POST | `/auth/linked-accounts/whu/session` | 上传已导入会话（形态 B，过渡） |
+| POST | `/auth/linked-accounts/{provider}/verify` | 重新认证/刷新会话 |
+| DELETE | `/auth/linked-accounts/{provider}` | 解绑 |
+
+- 校园能力模块（M5 个人课表、后续成绩/教室/场馆）只按 `user_id` 查询绑定与凭据，**不接收前端直接传入的 WHU 凭据**；
+- 与 `openclaw-delegation-implementation.md` 7.6 的 WHU 会话合并为同一模块，避免两套 CAS 实现。
+
+### 8.7 App 端改造
+
+- 登录/注册只保留 Luotopia 账户入口；
+- `features/whu_auth` 从“账户登录”改为“绑定/导入”入口，视觉与文案降级为设置项；
+- 设置页账户分组：**Luotopia 账户** / **已绑定账户（武汉大学教务）** / **设备与安全**；
+- 绑定管理页：状态徽章、学号脱敏、上次同步时间、立即同步、解绑二次确认（说明“解绑后将停止更新课表/成绩”）；
+- 最后登录方式保护：主账户至少保留手机/邮箱/密码一种可用方式（Luotopia 账户天然满足）；
+- 离线：绑定状态可缓存展示，绑定/解绑操作需联网。
+
+### 8.8 与后续阶段的依赖（为什么必须前置）
+
+| 阶段 | 依赖点 |
+| --- | --- |
+| M1 插件数据面 | 插件状态与数据按 `user_id` 落库；双账户体系下无法确定归属 |
+| M5 个人课表 | 个人课表以“绑定”为凭据单元与同步主体 |
+| M6 校园类插件 | 蹭课/课表空档/作业清单依赖绑定后的个人课表 |
+| M8 工具注册与 MCP | per-requester 身份、敏感工具授权以 Luotopia user_id 为准 |
+| openclaw 文档 P2/P4 | CAS 服务端会话与 per-requester OAuth 复用本模块 |
+
+依赖关系：`P → M0 → …`；P 未完成时，M1/M5/M6/M8 均不得开工。
+
+### 8.9 验收
+
+- 只用 Luotopia 账户即可登录并使用 App 基础功能，WHU 登录不再是独立入口；
+- 绑定 WHU 后课表/成绩同步可用；未绑定时相关能力返回 `LOGIN_REQUIRED`；
+- 同一学号无法绑定第二个 Luotopia 账户；同一账户重复绑定被拦截；
+- 解绑后停止同步，已导入数据保留展示并标注；
+- 删除主账户级联清理绑定与数据；
+- 绑定、解绑、过期、重新认证均有审计事件；
+- 本地不保存 WHU 密码，服务端凭据为密文。
+
+### 8.10 风险
+
+| 风险 | 缓解 |
+| --- | --- |
+| 学校合规：服务端代持 CAS 会话可能违反校规 | 只读 scope、可撤销、不存密码、逐次授权说明；上线前与用户确认合规口径 |
+| CAS 协议变更/反爬导致会话频繁失效 | `expired` 状态 + 重新认证入口，不自动重试 |
+| 账号共享/串号 | `UNIQUE(provider, subject)` + 审计 + 异常提示 |
+| 绑定实现选型未定（形态 A/B） | M5 前拍板；A 为目标，B 为过渡，二者 API 兼容 |
+
+---
+
+## 9. 分步实施计划
+
+> 以下全部以第 8 章预步骤（账户统一与 WHU 绑定）完成为前提；P 未完成时不进入 M0。
 
 约定：
 
@@ -761,7 +911,7 @@ App 端入口：设置 → 数据更新与备份 → “导入本机插件数据
 
 **目标**：`schoolTimetable.*` 能力在服务端可用。
 
-**前置**：确认采用“App 上传已导入课表”（推荐，快）还是“服务端 CAS 登录”（对齐 openclaw 文档 P2）。
+**前置**：第 8 章（P）账户统一与 WHU 绑定完成；个人课表来源按 8.4 的绑定形态 A/B 选择（A 服务端托管登录、B App 上传会话），两者 API 兼容。未绑定用户调用个人课表接口返回 `LOGIN_REQUIRED`。
 
 **服务端**
 
@@ -880,29 +1030,31 @@ App 端入口：设置 → 数据更新与备份 → “导入本机插件数据
 ### 依赖关系
 
 ```text
-M0 → M1 → M2 → M3 → M4
-              └→ M5 → M6
+P → M0 → M1 → M2 → M3 → M4
+                └→ M5 → M6
+P ──────────────→ M5
 M1 → M7
 M2/M5 → M8
 M3/M4 → M9
 ```
 
-- M5 可与 M4 并行；
+- **P（账户统一与 WHU 绑定）是全部后续阶段的前置**：没有唯一 `user_id` 主体，M1 数据面无法落库；
+- M5 可与 M4 并行，但两条线都依赖 P；
 - M7 依赖 M1 数据面与 M2 执行器；
 - M8 依赖 M2 执行器与 M5 个人课表（原生工具）；
 - M9 必须在 M4 与 M6 完成后执行。
 
 ---
 
-## 9. 配对与设备绑定（一次配对永久）
+## 10. 配对与设备绑定（一次配对永久）
 
 > 本章改写在 `openclaw-delegation-implementation.md` 5.1/6.3 的配对部分，替代“每次连接需 Gateway 审批、1008 关闭后手动重连”的旧设计。
 
-### 9.1 体验目标
+### 10.1 体验目标
 
 对标飞书/QQ 的设备绑定：用户**只做一次**配对动作（输入配对码或扫码），之后任意时间打开 App 都直接连接，不再需要在 Gateway 侧执行 `devices approve`，也不需要重复输入 token。
 
-### 9.2 技术流程（按优先级）
+### 10.2 技术流程（按优先级）
 
 **方案 A：setup code 一次配对（首选）**
 
@@ -928,7 +1080,7 @@ M3/M4 → M9
 
 > 注意：不要在收到 `NOT_PAIRED` 后关闭 socket 再轮询重连；官方语义是同一 socket 上等待 `device.pair.resolved`，收到后 Gateway 才关闭该连接。
 
-### 9.3 持久化与撤销
+### 10.3 持久化与撤销
 
 - 保存内容：`deviceToken`、`scopes`、`gatewayUrl`、`deviceId`、`role`、`signedAt`（诊断用）；
 - 私钥只存本机 secure storage，永不上传；
@@ -936,7 +1088,7 @@ M3/M4 → M9
 - 换机/重装：重新走一次方案 A 或 B；旧设备凭据由用户在 Gateway 撤销；
 - token 失效（`AUTH_TOKEN_MISMATCH`）时不自动降级为共享 token，提示重新配对。
 
-### 9.4 连接状态机
+### 10.4 连接状态机
 
 ```text
 disconnected
@@ -952,7 +1104,7 @@ disconnected
 - `pairingRequired` 不自动重连、不发起新请求；
 - 已绑定设备断线走 `reconnecting`，重连后按 openclaw 文档 5.1 的恢复顺序（`sessions.subscribe`、`chat.history` 对账）。
 
-### 9.5 错误与提示
+### 10.5 错误与提示
 
 | 场景 | 提示 |
 | --- | --- |
@@ -963,7 +1115,7 @@ disconnected
 | 协议不匹配（1002） | “Gateway 版本不兼容，请升级客户端或 Gateway” |
 | 网络不可达 | 保留已填 URL，允许手动重试 |
 
-### 9.6 与 Gateway 版本的兼容
+### 10.6 与 Gateway 版本的兼容
 
 - 启动时读取 `hello-ok.protocol` 与 `auth.scopes`，与本地能力比对；
 - 配对流程优先探测 setup code 支持：连接设置页提供“扫码/配对码”与“高级：手动审批”两种入口；
@@ -972,9 +1124,9 @@ disconnected
 
 ---
 
-## 10. 测试与验收
+## 11. 测试与验收
 
-### 10.1 服务端
+### 11.1 服务端
 
 - `plugins/domain`：manifest/view/action 校验与 App 端规则一致的 golden 用例（从现有 Dart 测试移植）；
 - `plugins/app`：目录、启停、配置、排序、备份导入导出、容量限制、跨用户隔离；
@@ -983,14 +1135,14 @@ disconnected
 - `tools`：schema golden、只读/写入标记、审计与限流；
 - `mcp`：官方 Go SDK client 连 httptest server，验证 `tools/list`、`tools/call`、错误结构（与 openclaw 文档 7.9 一致）。
 
-### 10.2 客户端
+### 11.2 客户端
 
 - `remote_plugin_session_test.dart`：HTTP 映射、错误码、generation 失效、离线禁用；
 - `plugin_manager_test.dart`：远程状态合并、缓存读写、revision 冲突；
 - `plugin_backup_test.dart`：服务端备份/恢复流程；
 - Widget：插件页加载/错误/离线三态；市场页未登录/离线。
 
-### 10.3 真机验收（用户执行）
+### 11.3 真机验收（用户执行）
 
 - 配对：第一次配对一次完成，重启 App 直接连接；
 - 插件：全部 bundled + samples 打开、操作、数据持久；
@@ -999,7 +1151,7 @@ disconnected
 - 离线：断网只读、恢复后自动同步；
 - 卸载重装：数据仍在。
 
-### 10.4 安全验收
+### 11.4 安全验收
 
 - 恶意插件：`while(true)`、`fetch` 未授权域名、读取他人数据、超大返回、脚本内访问宿主对象，全部被拒绝；
 - 日志不含 token/cookie/插件敏感数据；
@@ -1008,9 +1160,9 @@ disconnected
 
 ---
 
-## 11. 风险与待决
+## 12. 风险与待决
 
-### 11.1 风险
+### 12.1 风险
 
 | 风险 | 影响 | 缓解 |
 | --- | --- | --- |
@@ -1022,20 +1174,23 @@ disconnected
 | 迁移丢数据 | 用户投诉 | 幂等导入 + dry-run + 本地快照保留一个版本 |
 | 市场供应链 | 恶意包 | digest 校验、来源固定、默认不共享用户上传包 |
 | 服务端成本 | 调用量大 | 限流、缓存、按用户配额 |
+| 账户绑定合规 | 代持 CAS 会话可能违反校规 | 只读 scope、可撤销、不存密码；上线前确认合规口径（第 8 章） |
+| 绑定实现反复 | M5 受阻 | 形态 A/B API 兼容；先 B 后 A，不阻塞 M0–M4 |
 
-### 11.2 待决问题
+### 12.2 待决问题
 
-1. 未登录用户是否允许使用插件（7.4，推荐要求登录）；
-2. 个人课表先上传还是直接做 WHU CAS 服务端登录（M5 前置）；
-3. 番茄钟等依赖本地时间的插件，服务端时间与用户时区如何处理（5.4 已给出 timezone 方案，需确认）；
-4. 内置 bundled 插件是否继续放在 App assets 作为离线展示，还是完全由服务端下发（M9）；
-5. 用户上传外部插件是否允许在共享服务端执行，还是仅限自建实例；
-6. 插件市场仓库由谁维护、发布审核流程；
-7. M8 之前是否先只做 REST 工具面，MCP 随 openclaw 文档 P1 一起上线（推荐：M8 即做，因为成本集中在注册表）。
+1. 未登录用户：已按第 8 章确定为“要求 Luotopia 登录”；若未来支持匿名，需重新评估 `user_linked_accounts` 的主键与合并策略；
+2. WHU 绑定形态：先做 App 上传会话（形态 B）还是直接做服务端托管登录/回调（形态 A），需在 M5 前拍板（8.4）；
+3. 一个 Luotopia 账户是否允许绑定多个 WHU 学号：当前 `UNIQUE(user_id, provider)` 禁止，如需支持需调整唯一约束；
+4. 番茄钟等依赖本地时间的插件，服务端时间与用户时区如何处理（5.4 已给出 timezone 方案，需确认）；
+5. 内置 bundled 插件是否继续放在 App assets 作为离线展示，还是完全由服务端下发（M9，原第 4 条）；
+6. 用户上传外部插件是否允许在共享服务端执行，还是仅限自建实例；
+7. 插件市场仓库由谁维护、发布审核流程；
+8. M8 之前是否先只做 REST 工具面，MCP 随 openclaw 文档 P1 一起上线（推荐：M8 即做，因为成本集中在注册表）。
 
 ---
 
-## 12. 附录
+## 13. 附录
 
 ### 附录 A：manifest `tools` 扩展示例
 
@@ -1168,15 +1323,17 @@ disconnected
 
 **服务端新增**
 
+- `internal/modules/account/linked/`（P，见 8.6）
 - `internal/modules/plugins/`（见 5.1）
 - `internal/modules/campus/personal_timetable/`（M5）
+- `internal/database/migrations/account/0003_linked_accounts.sql`（P）
 - `internal/database/migrations/plugins/0001_plugin_core.sql`
 - `internal/database/migrations/campus/0001_personal_timetable.sql`（M5）
 - `internal/modules/mcp/`（M8，见 openclaw 文档 7.1）
 
 **服务端修改**
 
-- `cmd/server/main.go`：`registerPlugins`、`registerPersonalTimetable`、`registerMCP`
+- `cmd/server/main.go`：`registerLinkedAccounts`（P）、`registerPlugins`、`registerPersonalTimetable`、`registerMCP`
 - `internal/modules/push-and-pull/pull/domain/types.go`：`PluginBlock`、`plugin_version`
 - `internal/platform/config/config.go`：插件仓库地址、执行器开关、出网代理配置
 - `go.mod`：`github.com/dop251/goja`、MCP SDK（M8）
@@ -1189,6 +1346,8 @@ disconnected
 
 **App 修改**
 
+- `features/whu_auth/`：从独立登录降级为“绑定/导入”入口（P，见 8.7）
+- `settings` 账户页：Luotopia 账户 / 已绑定账户 / 设备与安全 分组（P）
 - `plugin_manager.dart`：远程状态合并、删除本地写路径
 - `plugin_page.dart`：切换 `RemotePluginSession`
 - `plugin_market_page.dart` / `plugin_market_service.dart`：服务端目录
@@ -1199,9 +1358,18 @@ disconnected
 
 - `runtime/plugin_engine.dart`、`plugin_session.dart`、`plugin_school_timetable.dart`、`plugin_store.dart` 写路径
 - `pubspec.yaml` 的 `flutter_qjs_next` 依赖（若确认无其他用途）
-- `assets/system_plugins/*.luoplugin`（按待决问题 4 定）
+- `assets/system_plugins/*.luoplugin`（按待决问题 5 定）
 
 ### 附录 F：实施检查清单
+
+**P 账户统一（预步骤）**
+
+- [ ] 登录入口只剩 Luotopia 账户；WHU 入口变为“绑定”
+- [ ] `user_linked_accounts` 唯一约束生效（学号唯一、账户-provider 唯一）
+- [ ] 绑定/解绑/过期/删除事件审计
+- [ ] 凭据加密存储，解绑清空
+- [ ] 未绑定返回 `LOGIN_REQUIRED`，不自动重试
+- [ ] 本地不保存 WHU 密码
 
 **M0**
 
