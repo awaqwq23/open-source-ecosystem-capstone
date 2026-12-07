@@ -11,9 +11,152 @@ type ToolSpec = {
   description: string;
   parameters: ReturnType<typeof Type.Object>;
   forward: string;
+  kind?: "server" | "app_list" | "app_call";
 };
 
 const TOOLS: ToolSpec[] = [
+  {
+    name: "luotopia_app_tools",
+    label: "App 工具目录",
+    description:
+      "列出当前用户 App 内模块与已启用插件注册的 AI 原生接口。调用 App 内模块或插件前，先调用本工具获取工具名、说明与参数 schema。",
+    parameters: Type.Object({}),
+    forward: "",
+    kind: "app_list",
+  },
+  {
+    name: "luotopia_app_call",
+    label: "调用 App 工具",
+    description:
+      "调用 App 内模块或已启用插件注册的 AI 工具。先用 luotopia_app_tools 获取工具名和参数 schema，arguments 必须符合该 schema。",
+    parameters: Type.Object({
+      tool: Type.String(),
+      arguments: Type.Optional(Type.Record(Type.String(), Type.Any())),
+    }),
+    forward: "",
+    kind: "app_call",
+  },
+  {
+    name: "luotopia_agenda_list_items",
+    label: "我的清单",
+    description:
+      "查询当前用户的清单事项（日程、任务、备忘、课程），可按时间范围、类型与完成状态筛选。只读；需要账号已开通跨端同步。",
+    parameters: Type.Object({
+      from: Type.Optional(Type.String({ description: "起始时间，RFC3339 或 YYYY-MM-DD" })),
+      to: Type.Optional(Type.String({ description: "结束时间，RFC3339 或 YYYY-MM-DD" })),
+      type: Type.Optional(
+        Type.Union([
+          Type.Literal("task"),
+          Type.Literal("schedule"),
+          Type.Literal("memo"),
+          Type.Literal("course"),
+        ]),
+      ),
+      completed: Type.Optional(Type.Boolean()),
+      limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
+    }),
+    forward: "agenda_list_items",
+  },
+  {
+    name: "luotopia_timetable_list",
+    label: "我的课表列表",
+    description: "列出当前用户同步到服务端的课表（名称、来源、学期、是否选中）。只读；需要账号已开通跨端同步。",
+    parameters: Type.Object({}),
+    forward: "timetable_list",
+  },
+  {
+    name: "luotopia_timetable_courses",
+    label: "我的课表课程",
+    description:
+      "查询当前用户某个课表或时间范围内的课程安排（时间、地点、教师、周次）。只读；需要账号已开通跨端同步。",
+    parameters: Type.Object({
+      timetable_id: Type.Optional(Type.String()),
+      from: Type.Optional(Type.String({ description: "起始时间，RFC3339 或 YYYY-MM-DD" })),
+      to: Type.Optional(Type.String({ description: "结束时间，RFC3339 或 YYYY-MM-DD" })),
+      limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 300 })),
+    }),
+    forward: "timetable_courses",
+  },
+  {
+    name: "luotopia_info_list_feeds",
+    label: "信息源列表",
+    description: "列出校园信息源（微信公众号、RSS、武大新闻网、社区等）。只读。",
+    parameters: Type.Object({}),
+    forward: "info_list_feeds",
+  },
+  {
+    name: "luotopia_info_list_articles",
+    label: "信息文章列表",
+    description:
+      "按信息源或平台列出文章摘要；可按关键词搜索与游标分页。只读。不传 feed_id 时按平台时间线返回。",
+    parameters: Type.Object({
+      feed_id: Type.Optional(Type.String()),
+      platform: Type.Optional(Type.String({ description: "wechat_mp、rss、weibo 或 xiaohongshu" })),
+      q: Type.Optional(Type.String()),
+      cursor: Type.Optional(Type.String()),
+      limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 50 })),
+    }),
+    forward: "info_list_articles",
+  },
+  {
+    name: "luotopia_info_get_article",
+    label: "信息文章正文",
+    description: "按文章 ID 读取信息文章正文。只读。",
+    parameters: Type.Object({
+      article_id: Type.Integer({ minimum: 1 }),
+    }),
+    forward: "info_get_article",
+  },
+  {
+    name: "luotopia_study_materials_overview",
+    label: "学习资料概览",
+    description: "查询学习资料库的课程数量、分类与最近同步信息。只读。",
+    parameters: Type.Object({}),
+    forward: "study_materials_overview",
+  },
+  {
+    name: "luotopia_study_materials_courses",
+    label: "学习资料课程",
+    description: "按分类或关键词检索学习资料课程，支持分页。只读。",
+    parameters: Type.Object({
+      category: Type.Optional(Type.String()),
+      q: Type.Optional(Type.String()),
+      offset: Type.Optional(Type.Integer({ minimum: 0 })),
+      limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 50 })),
+    }),
+    forward: "study_materials_courses",
+  },
+  {
+    name: "luotopia_study_materials_entries",
+    label: "学习资料目录",
+    description: "列出某课程的目录项（文件与子目录）。只读。",
+    parameters: Type.Object({
+      course_id: Type.String(),
+      parent: Type.Optional(Type.String()),
+    }),
+    forward: "study_materials_entries",
+  },
+  {
+    name: "luotopia_study_materials_entry",
+    label: "学习资料条目",
+    description: "查询某课程内指定路径的条目元数据（不下载文件内容）。只读。",
+    parameters: Type.Object({
+      course_id: Type.String(),
+      path: Type.String(),
+    }),
+    forward: "study_materials_entry",
+  },
+  {
+    name: "luotopia_study_materials_search",
+    label: "学习资料搜索",
+    description: "在学习资料库中全局搜索关键词。只读。",
+    parameters: Type.Object({
+      q: Type.String(),
+      category: Type.Optional(Type.String()),
+      limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 50 })),
+    }),
+    forward: "study_materials_search",
+  },
   {
     name: "luotopia_weather_current",
     label: "校园天气",
@@ -299,16 +442,23 @@ function resolveSender(ctx: unknown): string | undefined {
 
 export function registerLuotopiaTools(api: OpenClawPluginApi): void {
   const account = resolveLuotopiaAccount({ cfg: api.config, accountId: null });
-  if (!account.configured || !account.config.serviceToken) {
+  if (!account.configured) {
     return;
   }
   const client = new LuotopiaClient({
     baseUrl: resolveBaseUrl(account.config),
     channelToken: account.config.channelToken ?? "",
-    serviceToken: account.config.serviceToken,
+    serviceToken: account.config.serviceToken ?? "",
   });
 
-  const specs = account.config.allowWrites ? [...TOOLS, ...WRITE_TOOLS] : TOOLS;
+  const specs = (account.config.allowWrites ? [...TOOLS, ...WRITE_TOOLS] : TOOLS).filter(
+    (spec) => {
+      if (spec.kind === "app_list" || spec.kind === "app_call") {
+        return Boolean(account.config.serviceToken);
+      }
+      return true;
+    },
+  );
   for (const spec of specs) {
     api.registerTool(
       (ctx: unknown) => {
@@ -324,6 +474,53 @@ export function registerLuotopiaTools(api: OpenClawPluginApi): void {
           parameters: spec.parameters,
           resultContentSource: "network" as const,
           async execute(_toolCallId: string, params: Record<string, unknown> | undefined) {
+            if (spec.kind === "app_list") {
+              const tools = await client.listAppTools(userId);
+              return {
+                content: [
+                  {
+                    type: "text" as const,
+                    text:
+                      tools.length === 0
+                        ? "当前用户还没有可用的 App 内 AI 工具。请先在 App 中打开小珞.bot 授权并保持 App 运行。"
+                        : JSON.stringify({ tools }),
+                  },
+                ],
+                details: undefined,
+              };
+            }
+            if (spec.kind === "app_call") {
+              const tool = String(params?.tool ?? "").trim();
+              if (!tool) {
+                return {
+                  content: [{ type: "text" as const, text: "工具错误（invalid_argument）：缺少 tool。" }],
+                  details: { isError: true },
+                };
+              }
+              const rawArguments = params?.arguments;
+              const args =
+                rawArguments && typeof rawArguments === "object" && !Array.isArray(rawArguments)
+                  ? (rawArguments as Record<string, unknown>)
+                  : {};
+              const result = await client.callAppTool(userId, tool, args);
+              if (result?.isError) {
+                return {
+                  content: [
+                    {
+                      type: "text" as const,
+                      text: `工具错误（${result.error?.code ?? "unknown"}）：${result.error?.message ?? "App 内模块调用失败"}`,
+                    },
+                  ],
+                  details: { isError: true },
+                };
+              }
+              return {
+                content: [
+                  { type: "text" as const, text: JSON.stringify(result.content ?? null) },
+                ],
+                details: undefined,
+              };
+            }
             const result = await client.callTool(spec.forward, userId, params ?? {});
             if (result?.isError) {
               const error = result.error as { code?: string; message?: string } | undefined;

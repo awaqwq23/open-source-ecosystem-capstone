@@ -208,6 +208,16 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
           '网站',
           Text(manifest.networkHosts.join('、'), style: textStyle),
         ),
+      if (manifest != null && manifest.aiTools.isNotEmpty)
+        _infoRow(
+          'AI 工具',
+          Text(
+            manifest.aiTools
+                .map((tool) => '${tool.title}${tool.readOnly ? '' : '（写）'}')
+                .join('、'),
+            style: textStyle,
+          ),
+        ),
       if (contributions.isNotEmpty)
         _infoRow(
           '入口',
@@ -333,6 +343,27 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
                                 : manager.setEnabled(widget.pluginId, v),
                           ),
                   ),
+                  if (installed.manifest?.aiTools.any((tool) => !tool.readOnly) ??
+                      false) ...[
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppSemanticColors.settingsSectionDivider(theme),
+                    ),
+                    _SwitchRow(
+                      label: '允许小珞.bot 调用写工具',
+                      subtitle: '只影响插件声明为写操作的 AI 工具',
+                      value: manager.aiWritesAllowed(widget.pluginId),
+                      onChanged: installed.enabled
+                          ? (v) => _run(
+                              () => manager.setAiWritesAllowed(
+                                widget.pluginId,
+                                v,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ],
                   if (campusRows.isNotEmpty)
                     Divider(
                       height: 1,
@@ -460,9 +491,11 @@ class _SwitchRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
+    this.subtitle,
   });
 
   final String label;
+  final String? subtitle;
   final bool value;
   final ValueChanged<bool>? onChanged;
 
@@ -476,9 +509,19 @@ class _SwitchRow extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                label,
-                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 14.5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 14.5),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+                    ),
+                ],
               ),
             ),
             ui.Switch(

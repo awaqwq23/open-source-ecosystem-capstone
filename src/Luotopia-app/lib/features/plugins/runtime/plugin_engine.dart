@@ -24,7 +24,10 @@ class PluginEngine {
   Future<bool> get terminated => _terminated.future;
   static int _active = 0;
   static final _perPlugin = <String, int>{};
+  static int _headlessActive = 0;
+  static final _headlessPerPlugin = <String, int>{};
   static final _engines = <PluginEngine>{};
+  bool _headless = false;
   static final _lastMemory = <String, int>{};
   static int? lastMemoryUsage(String pluginId) => _lastMemory[pluginId];
   Completer<int?>? _memoryRequest;
@@ -75,6 +78,8 @@ class PluginEngine {
     String pluginId,
     String script, {
     int apiVersion = 1,
+    bool requiresAiTool = false,
+    bool headless = false,
   }) async {
     if (!Platform.isAndroid) {
       throw const PluginException(
@@ -83,11 +88,20 @@ class PluginEngine {
       );
     }
     if (_closed) throw const PluginException('PLUGIN_DISABLED', '运行环境已关闭');
-    if (_active >= 4 || (_perPlugin[pluginId] ?? 0) >= 3) {
-      throw const PluginException('RESOURCE_LIMIT_EXCEEDED', '请先关闭一个插件页面');
+    if (headless) {
+      if (_headlessActive >= 2 || (_headlessPerPlugin[pluginId] ?? 0) >= 1) {
+        throw const PluginException('RESOURCE_LIMIT_EXCEEDED', '插件 AI 执行器数量已达上限');
+      }
+      _headlessActive++;
+      _headlessPerPlugin[pluginId] = (_headlessPerPlugin[pluginId] ?? 0) + 1;
+      _headless = true;
+    } else {
+      if (_active >= 4 || (_perPlugin[pluginId] ?? 0) >= 3) {
+        throw const PluginException('RESOURCE_LIMIT_EXCEEDED', '请先关闭一个插件页面');
+      }
+      _active++;
+      _perPlugin[pluginId] = (_perPlugin[pluginId] ?? 0) + 1;
     }
-    _active++;
-    _perPlugin[pluginId] = (_perPlugin[pluginId] ?? 0) + 1;
     _pluginId = pluginId;
     _engines.add(this);
     final ready = Completer<void>();
@@ -181,7 +195,12 @@ class PluginEngine {
       }
       await ready.future.timeout(const Duration(seconds: 10));
       await _execute(
-        {'type': 'load', 'script': script, 'apiVersion': apiVersion},
+        {
+          'type': 'load',
+          'script': script,
+          'apiVersion': apiVersion,
+          'requiresAiTool': requiresAiTool,
+        },
         (_, _) async =>
             throw const PluginException('PERMISSION_DENIED', '加载时不能访问宿主'),
       );
@@ -269,8 +288,13 @@ class PluginEngine {
     _events?.close();
     final pluginId = _pluginId;
     if (freed && pluginId != null) {
-      _active--;
-      _perPlugin[pluginId] = (_perPlugin[pluginId] ?? 1) - 1;
+      if (_headless) {
+        _headlessActive--;
+        _headlessPerPlugin[pluginId] = (_headlessPerPlugin[pluginId] ?? 1) - 1;
+      } else {
+        _active--;
+        _perPlugin[pluginId] = (_perPlugin[pluginId] ?? 1) - 1;
+      }
     }
     _pluginId = null;
     _terminated.complete(freed);
@@ -414,7 +438,8 @@ void _engineWorker(SendPort parent) async {
         if (message['type'] == 'load') {
           evaluate('${message['script']}\n;void 0;');
           evaluate(
-            '__luo.check(${jsonEncode(message['apiVersion'] ?? 1)});void 0',
+            '__luo.check(${jsonEncode(message['apiVersion'] ?? 1)}, '
+            '${message['requiresAiTool'] == true ? 'true' : 'false'});void 0',
           );
           busy = false;
           parent.send({'type': 'done', 'request': request, 'value': null});
@@ -489,9 +514,10 @@ const _bridgeSource = r'''
     openView: (id,state) => host('openView', state === undefined ? [id] : [id,state]),
     log: (level,message) => { /* Logs deliberately contain no plugin-supplied data. */ }
   });
-  function check(expected) {
+  function check(expected, requiresAiTool) {
     const p = globalThis.luotopiaPlugin;
     if (!p || p.apiVersion !== expected || typeof p.render !== 'function' || typeof p.onAction !== 'function') throw Error('Invalid provider');
+    if (requiresAiTool && typeof p.aiTool !== 'function') throw Error('Missing aiTool');
   }
   define(globalThis, '__luo', {value: freeze({
     check,

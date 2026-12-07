@@ -58,7 +58,7 @@ SDK 配置字段采用以下带边界的 JSON 结构：所有字段均须包含 
 
 ## 编写 main.js
 
-脚本必须保持自包含，定义 `globalThis.luotopiaPlugin`，其 `apiVersion` 必须与 manifest 一致（1 或 2），并提供 `render(request,context)` 与 `onAction(request,context)`，同时可选提供 `activate(context)` 与 `deactivate()`。各方法既可同步返回，也可返回 Promise。禁止使用 import、require、浏览器 DOM、fetch、XMLHttpRequest、Node 文件系统或 Shell。如需使用构建工具，作者须自行预打包为单个源码文件，App 不会执行构建步骤。
+脚本必须保持自包含，定义 `globalThis.luotopiaPlugin`，其 `apiVersion` 必须与 manifest 一致（1、2 或 3），并提供 `render(request,context)` 与 `onAction(request,context)`，同时可选提供 `activate(context)` 与 `deactivate()`。各方法既可同步返回，也可返回 Promise。禁止使用 import、require、浏览器 DOM、fetch、XMLHttpRequest、Node 文件系统或 Shell。如需使用构建工具，作者须自行预打包为单个源码文件，App 不会执行构建步骤。
 
 JavaScript 作者可添加 `// @ts-check` 与 `@type {import('./index').LuotopiaPlugin}`（需按实际目录调整相对路径）；TypeScript 作者可通过 `import type` 引入类型声明，但最终交付物仍仅为自包含的 `main.js`。类型声明不能替代运行时的安全校验。
 
@@ -67,6 +67,47 @@ context 包含由宿主绑定的 pluginId、contributionId、viewId、locale（z
 activate 与 render 仅可读取自身存储（以及声明了 location.read 时的当前位置），禁止执行写入、网络请求或导航操作，初始化阶段亦不可弹窗。只有由明确用户动作触发的 onAction，才可调用已授权的写入、网络请求或 openView。deactivate 属于尽力清理机制，不能依赖它保存业务数据。宿主会按对象方法绑定 this；若使用辅助方法，也须维持该绑定。
 
 每次均须返回 `{state,view:{title,nodes}}`，其中包含完整的新界面。state 按 view 实例进行隔离，共享信息应使用插件自身的 storage，切勿使用脚本全局变量混合多个入口的状态。插件在停用、更新或销毁后，宿主将丢弃旧 generation 的结果，插件无法通过自报身份绕过此机制。
+
+## AI 原生工具（apiVersion 3）
+
+插件可以在 manifest 中声明 `aiTools`，让小珞.bot 直接调用插件能力。声明后 `apiVersion` 必须为 `3`，并在 `main.js` 中提供 `aiTool(request, context)`。
+
+```json
+{
+  "apiVersion": 3,
+  "aiTools": [
+    {
+      "id": "summarize",
+      "title": "汇总学习时长",
+      "description": "把逗号分隔的分钟数汇总。只读。",
+      "input": {
+        "type": "object",
+        "properties": {"minutes": {"type": "string", "maxLength": 500}},
+        "required": ["minutes"],
+        "additionalProperties": false
+      },
+      "readOnly": true,
+      "timeoutMs": 10000
+    }
+  ]
+}
+```
+
+```js
+aiTool(request, context) {
+  if (request.name !== "summarize") throw new Error("INVALID_INPUT");
+  const total = request.arguments.minutes.split(",").reduce((sum, v) => sum + Number(v), 0);
+  return { total };
+}
+```
+
+约束：
+
+- `aiTools` 最多 16 个，`id` 使用 `^[a-z][a-z0-9_-]{0,47}$`；`title` ≤64、`description` ≤500、`input` ≤16 KiB 且为对象 schema。
+- `aiTool` 的返回值必须是 JSON 值，作为工具结果回传；抛错会显示为插件工具错误。
+- 每次调用使用独立无头引擎，不会执行 `render`/`onAction`；同一插件的 AI 调用串行执行。
+- 权限沿用 manifest。只读工具（`readOnly: true`）只能读取 `storage`、只能发起 GET；写工具需要用户在插件详情页打开“允许小珞.bot 调用写工具”后才会出现在小珞的工具目录中。
+- 参数会按 `input` schema 在宿主侧校验；请同时保留插件内的业务校验。
 
 ## 原生界面协议
 

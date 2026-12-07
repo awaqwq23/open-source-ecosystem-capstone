@@ -41,9 +41,10 @@ class PackTests(unittest.TestCase):
 
     def test_invalid_manifest(self):
         changes = [lambda m: m.update(id='luotopia.fake'), lambda m: m.update(id='../evil'),
-                   lambda m: m.update(apiVersion=3), lambda m: m.update(schemaVersion=True),
+                   lambda m: m.update(apiVersion=4), lambda m: m.update(schemaVersion=True),
                    lambda m: m.update(version='01.0.0'), lambda m: m.update(entry='../main.js'),
-                   lambda m: m.update(core=True), lambda m: m.update(permissions=['unknown']), lambda m: m.update(permissions=['location.read']),
+                   lambda m: m.update(core=True), lambda m: m.update(permissions=['unknown']),
+                   lambda m: (m.update(apiVersion=1), m.update(permissions=['location.read'])),
                    lambda m: m['contributions'][0].update(allowedViews=['preferences']),
                    lambda m: m['contributions'][0].update(slot='settingsRow'),
                    lambda m: m['contributions'][0].update(group='extensions'),

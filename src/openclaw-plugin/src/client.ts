@@ -10,6 +10,24 @@ export type LuotopiaInboundMessage = {
 
 export type LogFn = (message: string) => void;
 
+export type AppToolDescriptor = {
+  name: string;
+  title?: string;
+  description: string;
+  module?: string;
+  source: "native" | "plugin";
+  plugin_id?: string;
+  read_only: boolean;
+  input_schema?: Record<string, unknown>;
+  timeout_ms?: number;
+};
+
+export type AppToolCallResult = {
+  isError?: boolean;
+  content?: unknown;
+  error?: { code?: string; message?: string };
+};
+
 export type LuotopiaClientOptions = {
   baseUrl: string;
   channelToken: string;
@@ -203,6 +221,40 @@ export class LuotopiaClient {
       };
     }
     return (await response.json()) as { isError?: boolean; content?: unknown; error?: unknown };
+  }
+
+  async listAppTools(userId: string): Promise<AppToolDescriptor[]> {
+    const response = await fetch(
+      `${this.baseUrl}/internal/openclaw/app-tools/catalog?user_id=${encodeURIComponent(userId)}`,
+      { headers: { "X-Service-Token": this.serviceToken } },
+    );
+    if (!response.ok) {
+      return [];
+    }
+    const payload = (await response.json()) as { tools?: AppToolDescriptor[] };
+    return Array.isArray(payload.tools) ? payload.tools : [];
+  }
+
+  async callAppTool(
+    userId: string,
+    tool: string,
+    args: Record<string, unknown>,
+  ): Promise<AppToolCallResult> {
+    const response = await fetch(`${this.baseUrl}/internal/openclaw/app-tools/call`, {
+      method: "POST",
+      headers: {
+        "X-Service-Token": this.serviceToken,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ user_id: userId, tool, arguments: args }),
+    });
+    if (!response.ok) {
+      return {
+        isError: true,
+        error: { code: `http_${response.status}`, message: await safeText(response) },
+      };
+    }
+    return (await response.json()) as AppToolCallResult;
   }
 
   async fetchWhuSession(userId: string): Promise<{

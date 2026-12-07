@@ -144,6 +144,31 @@ export class LuotopiaClient {
         }
         return (await response.json());
     }
+    async listAppTools(userId) {
+        const response = await fetch(`${this.baseUrl}/internal/openclaw/app-tools/catalog?user_id=${encodeURIComponent(userId)}`, { headers: { "X-Service-Token": this.serviceToken } });
+        if (!response.ok) {
+            return [];
+        }
+        const payload = (await response.json());
+        return Array.isArray(payload.tools) ? payload.tools : [];
+    }
+    async callAppTool(userId, tool, args) {
+        const response = await fetch(`${this.baseUrl}/internal/openclaw/app-tools/call`, {
+            method: "POST",
+            headers: {
+                "X-Service-Token": this.serviceToken,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ user_id: userId, tool, arguments: args }),
+        });
+        if (!response.ok) {
+            return {
+                isError: true,
+                error: { code: `http_${response.status}`, message: await safeText(response) },
+            };
+        }
+        return (await response.json());
+    }
     async fetchWhuSession(userId) {
         const response = await fetch(`${this.baseUrl}/internal/openclaw/whu-session?user_id=${encodeURIComponent(userId)}`, { headers: { "X-Service-Token": this.serviceToken } });
         if (!response.ok) {

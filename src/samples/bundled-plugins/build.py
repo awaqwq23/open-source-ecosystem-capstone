@@ -10,6 +10,7 @@ output.mkdir(parents=True, exist_ok=True)
 for source in sorted(p for p in root.iterdir() if p.is_dir()):
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["id"].startswith("luotopia.")
+    assert manifest["apiVersion"] == 3 and manifest.get("aiTools"), f"{source.name} must declare aiTools"
     assert {p.name for p in source.iterdir()} == {"manifest.json", "main.js", "LICENSE.txt"}
     target = output / f"{source.name}-{manifest['version']}.luoplugin"
     with zipfile.ZipFile(target, "w") as archive:

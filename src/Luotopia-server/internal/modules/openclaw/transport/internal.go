@@ -12,13 +12,14 @@ import (
 
 // InternalHandler 是 Gateway 插件访问的服务间接口（X-Service-Token 鉴权）。
 type InternalHandler struct {
-	vault *app.VaultService
-	tools *app.ToolRegistry
-	token string
+	vault    *app.VaultService
+	tools    *app.ToolRegistry
+	appTools *app.AppToolService
+	token    string
 }
 
-func NewInternalHandler(vault *app.VaultService, tools *app.ToolRegistry, token string) *InternalHandler {
-	return &InternalHandler{vault: vault, tools: tools, token: token}
+func NewInternalHandler(vault *app.VaultService, tools *app.ToolRegistry, appTools *app.AppToolService, token string) *InternalHandler {
+	return &InternalHandler{vault: vault, tools: tools, appTools: appTools, token: token}
 }
 
 func (h *InternalHandler) authMiddleware() gin.HandlerFunc {
@@ -39,6 +40,8 @@ func (h *InternalHandler) Register(router gin.IRouter) {
 	group := router.Group("/openclaw", h.authMiddleware())
 	group.GET("/whu-session", h.getWhuSession)
 	group.POST("/tools/:name", h.callTool)
+	group.GET("/app-tools/catalog", h.listAppTools)
+	group.POST("/app-tools/call", h.callAppTool)
 }
 
 func (h *InternalHandler) getWhuSession(c *gin.Context) {
