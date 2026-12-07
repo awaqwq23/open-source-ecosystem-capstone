@@ -89,7 +89,7 @@ v2 的 map 节点由宿主绘制真实底图，插件只提供 WGS-84 坐标、m
 
 storage key 为 1..128 个 `[a-zA-Z0-9._-]` 字符，而非路径。networkHosts 须为小写精确 DNS 主机名，不能使用通配符、端口或 URL。网络仅支持 HTTPS/443，不得携带用户信息、Cookie/Authorization/Host 等凭据头或自报 IP，宿主会另行执行公网 IP 校验、重定向检查、TLS 与取消。请勿访问账号 Cookie、应用数据库、AI 密钥或宿主文件系统，v1 不提供这些能力。
 
-HTTP 默认超时 10 秒、最多 3 次重定向、请求体上限 256KiB、响应上限 1MiB，每请求最多 32 次能力调用（HTTP 最多 4 次）。并发、缓冲、引擎实例和执行预算均由宿主限制，超额会失败，不应自动无限重试。首版 JS 同步预算为 500ms、总请求 15 秒、清理 100ms、引擎内存 32MiB/栈 1MiB。需处理 Promise 拒绝和保存失败，勿先显示保存成功。
+HTTP 默认超时 10 秒、最多 3 次重定向、请求体上限 256KiB、响应上限 1MiB，每请求最多 32 次能力调用（HTTP 最多 4 次）。并发、缓冲、引擎实例和执行预算均由宿主限制，超额会失败，不应自动无限重试。单次请求 JS 同步预算为 2 秒、总请求 15 秒、清理 100ms、引擎内存 32MiB/栈 1MiB。需处理 Promise 拒绝和保存失败，勿先显示保存成功。
 
 宿主能力调用失败时，Promise 会以 `Error` 拒绝，其中 `error.message` 为错误码，不提供 phase、retryable 或 requestId 字段。Dart 宿主使用 `PluginException(code,message)`，界面会保留输入并展示可读错误。PERMISSION_DENIED 不可通过旁路绕过；超时或内存超限会终止实例；RESOURCE_LIMIT_EXCEEDED 会拒绝新任务；更新失败时保留旧版本。错误信息中请勿泄露用户输入、凭据或原始堆栈。
 

@@ -282,7 +282,7 @@ void _engineWorker(SendPort parent) async {
   final commands = ReceivePort();
   try {
     engine = QuickJsRuntime2(
-      timeout: 100,
+      timeout: 2000,
       memoryLimit: 32 * 1024 * 1024,
       stackSize: 1024 * 1024,
       autoExecutePendingJobs: false,
@@ -324,7 +324,7 @@ void _engineWorker(SendPort parent) async {
     void tick() {
       if (!busy) return;
       try {
-        if (cpu.elapsedMilliseconds >= 500 ||
+        if (cpu.elapsedMilliseconds >= 2000 ||
             wall.elapsedMilliseconds >= 15000) {
           throw StateError('timeout');
         }
@@ -333,7 +333,7 @@ void _engineWorker(SendPort parent) async {
           final status = qjs.executePendingJob();
           cpu.stop();
           if (status < 0) throw StateError('script job failed');
-          if (cpu.elapsedMilliseconds >= 500) throw StateError('timeout');
+          if (cpu.elapsedMilliseconds >= 2000) throw StateError('timeout');
         }
         final packetText = evaluate('__luo.poll()') as String;
         if (packetText.length > 2 * 1024 * 1024) {
