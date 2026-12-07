@@ -41,6 +41,9 @@ abstract final class AppRoutePaths {
       '$campusStudyMaterials/file/${Uri.encodeComponent(courseId)}'
       '?path=${Uri.encodeComponent(path)}';
 
+  static const openclaw = '/openclaw';
+  static const openclawSessions = '/openclaw/sessions';
+
   static String infoFeed(String feedId) =>
       '$info/feed/${Uri.encodeComponent(feedId)}';
 
