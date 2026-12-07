@@ -12,7 +12,9 @@ import 'package:luotopia/shared/presentation/widgets/app_markdown.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
 class OpenClawChatPage extends ConsumerStatefulWidget {
-  const OpenClawChatPage({super.key});
+  const OpenClawChatPage({this.embedded = false, super.key});
+
+  final bool embedded;
 
   @override
   ConsumerState<OpenClawChatPage> createState() => _OpenClawChatPageState();
@@ -51,38 +53,44 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
       }
     });
 
+    final trailing = [
+      ui.Tooltip(
+        tooltip: (context) =>
+            Text(_text(context, zh: '会话列表', en: 'Conversations')),
+        child: ui.IconButton.ghost(
+          icon: const Icon(AppIcons.openTimePicker),
+          onPressed: () =>
+              context.openSecondary(AppRoutePaths.openclawSessions),
+        ),
+      ),
+      ui.Tooltip(
+        tooltip: (context) => Text(_text(context, zh: '新对话', en: 'New chat')),
+        child: ui.IconButton.ghost(
+          icon: const Icon(AppIcons.add),
+          onPressed: () =>
+              ref.read(openClawChatProvider.notifier).newConversation(),
+        ),
+      ),
+    ];
+
     return ui.Scaffold(
       headers: [
-        buildSecondaryAppBar(
-          context,
-          title: '小珞.bot',
-          onBack: () {
-            final navigator = Navigator.of(context);
-            if (navigator.canPop()) {
-              navigator.pop();
-            } else {
-              context.goPrimary(AppRoutePaths.settingsAi);
-            }
-          },
-          trailing: [
-            ui.Tooltip(
-              tooltip: (context) => Text(_text(context, zh: '会话列表', en: 'Conversations')),
-              child: ui.IconButton.ghost(
-                icon: const Icon(AppIcons.openTimePicker),
-                onPressed: () =>
-                    context.openSecondary(AppRoutePaths.openclawSessions),
-              ),
-            ),
-            ui.Tooltip(
-              tooltip: (context) => Text(_text(context, zh: '新对话', en: 'New chat')),
-              child: ui.IconButton.ghost(
-                icon: const Icon(AppIcons.add),
-                onPressed: () =>
-                    ref.read(openClawChatProvider.notifier).newConversation(),
-              ),
-            ),
-          ],
-        ),
+        if (widget.embedded)
+          buildTabAppBar(title: '小珞.bot', trailing: trailing)
+        else
+          buildSecondaryAppBar(
+            context,
+            title: '小珞.bot',
+            onBack: () {
+              final navigator = Navigator.of(context);
+              if (navigator.canPop()) {
+                navigator.pop();
+              } else {
+                context.goPrimary(AppRoutePaths.settingsAi);
+              }
+            },
+            trailing: trailing,
+          ),
       ],
       child: SafeArea(
         top: false,

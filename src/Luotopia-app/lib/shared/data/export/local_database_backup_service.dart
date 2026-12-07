@@ -538,10 +538,7 @@ const _preferenceBackupKeys = {
   AppBootstrapStorageKeys.locale,
   AppBootstrapStorageKeys.themeMode,
   AppBootstrapStorageKeys.homeSettings,
-  AppBootstrapStorageKeys.aiSettings,
   AppBootstrapStorageKeys.widgetSettings,
   AppBootstrapStorageKeys.navigationSettings,
-  AppBootstrapStorageKeys.aiSessions,
-  AppBootstrapStorageKeys.activeAiSessionId,
   'empty_classroom_filter_snapshot',
 };

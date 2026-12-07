@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:luotopia/app/shell/app_shell_destination.dart';
 import 'package:luotopia/core/localization/locale_extensions.dart';
-import 'package:luotopia/features/pages/ai/domain/repositories/ai_runtime_providers.dart';
 import 'package:luotopia/features/pages/settings/domain/providers/settings_state_providers.dart';
 import 'package:responsive_framework/responsive_framework.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
@@ -17,12 +16,7 @@ class AppShell extends ConsumerWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  void _onTap(int visibleIndex, WidgetRef ref) {
-    final destination = AppShellDestination.values[visibleIndex];
-    if (destination == AppShellDestination.ai &&
-        navigationShell.currentIndex != visibleIndex) {
-      ref.read(aiPageActivationProvider.notifier).state++;
-    }
+  void _onTap(int visibleIndex) {
     navigationShell.goBranch(
       visibleIndex,
       initialLocation: visibleIndex == navigationShell.currentIndex,
@@ -103,7 +97,7 @@ class AppShell extends ConsumerWidget {
           (d) => ValueKey(d.route) == key,
         );
         if (visibleIndex >= 0) {
-          _onTap(visibleIndex, ref);
+          _onTap(visibleIndex);
         }
       },
       children: [
@@ -141,7 +135,7 @@ class AppShell extends ConsumerWidget {
           (d) => ValueKey(d.route) == key,
         );
         if (visibleIndex >= 0) {
-          _onTap(visibleIndex, ref);
+          _onTap(visibleIndex);
         }
       },
       children: [

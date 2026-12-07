@@ -9,7 +9,6 @@ import 'package:luotopia/core/theme/theme_controller.dart';
 import 'package:luotopia/features/luotopia_auth/domain/luotopia_auth_state.dart';
 import 'package:luotopia/features/luotopia_auth/presentation/providers/luotopia_auth_provider.dart';
 import 'package:luotopia/features/notification/presentation/providers/notification_providers.dart';
-import 'package:luotopia/features/pages/ai/data/ai_in_memory_data_source.dart';
 import 'package:luotopia/features/pages/settings/domain/providers/settings_state_providers.dart';
 import 'package:luotopia/features/pages/settings/presentation/widgets/settings_flat_list.dart';
 import 'package:luotopia/features/unified_pull/presentation/providers/pull_providers.dart';
@@ -288,7 +287,6 @@ class _SettingsDataUpdatesPageState
           .read(localDatabaseBackupServiceProvider)
           .importDatabase(file.path);
       await _reloadPersonalConfiguration();
-      ref.invalidate(aiChatRepositoryProvider);
       ref.invalidate(pendingSyncChangeCountProvider);
       ref.invalidate(lastSyncTimeProvider);
       if (mounted) {
@@ -314,7 +312,6 @@ class _SettingsDataUpdatesPageState
     ref.read(appLocaleProvider.notifier).state = bootstrap.locale;
     ref.read(appThemeModeProvider.notifier).state = bootstrap.themeMode;
     ref.read(appHomeSettingsProvider.notifier).state = bootstrap.homeSettings;
-    ref.read(appAiSettingsProvider.notifier).state = bootstrap.aiSettings;
     ref.read(appWidgetSettingsProvider.notifier).state =
         bootstrap.widgetSettings;
     ref.read(appNavigationSettingsProvider.notifier).state =

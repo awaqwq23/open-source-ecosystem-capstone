@@ -3,7 +3,6 @@ abstract final class AppRoutePaths {
   static const home = '/';
   static const list = '/list';
   static const ai = '/ai';
-  static const aiSessions = '/ai/sessions';
   static const campus = '/campus';
   static const campusScore = '/campus/score';
   static const campusTimetable = '/campus/timetable';

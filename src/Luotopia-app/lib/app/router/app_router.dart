@@ -47,7 +47,6 @@ import 'package:luotopia/features/pages/campus/sub_apps/sports_reservation/prese
 import 'package:luotopia/features/pages/campus/sub_apps/sports_reservation/presentation/pages/sports_reservation_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/sports_reservation/presentation/pages/sports_reservation_session_webview_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/timetable/presentation/pages/campus_timetable_page.dart';
-import 'package:luotopia/features/pages/ai/presentation/pages/ai_page.dart';
 import 'package:luotopia/features/pages/home/presentation/pages/home_page.dart';
 import 'package:luotopia/features/pages/item_detail/domain/models/item_detail_args.dart';
 import 'package:luotopia/features/pages/item_detail/presentation/pages/item_detail_page.dart';
@@ -138,21 +137,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutePaths.ai,
-                builder: (context, state) => AiPage(
-                  autoFocusInput:
-                      state.uri.queryParameters['focusInput'] == '1',
-                ),
-                routes: [
-                  GoRoute(
-                    path: 'sessions',
-                    pageBuilder: (context, state) =>
-                        AppRouteTransitions.sharedAxisPage<void>(
-                          context,
-                          state,
-                          const AiSessionsPage(),
-                        ),
-                  ),
-                ],
+                builder: (context, state) =>
+                    const OpenClawChatPage(embedded: true),
               ),
             ],
           ),

@@ -4,7 +4,6 @@ import 'package:luotopia/app/shell/app_shell.dart';
 import 'package:luotopia/core/theme/theme_factory.dart';
 import 'package:luotopia/core/localization/generated/app_localizations.dart';
 import 'package:luotopia/core/localization/shadcn_localizations_fallback_delegate.dart';
-import 'package:luotopia/features/pages/ai/domain/repositories/ai_runtime_providers.dart';
 import 'package:responsive_framework/responsive_framework.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -276,7 +275,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('page /ai'), findsOneWidget);
-    expect(container.read(aiPageActivationProvider), 1);
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey('/settings')),
