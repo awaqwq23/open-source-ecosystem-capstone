@@ -40,7 +40,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
 
   late final PluginMarketService _service;
   List<MarketPlugin> _remote = const [];
-  final Map<String, MarketPlugin> _updates = {};
+  final Map<String, MarketPlugin> _latest = {};
   String _section = '发现';
   String? _error;
   bool _loading = true;
@@ -89,7 +89,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
         if (!mounted) return;
         setState(() {
           _remote = const [];
-          _updates.clear();
+          _latest.clear();
           _loading = false;
         });
         return;
@@ -123,7 +123,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
           }
         }
       }
-      final updates = <String, MarketPlugin>{};
+      final latestById = <String, MarketPlugin>{};
       for (final plugin in manager.list()) {
         final source = plugin.sourceRef;
         final manifest = plugin.manifest;
@@ -131,17 +131,14 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
         final latest = (lists[source.repo] ?? const <MarketPlugin>[])
             .where((entry) => entry.id == plugin.id)
             .firstOrNull;
-        if (latest != null &&
-            comparePluginVersions(latest.version, manifest.version) > 0) {
-          updates[plugin.id] = latest;
-        }
+        if (latest != null) latestById[plugin.id] = latest;
       }
       if (!mounted) return;
       setState(() {
         _remote = merged.values.toList();
-        _updates
+        _latest
           ..clear()
-          ..addAll(updates);
+          ..addAll(latestById);
         _loading = false;
       });
       if (failed.isNotEmpty) {
@@ -154,6 +151,21 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
         _error = error is PluginException ? error.message : '无法读取插件仓库';
       });
     }
+  }
+
+  MarketPlugin? _availableUpdate(PluginSummary plugin) {
+    final latest = _latest[plugin.id];
+    final current = plugin.manifest?.version;
+    if (latest == null || current == null) return null;
+    return comparePluginVersions(latest.version, current) > 0 ? latest : null;
+  }
+
+  String _displayVersion(PluginSummary plugin) {
+    final remote = _latest[plugin.id]?.version;
+    final local = plugin.manifest?.version;
+    if (remote == null) return local ?? '';
+    if (local == null) return remote;
+    return comparePluginVersions(remote, local) >= 0 ? remote : local;
   }
 
   Future<void> _openDetail({
@@ -261,8 +273,10 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
 
   Widget _marketRow({
     required String title,
+    required String version,
     required IconData icon,
     required Color accent,
+    required _PluginStatus status,
     required VoidCallback? onTap,
   }) {
     final theme = Theme.of(context);
@@ -293,7 +307,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        title,
+                        version.isEmpty ? title : '$title v$version',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         strutStyle: StrutStyle(
@@ -312,6 +326,8 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    _StatusBadge(status),
                     const SizedBox(width: 4),
                     Icon(
                       AppIcons.drillIn,
@@ -340,11 +356,26 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     if (_section == '发现') {
       for (final plugin in _remote) {
         final entry = plugin.manifest.contributions.first;
+        final current = installed[plugin.id];
+        final currentVersion = current?.manifest?.version;
+        final _PluginStatus status;
+        if (current == null) {
+          status = _PluginStatus.notInstalled;
+        } else if (currentVersion != null &&
+            comparePluginVersions(plugin.version, currentVersion) > 0) {
+          status = _PluginStatus.update;
+        } else if (!current.enabled) {
+          status = _PluginStatus.disabled;
+        } else {
+          status = _PluginStatus.installed;
+        }
         rows.add(
           _marketRow(
             title: plugin.manifest.name,
+            version: plugin.version,
             icon: pluginIcon(entry.icon),
             accent: pluginColor(entry.color, theme.brightness),
+            status: status,
             onTap: _loading || widget.working
                 ? null
                 : () => _openDetail(pluginId: plugin.id, marketPlugin: plugin),
@@ -355,13 +386,19 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
       for (final p in installed.values.where(
         (p) => p.source == PluginSource.external,
       )) {
-        final update = _updates[p.id];
+        final update = _availableUpdate(p);
         final entry = p.contributions.first;
         rows.add(
           _marketRow(
             title: p.name,
+            version: _displayVersion(p),
             icon: pluginIcon(entry.icon),
             accent: pluginColor(entry.color, theme.brightness),
+            status: update != null
+                ? _PluginStatus.update
+                : p.enabled
+                ? _PluginStatus.installed
+                : _PluginStatus.disabled,
             onTap: () => _openDetail(pluginId: p.id, update: update),
           ),
         );
@@ -378,8 +415,14 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
         rows.add(
           _marketRow(
             title: p.name,
+            version: p.manifest?.version ?? '',
             icon: pluginIcon(entry.icon),
             accent: pluginColor(entry.color, theme.brightness),
+            status: manager.isRemoved(p.id)
+                ? _PluginStatus.removed
+                : p.enabled
+                ? _PluginStatus.installed
+                : _PluginStatus.disabled,
             onTap: () => _openDetail(pluginId: p.id),
           ),
         );
@@ -474,6 +517,50 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+enum _PluginStatus { notInstalled, installed, update, disabled, removed }
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge(this.status);
+
+  final _PluginStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final (icon, color, label) = switch (status) {
+      _PluginStatus.notInstalled => (
+        Icons.download_outlined,
+        theme.colorScheme.onSurfaceVariant,
+        '未下载',
+      ),
+      _PluginStatus.installed => (
+        Icons.check_circle_outline,
+        theme.colorScheme.primary,
+        '已下载',
+      ),
+      _PluginStatus.update => (
+        Icons.system_update_alt,
+        theme.colorScheme.primary,
+        '待更新',
+      ),
+      _PluginStatus.disabled => (
+        Icons.pause_circle_outline,
+        theme.colorScheme.onSurfaceVariant,
+        '未启用',
+      ),
+      _PluginStatus.removed => (
+        Icons.remove_circle_outline,
+        theme.colorScheme.onSurfaceVariant,
+        '已移除',
+      ),
+    };
+    return ui.Tooltip(
+      tooltip: (context) => Text(label),
+      child: Icon(icon, size: 18, color: color),
     );
   }
 }

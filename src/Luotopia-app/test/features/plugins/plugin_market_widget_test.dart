@@ -90,8 +90,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('学习统计'), findsOneWidget);
-    await tester.tap(find.text('学习统计'));
+    expect(find.text('学习统计 v1.0.0'), findsOneWidget);
+    await tester.tap(find.text('学习统计 v1.0.0'));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('function-plugins/org.example.study-time'),
@@ -137,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('已安装'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('学习统计'));
+    await tester.tap(find.text('学习统计 v2.0.0'));
     await tester.pumpAndSettle();
     expect(find.text('更新到 2.0.0'), findsOneWidget);
     expect(
