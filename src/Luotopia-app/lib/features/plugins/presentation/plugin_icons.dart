@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:luotopia/shared/value_objects/item_color_option.dart';
 
 IconData pluginIcon(String name) => switch (name) {
   'timer' => Icons.timer_outlined,
@@ -17,12 +18,15 @@ IconData pluginIcon(String name) => switch (name) {
   _ => Icons.info_outline,
 };
 
-Color pluginColor(String name) => switch (name) {
-  'blue' => Colors.blue,
-  'green' => Colors.green,
-  'amber' => Colors.amber,
-  'purple' => Colors.purple,
-  'pink' => Colors.pink,
-  'slate' => Colors.blueGrey,
-  _ => const Color(0xFF4DA3FF),
-};
+Color pluginColor(String name, Brightness brightness) {
+  final option = switch (name) {
+    'blue' => ItemColorOption.sky,
+    'green' => ItemColorOption.jade,
+    'amber' => ItemColorOption.amber,
+    'purple' => ItemColorOption.violet,
+    'pink' => ItemColorOption.rose,
+    'slate' => ItemColorOption.slate,
+    _ => ItemColorOption.sky,
+  };
+  return option.resolve(brightness);
+}

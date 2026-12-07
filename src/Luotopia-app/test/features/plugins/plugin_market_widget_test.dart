@@ -1,100 +1,135 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luotopia/features/plugins/application/plugin_manager.dart';
+import 'package:luotopia/features/plugins/application/plugin_market_providers.dart';
+import 'package:luotopia/features/plugins/data/plugin_market_service.dart';
 import 'package:luotopia/features/plugins/data/plugin_package.dart';
-import 'package:luotopia/features/plugins/presentation/plugin_labels.dart';
+import 'package:luotopia/features/plugins/domain/plugin_manifest.dart';
 import 'package:luotopia/features/plugins/presentation/plugin_market_page.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
+
+import 'plugin_manifest_test.dart' show exampleManifest;
+
+class _FakeService extends PluginMarketService {
+  _FakeService(this.plugins);
+  final List<MarketPlugin> plugins;
+
+  @override
+  Future<List<MarketPlugin>> listFunctionPlugins({
+    String repo = PluginMarketService.defaultRepository,
+    String ref = PluginMarketService.defaultRef,
+    bool refresh = false,
+  }) async => plugins
+      .where((plugin) => plugin.repo == repo && plugin.ref == ref)
+      .toList();
+
+  @override
+  Future<PluginPackage> fetchPackage(MarketPlugin plugin) async {
+    return PluginPackage.fromSource(
+      manifestText: plugin.manifestText,
+      script: 'globalThis.luotopiaPlugin = {};',
+      license: 'MIT',
+      repo: plugin.repo,
+      path: plugin.path,
+      ref: plugin.ref,
+    );
+  }
+}
+
+MarketPlugin _plugin(String version) {
+  final raw = exampleManifest()..['version'] = version;
+  final manifest = PluginManifest.fromJson(raw);
+  return MarketPlugin(
+    repo: PluginMarketService.defaultRepository,
+    ref: PluginMarketService.defaultRef,
+    id: manifest.id,
+    path: 'function-plugins/${manifest.id}',
+    files: {
+      'manifest.json': MarketFile('a' * 64, 10),
+      'main.js': MarketFile('b' * 64, 20),
+      'LICENSE.txt': MarketFile('c' * 64, 3),
+    },
+    manifest: manifest,
+    manifestText: jsonEncode(raw),
+  );
+}
 
 void main() {
-  test('personal timetable permission is clearly disclosed', () {
-    expect(pluginPermissionLabel('schoolTimetable.read'), contains('个人课表'));
-    expect(
-      pluginPermissionLabel('schoolTimetable.read'),
-      isNot(contains('HTTPS')),
-    );
-  });
-  testWidgets(
-    'offline catalogue returns the real bundled package for approval',
-    (tester) async {
-      PluginPackage? selected;
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            pluginManagerProvider.overrideWith((_) => PluginManager()),
-          ],
-          child: MaterialApp(
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: TextButton(
-                  onPressed: () async {
-                    selected = await Navigator.of(context).push<PluginPackage>(
-                      MaterialPageRoute(
-                        builder: (_) => const PluginMarketPage(),
-                      ),
-                    );
-                  },
-                  child: const Text('打开市场'),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('打开市场'));
-      await tester.pumpAndSettle();
-      expect(find.text('番茄钟'), findsOneWidget);
-      expect(find.text('预览并授权安装'), findsNWidgets(6));
-      expect(find.text('今天吃什么'), findsOneWidget);
-      expect(find.text('课表空档'), findsOneWidget);
-      expect(find.text('我的教务课表'), findsOneWidget);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
-      await tester.ensureVisible(find.text('番茄钟'));
-      await tester.tap(find.text('番茄钟'));
-      await tester.pumpAndSettle();
-      expect(selected?.manifest.id, 'org.example.study-time');
-      expect(selected?.manifest.version, '2.0.0');
-      expect(selected?.digest, matches(RegExp(r'^[a-f0-9]{64}$')));
-      expect(find.text('打开市场'), findsOneWidget);
-    },
-  );
-  testWidgets('matching installed package offers no failing update', (
+  testWidgets('loads plugins directly from the repository tree', (
     tester,
   ) async {
-    final bytes = await rootBundle.load(
-      'assets/market/pomodoro-2.0.0.luoplugin',
-    );
-    final package = PluginPackage.decode(
-      bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
-    );
-    final manager = PluginManager();
-    await manager.install(
-      package,
-      approvedPermissions: {'storage.self'},
-      validate: (_) async {},
-    );
+    final service = _FakeService([_plugin('1.0.0')]);
+    PluginPackage? selected;
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [pluginManagerProvider.overrideWith((_) => manager)],
-        child: MaterialApp(home: PluginMarketPage(onInstall: (_) async {})),
+        overrides: [
+          pluginMarketServiceProvider.overrideWithValue(service),
+          pluginManagerProvider.overrideWith((_) => PluginManager()),
+        ],
+        child: ui.ShadcnApp(
+          home: PluginMarketPage(
+            onInstall: (package) async {
+              selected = package;
+            },
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('已安装'), findsOneWidget);
-    expect(find.text('番茄钟'), findsNothing);
-    expect(find.text('预览并授权安装'), findsNWidgets(5));
+    expect(find.text('学习统计'), findsOneWidget);
+    expect(find.text('安装'), findsOneWidget);
+    expect(
+      find.textContaining('function-plugins/org.example.study-time'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('学习统计'));
+    await tester.pumpAndSettle();
+    expect(selected, isNotNull);
+    expect(selected!.source!.repo, PluginMarketService.defaultRepository);
+    expect(selected!.manifest.version, '1.0.0');
+  });
+
+  testWidgets('offers an update for an installed plugin with a source', (
+    tester,
+  ) async {
+    final manager = PluginManager();
+    final installed = PluginPackage.fromSource(
+      manifestText: jsonEncode(exampleManifest()..['version'] = '1.0.0'),
+      script: 'globalThis.luotopiaPlugin = {};',
+      license: 'MIT',
+      repo: PluginMarketService.defaultRepository,
+      path: 'function-plugins/org.example.study-time',
+      ref: PluginMarketService.defaultRef,
+    );
+    await manager.install(
+      installed,
+      approvedPermissions: {'storage.self'},
+      validate: (_) async {},
+    );
+    final service = _FakeService([_plugin('2.0.0')]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          pluginMarketServiceProvider.overrideWithValue(service),
+          pluginManagerProvider.overrideWith((_) => manager),
+        ],
+        child: ui.ShadcnApp(home: PluginMarketPage(onInstall: (_) async {})),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('已安装'));
     await tester.pumpAndSettle();
-    expect(find.text('番茄钟'), findsOneWidget);
-    await manager.setEnabled(package.manifest.id, false);
+    expect(find.text('有可用更新 2.0.0'), findsOneWidget);
+    await tester.tap(find.text('学习统计'));
     await tester.pumpAndSettle();
-    expect(find.text('已停用'), findsOneWidget);
-    await tester.tap(find.text('发现'));
-    await tester.pumpAndSettle();
-    expect(find.text('番茄钟'), findsNothing);
-    await manager.uninstall(package.manifest.id);
-    await tester.pumpAndSettle();
-    expect(find.text('番茄钟'), findsOneWidget);
+    expect(find.text('更新到 2.0.0'), findsOneWidget);
+    expect(
+      find.text(
+        '来源：Enchograph/luotopia-plugins/function-plugins/org.example.study-time',
+      ),
+      findsOneWidget,
+    );
   });
 }

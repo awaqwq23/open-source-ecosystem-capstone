@@ -344,6 +344,20 @@ class PluginManifest {
   }
 }
 
+int comparePluginVersions(String left, String right) {
+  final pattern = RegExp(
+    r'^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$',
+  );
+  final a = pattern.firstMatch(left);
+  final b = pattern.firstMatch(right);
+  requirePlugin(a != null && b != null, '版本格式不正确', 'INVALID_INPUT');
+  for (var index = 1; index <= 3; index++) {
+    final diff = int.parse(a![index]!).compareTo(int.parse(b![index]!));
+    if (diff != 0) return diff;
+  }
+  return 0;
+}
+
 void validatePluginField(
   Map<String, dynamic> field,
   Object? value,

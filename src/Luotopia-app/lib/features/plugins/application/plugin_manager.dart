@@ -7,6 +7,7 @@ import '../data/plugin_store.dart';
 import '../domain/builtin_plugins.dart';
 import '../domain/plugin_error.dart';
 import '../domain/plugin_manifest.dart';
+import '../domain/plugin_source.dart';
 
 final pluginManagerProvider = ChangeNotifierProvider<PluginManager>(
   (ref) => PluginManager(),
@@ -22,6 +23,7 @@ class PluginSummary {
     this.manifest,
     this.script,
     this.digest,
+    this.sourceRef,
   });
   final String id, name;
   final PluginSource source;
@@ -29,6 +31,7 @@ class PluginSummary {
   final List<PluginContribution> contributions;
   final PluginManifest? manifest;
   final String? script, digest;
+  final PluginSourceRef? sourceRef;
 }
 
 class PluginManager extends ChangeNotifier {
@@ -148,6 +151,14 @@ class PluginManager extends ChangeNotifier {
           utf8.encode(value['script'] as String).length <= 2 * 1024 * 1024,
       '插件索引脚本大小不正确',
     );
+    final digest = value['digest'] as String;
+    final sourceRef = value['source'] == null
+        ? null
+        : PluginSourceRef.parse(value['source']);
+    requirePlugin(
+      sourceRef == null || sourceRef.digest == digest,
+      '插件来源摘要与安装包不一致',
+    );
     return PluginSummary(
       m.id,
       m.name,
@@ -156,7 +167,8 @@ class PluginManager extends ChangeNotifier {
       m.contributions,
       manifest: m,
       script: value['script'] as String,
-      digest: value['digest'] as String,
+      digest: digest,
+      sourceRef: sourceRef,
     );
   }
 
@@ -350,6 +362,7 @@ class PluginManager extends ChangeNotifier {
         'name': previous.name,
         'version': previous.manifest!.version,
         'digest': previous.digest,
+        if (previous.sourceRef != null) 'source': previous.sourceRef!.toJson(),
       };
       (s['external'] as Map).remove(id);
     } else {
@@ -504,13 +517,11 @@ class PluginManager extends ChangeNotifier {
       );
       if (existing != null) {
         final old = details(id).manifest!;
-        final a = package.manifest.version.split('.').map(int.parse).toList();
-        final b = old.version.split('.').map(int.parse).toList();
-        var compare = 0;
-        for (var i = 0; i < 3 && compare == 0; i++) {
-          compare = a[i].compareTo(b[i]);
-        }
-        requirePlugin(compare > 0, '更新版本必须高于当前版本', 'UPDATE_FAILED');
+        requirePlugin(
+          comparePluginVersions(package.manifest.version, old.version) > 0,
+          '更新版本必须高于当前版本',
+          'UPDATE_FAILED',
+        );
         for (final field in old.config) {
           requirePlugin(
             package.manifest.config.any(
@@ -529,12 +540,15 @@ class PluginManager extends ChangeNotifier {
           'RESOURCE_LIMIT_EXCEEDED',
         );
       }
-      (s['external'] as Map)[id] = {
+      final sourceRef = package.source?.toJson();
+      final entry = <String, dynamic>{
         'manifest': package.manifest.toJson(),
         'script': package.script,
         'license': package.license,
         'digest': package.digest,
       };
+      if (sourceRef != null) entry['source'] = sourceRef;
+      (s['external'] as Map)[id] = entry;
       (s['disabled'] as List).remove(id);
       if (reuseData && (s['sealedData'] as Map).containsKey(id)) {
         (s['data'] as Map)[id] = (s['sealedData'] as Map).remove(id);
@@ -614,6 +628,7 @@ class PluginManager extends ChangeNotifier {
                     'name': p.name,
                     'version': p.manifest!.version,
                     'digest': p.digest,
+                    if (p.sourceRef != null) 'source': p.sourceRef!.toJson(),
                   },
             },
             'layout': {
@@ -672,7 +687,13 @@ class PluginManager extends ChangeNotifier {
     requirePlugin(packages.length <= 16, '备份插件数量超限', 'INVALID_INPUT');
     for (final e in packages.entries) {
       final m = pluginObject(e.value, 'INVALID_INPUT');
-      pluginFields(m, {'id', 'name', 'version', 'digest'}, 'INVALID_INPUT');
+      pluginFields(m, {
+        'id',
+        'name',
+        'version',
+        'digest',
+        'source',
+      }, 'INVALID_INPUT');
       requirePlugin(
         e.key == m['id'] &&
             !e.key.startsWith('luotopia.') &&
@@ -688,6 +709,17 @@ class PluginManager extends ChangeNotifier {
         '备份摘要不正确',
         'INVALID_INPUT',
       );
+      if (m['source'] != null) {
+        final source = PluginSourceRef.parse(
+          m['source'],
+          code: 'INVALID_INPUT',
+        );
+        requirePlugin(
+          source.digest == m['digest'],
+          '备份插件来源与摘要不一致',
+          'INVALID_INPUT',
+        );
+      }
     }
     final layout = pluginObject(backup['layout'], 'INVALID_INPUT');
     pluginFields(layout, {
@@ -930,6 +962,7 @@ class PluginManager extends ChangeNotifier {
             'name': p.name,
             'version': p.manifest!.version,
             'digest': p.digest,
+            if (p.sourceRef != null) 'source': p.sourceRef!.toJson(),
           };
         }
       }

@@ -1,15 +1,75 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import '../domain/plugin_error.dart';
 import '../domain/plugin_manifest.dart';
+import '../domain/plugin_source.dart';
 
 class PluginPackage {
-  PluginPackage(this.manifest, this.script, this.license, this.digest);
+  PluginPackage(
+    this.manifest,
+    this.script,
+    this.license,
+    this.digest, {
+    this.source,
+  });
   final PluginManifest manifest;
   final String script, license, digest;
+  final PluginSourceRef? source;
   static const maxBytes = 5 * 1024 * 1024;
+
+  /// Builds a package from the three files stored directly in a Git repository.
+  /// The repository folder is the package; no archive is involved.
+  factory PluginPackage.fromSource({
+    required String manifestText,
+    required String script,
+    required String license,
+    String? repo,
+    String? path,
+    String? ref,
+  }) {
+    requirePlugin(
+      (repo == null) == (path == null),
+      '来源仓库与路径必须同时提供',
+      'INVALID_INPUT',
+    );
+    final manifestBytes = utf8.encode(manifestText);
+    final scriptBytes = utf8.encode(script);
+    final licenseBytes = utf8.encode(license);
+    requirePlugin(
+      manifestBytes.length <= 64 * 1024,
+      'manifest.json 超出大小限制',
+      'PACKAGE_LIMIT_EXCEEDED',
+    );
+    requirePlugin(
+      scriptBytes.length <= 2 * 1024 * 1024,
+      'main.js 超出大小限制',
+      'PACKAGE_LIMIT_EXCEEDED',
+    );
+    requirePlugin(
+      licenseBytes.length <= 1024 * 1024,
+      'LICENSE.txt 超出大小限制',
+      'PACKAGE_LIMIT_EXCEEDED',
+    );
+    requirePlugin(
+      script.trim().isNotEmpty && license.trim().isNotEmpty,
+      '脚本和许可不能为空',
+      'INVALID_PACKAGE',
+    );
+    final manifest = PluginManifest.fromJson(_decodeManifest(manifestText));
+    final digest = pluginSourceDigest(manifestText, script, license);
+    final source = repo == null
+        ? null
+        : PluginSourceRef(
+            repo: repo,
+            path: path!,
+            ref: ref ?? 'main',
+            digest: digest,
+          );
+    return PluginPackage(manifest, script, license, digest, source: source);
+  }
 
   static Future<PluginPackage> loadBundledAsset(
     String path,
@@ -101,6 +161,20 @@ class PluginPackage {
       pluginFail('INVALID_PACKAGE', '无法读取插件包，请检查 ZIP、UTF-8、校验和与 manifest');
     }
   }
+}
+
+String pluginSourceDigest(String manifestText, String script, String license) {
+  final builder = BytesBuilder(copy: false);
+  for (final entry in [
+    ('manifest.json', manifestText),
+    ('main.js', script),
+    ('LICENSE.txt', license),
+  ]) {
+    final bytes = utf8.encode(entry.$2);
+    builder.add(utf8.encode('${entry.$1}:${bytes.length}\n'));
+    builder.add(bytes);
+  }
+  return sha256.convert(builder.takeBytes()).toString();
 }
 
 Object? _decodeManifest(String text) {

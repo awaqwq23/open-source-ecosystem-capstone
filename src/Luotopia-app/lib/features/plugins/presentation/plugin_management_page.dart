@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
+import 'package:luotopia/core/motion/app_route_transitions.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
 import '../application/plugin_manager.dart';
 import '../data/plugin_package_picker.dart';
@@ -125,7 +126,10 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
 
   Future<void> _market() async {
     final package = await Navigator.of(context).push<PluginPackage>(
-      MaterialPageRoute(builder: (_) => const PluginMarketPage()),
+      AppRouteTransitions.sharedAxisRoute<PluginPackage>(
+        context,
+        const PluginMarketPage(),
+      ),
     );
     if (package != null && mounted) await _import(package);
   }
@@ -371,7 +375,7 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
                 ),
                 ui.SecondaryButton(
                   onPressed: _busy ? null : _market,
-                  child: const Text('插件市场'),
+                  child: const Text('插件广场'),
                 ),
                 ui.SecondaryButton(
                   onPressed: _busy

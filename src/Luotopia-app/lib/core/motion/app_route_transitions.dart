@@ -45,4 +45,26 @@ abstract final class AppRouteTransitions {
       type: type,
     );
   }
+
+  /// 供 Navigator.push 使用的 SharedAxis 路由，语义与 [sharedAxis] 一致。
+  static PageRoute<T> sharedAxisRoute<T>(
+    BuildContext context,
+    Widget child, {
+    SharedAxisTransitionType type = SharedAxisTransitionType.horizontal,
+  }) {
+    return PageRouteBuilder<T>(
+      transitionDuration: AppMotion.slow,
+      reverseTransitionDuration: AppMotion.fast,
+      pageBuilder: (_, _, _) => child,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        return SharedAxisTransition(
+          animation: animation,
+          secondaryAnimation: secondaryAnimation,
+          transitionType: type,
+          fillColor: ui.Theme.of(context).colorScheme.background,
+          child: child,
+        );
+      },
+    );
+  }
 }

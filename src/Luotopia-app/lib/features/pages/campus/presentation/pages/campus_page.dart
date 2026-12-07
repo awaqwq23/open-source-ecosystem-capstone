@@ -907,7 +907,7 @@ class _CampusTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final accent = !customColor && app != null
         ? app!.colorAssoc.resolve(theme.brightness)
-        : pluginColor(entry.color);
+        : pluginColor(entry.color, theme.brightness);
     return _CampusGlassCard(
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
       child: InkWell(

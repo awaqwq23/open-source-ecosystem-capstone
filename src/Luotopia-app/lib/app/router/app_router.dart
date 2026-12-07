@@ -445,11 +445,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/market',
-        builder: (_, _) => const PluginManagementPage(plaza: true),
+        pageBuilder: (context, state) =>
+            AppRouteTransitions.sharedAxisPage<void>(
+              context,
+              state,
+              const PluginManagementPage(plaza: true),
+            ),
         routes: [
           GoRoute(
             path: 'manage',
-            builder: (_, _) => const PluginManagementPage(),
+            pageBuilder: (context, state) =>
+                AppRouteTransitions.sharedAxisPage<void>(
+                  context,
+                  state,
+                  const PluginManagementPage(),
+                ),
           ),
         ],
       ),
