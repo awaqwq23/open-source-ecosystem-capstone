@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luotopia/features/plugins/application/plugin_manager.dart';
@@ -18,12 +19,16 @@ class _FakeService extends PluginMarketService {
 
   @override
   Future<List<MarketPlugin>> listFunctionPlugins({
-    String repo = PluginMarketService.defaultRepository,
-    String ref = PluginMarketService.defaultRef,
+    String? repo,
+    String? ref,
     bool refresh = false,
-  }) async => plugins
-      .where((plugin) => plugin.repo == repo && plugin.ref == ref)
-      .toList();
+  }) async {
+    final targetRepo = repo ?? PluginMarketService.defaultRepository;
+    final targetRef = ref ?? PluginMarketService.defaultRef;
+    return plugins
+        .where((plugin) => plugin.repo == targetRepo && plugin.ref == targetRef)
+        .toList();
+  }
 
   @override
   Future<PluginPackage> fetchPackage(MarketPlugin plugin) async {
@@ -57,6 +62,12 @@ MarketPlugin _plugin(String version) {
 }
 
 void main() {
+  setUpAll(() {
+    dotenv.loadFromString(
+      envString: 'LUOTOPIA_PLUGIN_REPOSITORY=Enchograph/luotopia-plugins',
+    );
+  });
+
   testWidgets('loads plugins directly from the repository tree', (
     tester,
   ) async {

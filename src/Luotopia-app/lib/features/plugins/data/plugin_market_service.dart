@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../domain/plugin_error.dart';
 import '../domain/plugin_manifest.dart';
 import '../domain/plugin_source.dart';
@@ -48,8 +49,19 @@ class _CachedPlugins {
 /// `function-plugins/<id>/manifest.json`, `main.js` and `LICENSE.txt` are
 /// fetched directly from Git; there is no catalogue file to keep in sync.
 class PluginMarketService {
-  static const defaultRepository = 'Enchograph/luotopia-plugins';
   static const defaultRef = 'main';
+  static String get defaultRepository =>
+      repository(_env('LUOTOPIA_PLUGIN_REPOSITORY'));
+  static String _env(String key) {
+    try {
+      final value = dotenv.env[key]?.trim();
+      if (value != null && value.isNotEmpty) return value;
+    } catch (_) {
+      // dotenv is not loaded in some unit tests; report the missing key below.
+    }
+    pluginFail('INVALID_INPUT', '未配置插件仓库地址 $key');
+  }
+
   static const _folder = 'function-plugins';
   static const _requiredFiles = {'manifest.json', 'main.js', 'LICENSE.txt'};
   static const _limits = {
@@ -122,25 +134,27 @@ class PluginMarketService {
   }
 
   Future<List<MarketPlugin>> listFunctionPlugins({
-    String repo = defaultRepository,
-    String ref = defaultRef,
+    String? repo,
+    String? ref,
     bool refresh = false,
   }) async {
-    repository(repo);
-    final key = '$repo@$ref';
+    final targetRepo = repo ?? defaultRepository;
+    final targetRef = ref ?? defaultRef;
+    repository(targetRepo);
+    final key = '$targetRepo@$targetRef';
     final cached = _cache[key];
     if (!refresh &&
         cached != null &&
         DateTime.now().difference(cached.fetchedAt) < _cacheTtl) {
       return cached.plugins;
     }
-    final tree = await _tree(repo, ref);
+    final tree = await _tree(targetRepo, targetRef);
     final plugins = <MarketPlugin>[];
     for (final entry in tree.entries) {
       final manifestFile = entry.value['manifest.json']!;
       try {
         final text = await _blobText(
-          repo,
+          targetRepo,
           manifestFile.sha,
           _limits['manifest.json']!,
         );
@@ -148,8 +162,8 @@ class PluginMarketService {
         if (manifest.id != entry.key) continue;
         plugins.add(
           MarketPlugin(
-            repo: repo,
-            ref: ref,
+            repo: targetRepo,
+            ref: targetRef,
             id: manifest.id,
             path: '$_folder/${entry.key}',
             files: Map.unmodifiable(entry.value),
