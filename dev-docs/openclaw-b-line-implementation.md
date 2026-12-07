@@ -18,6 +18,8 @@
 - 服务端 channel 面（channel token 鉴权）：Gateway 插件订阅用户消息、回传回复与工具事件；
 - 服务端内部面（service token 鉴权）：薄转发工具调用、兜底工具取会话；
 - 服务端校园工具（20 个只读）：天气、通知、全校课表（学期/检索/班级详情）、课程评价（概览/正文）、教务课表（摘要/导入预览）、成绩（列表/GPA 汇总）、空闲教室（查询/筛选器）、运动场馆（项目/场馆/可约时段/订单/规则/公告/预约限制）；
+- 受控写工具（`allowWrites` 双开关 + `confirm=true` 二次确认）：场馆取消订单、申请退款、删除订单记录；
+- `app_open` 深链工具：返回珞珈E卡、E卡付款码、自习座位预约、运动场馆预约的 `luotopia://` 深链，由 App 聊天页拦截并在应用内打开页面；付款码、选座、下单支付仍由用户在 App WebView 内完成；
 - App：`features/openclaw/`（API 客户端、会话上报、授权控制器）、设置页授权分组、OpenClaw 聊天页与会话页、路由；
 - Gateway 插件：`src/openclaw-plugin/`，真实 SDK 契约（`defineChannelPluginEntry` + `createChatChannelPlugin` + `api.registerTool`），channel 收发 + 工具薄转发 + `whu_http` 兜底（默认不注册）。
 
@@ -26,7 +28,8 @@
 - N6 写操作与审批、N7 账户统一 UI；
 - MCP `/mcp` 暴露面（采用文档中的等价选项：内部 API + Gateway 薄转发）；
 - `whu_browser`、`luotopia_api` 兜底工具；
-- 场馆写操作（取消订单/退款/下单）与珞珈 E 卡、自习座位预约（WebView 能力，按设计不提供工具）；
+- 场馆在线下单与支付、珞珈 E 卡付款码、自习选座：均为 App WebView 会话（gym 结算 SPA / 智慧珞珈 showApp / libseat SSO+bridge），
+  不提供自动化执行，仅通过 `app_open` 深链由用户手动完成；
 - per-requester OAuth / 多租户。
 
 对设计文档的修正（依据本机 OpenClaw `2026.11.10` 实测）：
@@ -66,6 +69,7 @@
 | `LUOTOPIA_OPENCLAW_CHANNEL_TOKEN` | Gateway 插件长期凭证 | 未设置则不注册 channel 面 |
 | `LUOTOPIA_OPENCLAW_SERVICE_TOKEN` | 内部接口凭证 | 未设置则不注册内部面 |
 | `LUOTOPIA_OPENCLAW_SESSION_TTL` | 会话托管有效期（秒，默认 1800） | 默认 1800 |
+| `LUOTOPIA_OPENCLAW_ALLOW_WRITES` | 是否启用写工具（场馆取消/退款/删除订单） | 默认 false |
 
 密钥生成示例：`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`。
 
@@ -216,10 +220,16 @@
 | `sports_rules` | 无 | 同上 | 预约规则文本 |
 | `sports_bulletins` | `page?`,`page_size?` | 同上 | 场馆公告 |
 | `sports_blacklist` | 无 | 同上 | 预约限制状态 |
+| `sports_cancel_order` | `order_no`,`remark?`,`confirm` | WHU CAS → 场馆 | **写**：取消订单；需 `LUOTOPIA_OPENCLAW_ALLOW_WRITES=true` 且 `confirm=true` |
+| `sports_apply_refund` | `order_no`,`remark?`,`confirm` | 同上 | **写**：申请退款；同上 |
+| `sports_delete_order` | `order_no`,`confirm` | 同上 | **写**：删除订单记录；同上 |
+| `app_open` | `target`（`luojia_ecard`/`ecard_payment_code`/`seat_reservation`/`sports_reservation`） | 无上游调用 | 返回 `luotopia://` 深链与展示指引；不执行任何 WebView 自动化 |
 
 `year/semester` 缺省按当前日期推算：9 月–次年 2 月为 `(Y,1)`，3–8 月为 `(Y-1,2)`。
 `timetable_import_preview` 在全校课表中存在对应学期时附带每周日期（`first_week_monday` 推算）。
-场馆工具复用 App 的 CAS→`/api/Login/Cookies_Wd` JWT 兑换链路，全部只读。
+场馆工具复用 App 的 CAS→`/api/Login/Cookies_Wd` JWT 兑换链路。只读查询默认可用；
+写工具（取消/退款/删除订单）需要服务端 `LUOTOPIA_OPENCLAW_ALLOW_WRITES=true`、插件 `channels.luotopia.allowWrites=true`，
+且每次调用必须带 `confirm=true`；首次不带 `confirm` 时返回确认预览，模型须先向用户复述订单号并取得明确同意。
 
 WHU 请求全部由服务端发起：以 vault 中的 CASTGC 建立 cookiejar，
 GET `https://cas.whu.edu.cn/authserver/login?service=<service>` 换取服务票据，
@@ -254,7 +264,8 @@ GET `https://cas.whu.edu.cn/authserver/login?service=<service>` 换取服务票�
       baseUrl: "https://api.luotopia.cn",
       channelToken: "${LUOTOPIA_CHANNEL_TOKEN}",
       serviceToken: "${LUOTOPIA_SERVICE_TOKEN}",
-      allowWhuHttp: false
+      allowWhuHttp: false,
+      allowWrites: false
     }
   },
   tools: {
