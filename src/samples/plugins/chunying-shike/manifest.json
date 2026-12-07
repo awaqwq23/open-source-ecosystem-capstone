@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "org.openwhu.chunying-shike",
   "name": "春英诗社社课",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "apiVersion": 2,
   "entry": "main.js",
-  "description": "春英诗社社课合集：阅览历期社课作品与点评，起草投稿并保存草稿，生成可复制的投稿文本。作品与点评数据随插件内嵌，草稿仅保存在本机。",
+  "description": "春英诗社社课合集：按年份浏览历期社课，目录与单篇页内切换，诗文衬线排版并附当期点评；支持起草投稿与本地草稿。作品与点评数据随插件内嵌。",
   "author": "Luotopia",
   "license": "MIT",
   "permissions": [
