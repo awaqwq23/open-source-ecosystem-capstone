@@ -20,6 +20,7 @@ type FetchSummary struct {
 const (
 	maxImportPagesPerRun = 3
 	maxRSSItemsPerRun    = 200
+	maxWHUItemsPerRun    = 80
 	maxBackoff           = 6 * time.Hour
 )
 
@@ -80,13 +81,16 @@ func (s *Service) fetchOne(ctx context.Context, source domain.Source) (bool, int
 	}
 
 	cursor := source.Cursor
+	var watermark *time.Time
 	var fetched, newCount int
 	var fetchErr error
 	switch {
 	case source.Platform == domain.PlatformWeChatMP && source.Strategy == domain.StrategyArchive:
-		cursor, fetched, newCount, fetchErr = s.importArchive(ctx, source)
+		cursor, fetched, newCount, watermark, fetchErr = s.importArchive(ctx, source)
 	case source.Platform == domain.PlatformRSS && source.Strategy == domain.StrategyRSS:
-		cursor, fetched, newCount, fetchErr = s.fetchRSS(ctx, source)
+		cursor, fetched, newCount, watermark, fetchErr = s.fetchRSS(ctx, source)
+	case source.Platform == domain.PlatformWHUNews && source.Strategy == domain.StrategyWHUNews:
+		cursor, fetched, newCount, watermark, fetchErr = s.fetchWHUNews(ctx, source)
 	default:
 		fetchErr = fmt.Errorf("%w: %s/%s", domain.ErrUnsupportedStrategy, source.Platform, source.Strategy)
 	}
@@ -95,7 +99,7 @@ func (s *Service) fetchOne(ctx context.Context, source domain.Source) (bool, int
 	if fetchErr != nil {
 		nextAt := s.nextAttempt(source, finishedAt)
 		message := truncateRunes(fetchErr.Error(), 1000)
-		if err := s.repo.FinishSourceFetch(ctx, source.ID, cursor, false, message, nextAt, finishedAt); err != nil {
+		if err := s.repo.FinishSourceFetch(ctx, source.ID, cursor, false, message, nextAt, finishedAt, nil); err != nil {
 			s.log.Warn("更新信息源失败状态出错", slog.String("source", source.ID), slog.String("error", err.Error()))
 		}
 		if runID > 0 {
@@ -110,7 +114,7 @@ func (s *Service) fetchOne(ctx context.Context, source domain.Source) (bool, int
 	}
 
 	nextAt := finishedAt.Add(s.fetchInterval(source))
-	if err := s.repo.FinishSourceFetch(ctx, source.ID, cursor, true, "", nextAt, finishedAt); err != nil {
+	if err := s.repo.FinishSourceFetch(ctx, source.ID, cursor, true, "", nextAt, finishedAt, watermark); err != nil {
 		s.log.Warn("更新信息源成功状态出错", slog.String("source", source.ID), slog.String("error", err.Error()))
 	}
 	if runID > 0 {
@@ -119,25 +123,34 @@ func (s *Service) fetchOne(ctx context.Context, source domain.Source) (bool, int
 	return true, newCount
 }
 
-func (s *Service) importArchive(ctx context.Context, source domain.Source) (string, int, int, error) {
+func (s *Service) importArchive(ctx context.Context, source domain.Source) (string, int, int, *time.Time, error) {
 	if s.archive == nil {
-		return source.Cursor, 0, 0, domain.ErrArchiveDisabled
+		return source.Cursor, 0, 0, nil, domain.ErrArchiveDisabled
+	}
+	since := time.Time{}
+	if source.LastItemPublishedAt != nil {
+		since = *source.LastItemPublishedAt
+	}
+	if since.IsZero() && source.Cursor == "" && s.initialSeedDays > 0 {
+		since = s.clock().Add(-time.Duration(s.initialSeedDays) * 24 * time.Hour)
 	}
 	cursor := source.Cursor
 	fetched, newCount := 0, 0
+	watermark := source.LastItemPublishedAt
 	for page := 0; page < maxImportPagesPerRun; page++ {
-		result, err := s.archive.FetchWeChatArticles(ctx, source.ExternalID, cursor, s.batchSize)
+		result, err := s.archive.FetchWeChatArticles(ctx, source.ExternalID, since, cursor, s.batchSize)
 		if err != nil {
-			return cursor, fetched, newCount, err
+			return cursor, fetched, newCount, watermark, err
 		}
-		items := s.prepareItems(result.Items)
+		items := filterItemsAfter(s.prepareItems(result.Items), source.LastItemPublishedAt)
 		if len(items) > 0 {
 			created, err := s.repo.UpsertArticles(ctx, source.ID, items, s.clock())
 			if err != nil {
-				return cursor, fetched, newCount, err
+				return cursor, fetched, newCount, watermark, err
 			}
 			fetched += len(items)
 			newCount += created
+			watermark = laterWatermark(watermark, items)
 		}
 		if result.NextCursor != "" {
 			cursor = result.NextCursor
@@ -146,33 +159,93 @@ func (s *Service) importArchive(ctx context.Context, source domain.Source) (stri
 			break
 		}
 		if result.NextCursor == "" {
-			return cursor, fetched, newCount, fmt.Errorf("归档分页缺少游标")
+			return cursor, fetched, newCount, watermark, fmt.Errorf("归档分页缺少游标")
 		}
 	}
-	return cursor, fetched, newCount, nil
+	return cursor, fetched, newCount, watermark, nil
 }
 
-func (s *Service) fetchRSS(ctx context.Context, source domain.Source) (string, int, int, error) {
+func (s *Service) fetchRSS(ctx context.Context, source domain.Source) (string, int, int, *time.Time, error) {
 	if s.rssFetcher == nil {
-		return source.Cursor, 0, 0, domain.ErrRSSDisabled
+		return source.Cursor, 0, 0, nil, domain.ErrRSSDisabled
 	}
-	result, err := s.rssFetcher.Fetch(ctx, source, source.Cursor, maxRSSItemsPerRun)
+	since := time.Time{}
+	if source.LastItemPublishedAt != nil {
+		since = *source.LastItemPublishedAt
+	}
+	result, err := s.rssFetcher.Fetch(ctx, source, source.Cursor, since, maxRSSItemsPerRun)
 	if err != nil {
-		return source.Cursor, 0, 0, err
+		return source.Cursor, 0, 0, nil, err
 	}
-	items := s.prepareItems(result.Items)
+	items := filterItemsAfter(s.prepareItems(result.Items), source.LastItemPublishedAt)
 	created := 0
 	if len(items) > 0 {
 		created, err = s.repo.UpsertArticles(ctx, source.ID, items, s.clock())
 		if err != nil {
-			return source.Cursor, 0, 0, err
+			return source.Cursor, 0, 0, nil, err
 		}
 	}
 	cursor := result.NextCursor
 	if cursor == "" {
 		cursor = source.Cursor
 	}
-	return cursor, len(items), created, nil
+	return cursor, len(items), created, laterWatermark(source.LastItemPublishedAt, items), nil
+}
+
+func (s *Service) fetchWHUNews(ctx context.Context, source domain.Source) (string, int, int, *time.Time, error) {
+	if s.whuFetcher == nil {
+		return source.Cursor, 0, 0, nil, domain.ErrWHUNewsDisabled
+	}
+	since := time.Time{}
+	if source.LastItemPublishedAt != nil {
+		since = *source.LastItemPublishedAt
+	}
+	result, err := s.whuFetcher.Fetch(ctx, source, source.Cursor, since, maxWHUItemsPerRun)
+	if err != nil {
+		return source.Cursor, 0, 0, nil, err
+	}
+	items := filterItemsAfter(s.prepareItems(result.Items), source.LastItemPublishedAt)
+	created := 0
+	if len(items) > 0 {
+		created, err = s.repo.UpsertArticles(ctx, source.ID, items, s.clock())
+		if err != nil {
+			return source.Cursor, 0, 0, nil, err
+		}
+	}
+	cursor := result.NextCursor
+	if cursor == "" {
+		cursor = source.Cursor
+	}
+	return cursor, len(items), created, laterWatermark(source.LastItemPublishedAt, items), nil
+}
+
+func filterItemsAfter(items []domain.Item, since *time.Time) []domain.Item {
+	if since == nil || since.IsZero() {
+		return items
+	}
+	kept := make([]domain.Item, 0, len(items))
+	for _, item := range items {
+		if item.PublishedAt.IsZero() || !item.PublishedAt.Before(*since) {
+			kept = append(kept, item)
+		}
+	}
+	return kept
+}
+
+func laterWatermark(current *time.Time, items []domain.Item) *time.Time {
+	var latest time.Time
+	for _, item := range items {
+		if item.PublishedAt.After(latest) {
+			latest = item.PublishedAt
+		}
+	}
+	if latest.IsZero() {
+		return current
+	}
+	if current == nil || latest.After(*current) {
+		return &latest
+	}
+	return current
 }
 
 func (s *Service) fetchInterval(source domain.Source) time.Duration {

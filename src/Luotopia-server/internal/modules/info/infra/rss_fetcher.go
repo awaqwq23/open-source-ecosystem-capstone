@@ -29,7 +29,7 @@ type rssValidators struct {
 	LastModified string `json:"last_modified,omitempty"`
 }
 
-func (f *RSSFetcher) Fetch(ctx context.Context, source domain.Source, cursor string, limit int) (domain.FetchPage, error) {
+func (f *RSSFetcher) Fetch(ctx context.Context, source domain.Source, cursor string, since time.Time, limit int) (domain.FetchPage, error) {
 	if err := validatePublicURL(source.ExternalID); err != nil {
 		return domain.FetchPage{}, err
 	}
@@ -173,6 +173,15 @@ func (f *RSSFetcher) Fetch(ctx context.Context, source domain.Source, cursor str
 				"guid_raw": entry.GUID,
 			},
 		})
+	}
+	if !since.IsZero() {
+		filtered := make([]domain.Item, 0, len(items))
+		for _, item := range items {
+			if item.PublishedAt.IsZero() || !item.PublishedAt.Before(since) {
+				filtered = append(filtered, item)
+			}
+		}
+		items = filtered
 	}
 	if limit > 0 && len(items) > limit {
 		items = items[:limit]

@@ -25,6 +25,7 @@ var (
 var platformStrategies = map[Platform][]Strategy{
 	PlatformWeChatMP: {StrategyArchive},
 	PlatformRSS:      {StrategyRSS},
+	PlatformWHUNews:  {StrategyWHUNews},
 }
 
 type SourceDefinition struct {
@@ -146,6 +147,10 @@ func validateDefinition(def *SourceDefinition) (Strategy, error) {
 		if err := validateHTTPURL(def.ExternalID); err != nil {
 			return "", fmt.Errorf("externalId 必须是 RSS/Atom 地址: %w", err)
 		}
+	case PlatformWHUNews:
+		if err := validateWHUNewsURL(def.ExternalID); err != nil {
+			return "", fmt.Errorf("externalId 必须是武大新闻网栏目地址: %w", err)
+		}
 	case PlatformWeibo, PlatformXiaohongshu:
 		return "", fmt.Errorf("平台 %s 暂未支持", def.Platform)
 	default:
@@ -184,6 +189,23 @@ func validateWeChatExternalID(raw string) error {
 	}
 	if strings.TrimSpace(raw) != raw || strings.ContainsAny(raw, " \t\r\n") {
 		return fmt.Errorf("externalId 不能包含空白字符")
+	}
+	return nil
+}
+
+func validateWHUNewsURL(raw string) error {
+	if err := validateHTTPURL(raw); err != nil {
+		return err
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return err
+	}
+	if parsed.Scheme != "https" {
+		return fmt.Errorf("只支持 https")
+	}
+	if !strings.EqualFold(parsed.Hostname(), "news.whu.edu.cn") {
+		return fmt.Errorf("只允许 news.whu.edu.cn")
 	}
 	return nil
 }

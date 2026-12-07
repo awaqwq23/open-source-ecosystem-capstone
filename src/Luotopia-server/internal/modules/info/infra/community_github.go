@@ -80,7 +80,9 @@ func (c *GitHubCommunityClient) ListDefinitions(ctx context.Context) ([]app.Comm
 			continue
 		}
 		relative := strings.TrimPrefix(entry.Path, prefix)
-		if relative == "" || strings.Contains(relative, "/") || !strings.HasSuffix(relative, ".json") {
+		segments := strings.Split(relative, "/")
+		if len(segments) != 2 || segments[0] == "" || segments[1] == "" ||
+			!strings.HasSuffix(segments[1], ".json") {
 			continue
 		}
 		entries = append(entries, entry)

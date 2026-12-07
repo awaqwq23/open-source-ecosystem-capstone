@@ -42,6 +42,7 @@ class InfoFeed {
     'rss' => 'RSS',
     'weibo' => '微博',
     'xiaohongshu' => '小红书',
+    'whu_news' => '武汉大学新闻网',
     _ => platform,
   };
 }

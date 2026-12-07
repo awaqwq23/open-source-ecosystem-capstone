@@ -16,7 +16,7 @@ import (
 type Repository interface {
 	UpsertCommunitySources(ctx context.Context, sources []domain.Source, seenIDs []string, now time.Time) (int, error)
 	ClaimDueSources(ctx context.Context, limit int, now time.Time) ([]domain.Source, error)
-	FinishSourceFetch(ctx context.Context, sourceID string, cursor string, success bool, errMessage string, nextFetchAt time.Time, now time.Time) error
+	FinishSourceFetch(ctx context.Context, sourceID string, cursor string, success bool, errMessage string, nextFetchAt time.Time, now time.Time, watermark *time.Time) error
 	StartFetchRun(ctx context.Context, sourceID string, trigger string, startedAt time.Time) (int64, error)
 	FinishFetchRun(ctx context.Context, runID int64, status string, fetched int, newCount int, errMessage string, finishedAt time.Time) error
 	UpsertArticles(ctx context.Context, sourceID string, items []domain.Item, fetchedAt time.Time) (int, error)
@@ -39,34 +39,38 @@ type CommunityClient interface {
 }
 
 type ArchiveReader interface {
-	FetchWeChatArticles(ctx context.Context, biz string, cursor string, limit int) (domain.FetchPage, error)
+	FetchWeChatArticles(ctx context.Context, biz string, since time.Time, cursor string, limit int) (domain.FetchPage, error)
 }
 
 type Fetcher interface {
-	Fetch(ctx context.Context, source domain.Source, cursor string, limit int) (domain.FetchPage, error)
+	Fetch(ctx context.Context, source domain.Source, cursor string, since time.Time, limit int) (domain.FetchPage, error)
 }
 
 type ServiceConfig struct {
-	Repository     Repository
-	Community      CommunityClient
-	Archive        ArchiveReader
-	RSSFetcher     Fetcher
-	Logger         *slog.Logger
-	FetchWorkers   int
-	FetchBatchSize int
-	Now            func() time.Time
+	Repository      Repository
+	Community       CommunityClient
+	Archive         ArchiveReader
+	RSSFetcher      Fetcher
+	WHUFetcher      Fetcher
+	Logger          *slog.Logger
+	FetchWorkers    int
+	FetchBatchSize  int
+	InitialSeedDays int
+	Now             func() time.Time
 }
 
 type Service struct {
-	repo       Repository
-	community  CommunityClient
-	archive    ArchiveReader
-	rssFetcher Fetcher
-	log        *slog.Logger
-	workers    int
-	batchSize  int
-	clock      func() time.Time
-	sanitizer  *bluemonday.Policy
+	repo            Repository
+	community       CommunityClient
+	archive         ArchiveReader
+	rssFetcher      Fetcher
+	whuFetcher      Fetcher
+	log             *slog.Logger
+	workers         int
+	batchSize       int
+	initialSeedDays int
+	clock           func() time.Time
+	sanitizer       *bluemonday.Policy
 }
 
 func NewService(cfg ServiceConfig) *Service {
@@ -78,6 +82,10 @@ func NewService(cfg ServiceConfig) *Service {
 	if batchSize <= 0 {
 		batchSize = 100
 	}
+	initialSeedDays := cfg.InitialSeedDays
+	if initialSeedDays <= 0 {
+		initialSeedDays = 30
+	}
 	clock := cfg.Now
 	if clock == nil {
 		clock = time.Now
@@ -87,15 +95,17 @@ func NewService(cfg ServiceConfig) *Service {
 		logger = slog.Default()
 	}
 	return &Service{
-		repo:       cfg.Repository,
-		community:  cfg.Community,
-		archive:    cfg.Archive,
-		rssFetcher: cfg.RSSFetcher,
-		log:        logger,
-		workers:    workers,
-		batchSize:  batchSize,
-		clock:      clock,
-		sanitizer:  bluemonday.UGCPolicy(),
+		repo:            cfg.Repository,
+		community:       cfg.Community,
+		archive:         cfg.Archive,
+		rssFetcher:      cfg.RSSFetcher,
+		whuFetcher:      cfg.WHUFetcher,
+		log:             logger,
+		workers:         workers,
+		batchSize:       batchSize,
+		initialSeedDays: initialSeedDays,
+		clock:           clock,
+		sanitizer:       bluemonday.UGCPolicy(),
 	}
 }
 

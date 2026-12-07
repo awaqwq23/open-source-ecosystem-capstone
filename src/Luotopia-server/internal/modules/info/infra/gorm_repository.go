@@ -62,7 +62,7 @@ func (r *GormRepository) ClaimDueSources(ctx context.Context, limit int, now tim
 	var models []sourceModel
 	err := r.db.WithContext(ctx).Raw(`
 UPDATE info_sources
-SET next_fetch_at = ? + make_interval(secs => fetch_interval_seconds),
+SET next_fetch_at = ?::timestamptz + make_interval(secs => fetch_interval_seconds),
     last_fetched_at = ?,
     updated_at = ?
 WHERE id IN (
@@ -75,8 +75,8 @@ WHERE id IN (
 RETURNING id, origin, visibility, owner_user_id, platform, strategy, external_id, name,
           description, author, license, website_url, icon, tags, definition,
           definition_hash, enabled, fetch_interval_seconds, next_fetch_at, cursor,
-          last_fetched_at, last_success_at, last_error, consecutive_failures,
-          created_at, updated_at
+          last_fetched_at, last_success_at, last_item_published_at, last_error,
+          consecutive_failures, created_at, updated_at
 `, now, now, now, now, limit).Scan(&models).Error
 	if err != nil {
 		return nil, err
@@ -88,7 +88,7 @@ RETURNING id, origin, visibility, owner_user_id, platform, strategy, external_id
 	return sources, nil
 }
 
-func (r *GormRepository) FinishSourceFetch(ctx context.Context, sourceID string, cursor string, success bool, errMessage string, nextFetchAt time.Time, now time.Time) error {
+func (r *GormRepository) FinishSourceFetch(ctx context.Context, sourceID string, cursor string, success bool, errMessage string, nextFetchAt time.Time, now time.Time, watermark *time.Time) error {
 	updates := map[string]any{
 		"cursor":        cursor,
 		"last_error":    errMessage,
@@ -98,6 +98,12 @@ func (r *GormRepository) FinishSourceFetch(ctx context.Context, sourceID string,
 	if success {
 		updates["last_success_at"] = now
 		updates["consecutive_failures"] = 0
+		if watermark != nil {
+			updates["last_item_published_at"] = gorm.Expr(
+				"GREATEST(COALESCE(last_item_published_at, 'epoch'::timestamptz), ?)",
+				*watermark,
+			)
+		}
 	} else {
 		updates["consecutive_failures"] = gorm.Expr("consecutive_failures + 1")
 	}

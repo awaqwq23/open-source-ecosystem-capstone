@@ -30,6 +30,7 @@ type sourceModel struct {
 	Cursor               string     `gorm:"column:cursor"`
 	LastFetchedAt        *time.Time `gorm:"column:last_fetched_at"`
 	LastSuccessAt        *time.Time `gorm:"column:last_success_at"`
+	LastItemPublishedAt  *time.Time `gorm:"column:last_item_published_at"`
 	LastError            string     `gorm:"column:last_error"`
 	ConsecutiveFailures  int        `gorm:"column:consecutive_failures"`
 	CreatedAt            time.Time  `gorm:"column:created_at"`
@@ -100,6 +101,7 @@ func sourceToModel(source domain.Source) sourceModel {
 		Cursor:               source.Cursor,
 		LastFetchedAt:        source.LastFetchedAt,
 		LastSuccessAt:        source.LastSuccessAt,
+		LastItemPublishedAt:  source.LastItemPublishedAt,
 		LastError:            source.LastError,
 		ConsecutiveFailures:  source.ConsecutiveFailures,
 		CreatedAt:            source.CreatedAt,
@@ -134,6 +136,7 @@ func (m sourceModel) toDomain() domain.Source {
 		Cursor:               m.Cursor,
 		LastFetchedAt:        m.LastFetchedAt,
 		LastSuccessAt:        m.LastSuccessAt,
+		LastItemPublishedAt:  m.LastItemPublishedAt,
 		LastError:            m.LastError,
 		ConsecutiveFailures:  m.ConsecutiveFailures,
 		CreatedAt:            m.CreatedAt,

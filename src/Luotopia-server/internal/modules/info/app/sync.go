@@ -46,10 +46,22 @@ func (s *Service) SyncCommunitySources(ctx context.Context) (SyncResult, error) 
 			result.addError(fmt.Sprintf("%s: %s", file.Path, err.Error()))
 			continue
 		}
-		fileID := strings.TrimSuffix(path.Base(file.Path), path.Ext(file.Path))
+		segments := strings.Split(path.Clean(file.Path), "/")
+		if len(segments) < 2 {
+			result.Invalid++
+			result.addError(fmt.Sprintf("%s: 必须放在 inform-plugins/<platform>/ 下", file.Path))
+			continue
+		}
+		channel := segments[len(segments)-2]
+		fileID := strings.TrimSuffix(segments[len(segments)-1], path.Ext(segments[len(segments)-1]))
 		if fileID != def.ID {
 			result.Invalid++
 			result.addError(fmt.Sprintf("%s: 文件名必须等于 id %s", file.Path, def.ID))
+			continue
+		}
+		if channel != string(def.Platform) {
+			result.Invalid++
+			result.addError(fmt.Sprintf("%s: 目录名必须等于 platform %s", file.Path, def.Platform))
 			continue
 		}
 		identity := string(def.Platform) + "|" + def.ExternalID

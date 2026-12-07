@@ -84,7 +84,7 @@ func decodeArchiveCursor(raw string) (archiveCursor, error) {
 	return archiveCursor{PublishedAt: time.Unix(0, nanos).UTC(), Mid: mid, Idx: idx}, nil
 }
 
-func (s *ArchiveStore) FetchWeChatArticles(ctx context.Context, biz string, cursor string, limit int) (domain.FetchPage, error) {
+func (s *ArchiveStore) FetchWeChatArticles(ctx context.Context, biz string, since time.Time, cursor string, limit int) (domain.FetchPage, error) {
 	if limit <= 0 {
 		limit = 100
 	}
@@ -96,7 +96,20 @@ func (s *ArchiveStore) FetchWeChatArticles(ctx context.Context, biz string, curs
 		return domain.FetchPage{}, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	var rows *sql.Rows
+	if cursor == "" && !since.IsZero() {
+		rows, err = s.db.QueryContext(ctx, `
+SELECT biz, mid, idx,
+       COALESCE(title, ''), COALESCE(url, ''), COALESCE(author, ''),
+       published_at, COALESCE(summary, ''), COALESCE(content_html, ''),
+       COALESCE(content_text, ''), COALESCE(cover_url, ''), read_count, like_count
+FROM wechat_articles
+WHERE biz = $1 AND published_at >= $2
+ORDER BY published_at ASC, mid ASC, idx ASC
+LIMIT $3
+`, biz, since, limit+1)
+	} else {
+		rows, err = s.db.QueryContext(ctx, `
 SELECT biz, mid, idx,
        COALESCE(title, ''), COALESCE(url, ''), COALESCE(author, ''),
        published_at, COALESCE(summary, ''), COALESCE(content_html, ''),
@@ -106,6 +119,7 @@ WHERE biz = $1 AND (published_at, mid, idx) > ($2, $3, $4)
 ORDER BY published_at ASC, mid ASC, idx ASC
 LIMIT $5
 `, biz, position.PublishedAt, position.Mid, position.Idx, limit+1)
+	}
 	if err != nil {
 		return domain.FetchPage{}, err
 	}

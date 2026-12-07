@@ -46,6 +46,8 @@ type InfoConfig struct {
 	ArchiveDSN            string
 	FetchWorkers          int
 	FetchBatchSize        int
+	InitialSeedDays       int
+	WHUSeedPages          int
 }
 
 type WeatherConfig struct {
@@ -184,6 +186,8 @@ func Load() Config {
 			ArchiveDSN:            optionalEnv("LUOTOPIA_INFO_ARCHIVE_DSN", ""),
 			FetchWorkers:          optionalIntEnv("LUOTOPIA_INFO_FETCH_WORKERS", 2),
 			FetchBatchSize:        optionalIntEnv("LUOTOPIA_INFO_FETCH_BATCH_SIZE", 100),
+			InitialSeedDays:       optionalIntEnv("LUOTOPIA_INFO_INITIAL_SEED_DAYS", 30),
+			WHUSeedPages:          optionalIntEnv("LUOTOPIA_INFO_WHU_SEED_PAGES", 3),
 		},
 		SMS: SMSConfig{
 			TencentSecretID:   declaredEnv("LUOTOPIA_TENCENT_SMS_SECRET_ID"),

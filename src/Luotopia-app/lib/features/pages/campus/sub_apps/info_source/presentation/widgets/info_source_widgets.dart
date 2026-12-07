@@ -7,6 +7,7 @@ IconData infoPlatformIcon(String platform) {
     'rss' => Icons.rss_feed,
     'weibo' => Icons.public,
     'xiaohongshu' => Icons.book_outlined,
+    'whu_news' => Icons.newspaper,
     _ => Icons.language_outlined,
   };
 }

@@ -13,6 +13,7 @@ const (
 	PlatformWeibo       Platform = "weibo"
 	PlatformXiaohongshu Platform = "xiaohongshu"
 	PlatformRSS         Platform = "rss"
+	PlatformWHUNews     Platform = "whu_news"
 )
 
 type Strategy string
@@ -20,6 +21,7 @@ type Strategy string
 const (
 	StrategyArchive Strategy = "archive"
 	StrategyRSS     Strategy = "rss"
+	StrategyWHUNews Strategy = "whu_news"
 )
 
 type Origin string
@@ -39,6 +41,7 @@ var (
 	ErrCommunityDisabled     = errors.New("info: community source is disabled")
 	ErrArchiveDisabled       = errors.New("info: wechat archive is not configured")
 	ErrRSSDisabled           = errors.New("info: rss fetcher is not configured")
+	ErrWHUNewsDisabled       = errors.New("info: whu news fetcher is not configured")
 	ErrUnsupportedStrategy   = errors.New("info: unsupported source strategy")
 	ErrInvalidCursor         = errors.New("info: invalid cursor")
 	ErrInvalidSourceArgument = errors.New("info: invalid source argument")
@@ -66,6 +69,7 @@ type Source struct {
 	Cursor               string
 	LastFetchedAt        *time.Time
 	LastSuccessAt        *time.Time
+	LastItemPublishedAt  *time.Time
 	LastError            string
 	ConsecutiveFailures  int
 	CreatedAt            time.Time

@@ -336,13 +336,15 @@ func registerInfo(ctx context.Context, server *httpserver.Server, cfg config.Con
 	}
 
 	service := infoapp.NewService(infoapp.ServiceConfig{
-		Repository:     repo,
-		Community:      community,
-		Archive:        archive,
-		RSSFetcher:     infoinfra.NewRSSFetcher(),
-		Logger:         log,
-		FetchWorkers:   cfg.Info.FetchWorkers,
-		FetchBatchSize: cfg.Info.FetchBatchSize,
+		Repository:      repo,
+		Community:       community,
+		Archive:         archive,
+		RSSFetcher:      infoinfra.NewRSSFetcher(),
+		WHUFetcher:      infoinfra.NewWHUNewsFetcher(cfg.Info.WHUSeedPages),
+		Logger:          log,
+		FetchWorkers:    cfg.Info.FetchWorkers,
+		FetchBatchSize:  cfg.Info.FetchBatchSize,
+		InitialSeedDays: cfg.Info.InitialSeedDays,
 	})
 	infotransport.NewHandler(service).Register(server.ClientAPI())
 
