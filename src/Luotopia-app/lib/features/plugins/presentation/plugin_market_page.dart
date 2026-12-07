@@ -200,21 +200,25 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
       itemBuilder: (context) => [
         PopupMenuItem(
           value: 0,
+          height: 44,
           enabled: canImport && !widget.working,
-          child: const ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(AppIcons.import, size: 20),
-            title: Text('导入本地插件'),
+          child: const Row(
+            children: [
+              Icon(AppIcons.import, size: 20),
+              SizedBox(width: 12),
+              Text('导入本地插件'),
+            ],
           ),
         ),
         const PopupMenuItem(
           value: 1,
-          child: ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.source_outlined, size: 20),
-            title: Text('仓库源选择'),
+          height: 44,
+          child: Row(
+            children: [
+              Icon(Icons.source_outlined, size: 20),
+              SizedBox(width: 12),
+              Text('仓库源选择'),
+            ],
           ),
         ),
       ],

@@ -192,15 +192,24 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
       color: colors.border.withValues(alpha: 0.45),
     );
     if (widget.fill) {
+      const horizontal = 16.0;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          header,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: horizontal),
+            child: header,
+          ),
           Expanded(
             child: items.isEmpty
                 ? empty
                 : ListView.separated(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.fromLTRB(
+                      horizontal,
+                      0,
+                      horizontal,
+                      12,
+                    ),
                     itemCount: items.length,
                     separatorBuilder: (_, _) => divider,
                     itemBuilder: (context, index) =>

@@ -192,6 +192,9 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
         ? Icons.extension_outlined
         : pluginIcon(contributions.first.icon);
 
+    final campusRows = installed == null
+        ? const <Widget>[]
+        : _campusCardSwitches(installed);
     final infoRows = <Widget>[
       _infoRow(
         '版本',
@@ -330,7 +333,13 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
                                 : manager.setEnabled(widget.pluginId, v),
                           ),
                   ),
-                  ..._campusCardSwitches(installed),
+                  if (campusRows.isNotEmpty)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppSemanticColors.settingsSectionDivider(theme),
+                    ),
+                  ...campusRows,
                 ],
               ),
             ),

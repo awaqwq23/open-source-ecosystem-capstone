@@ -157,11 +157,16 @@ function homePage() {
             " 条点评",
         },
         {
-          type: "button",
-          id: "open-latest",
-          label: "进入这一期",
-          actionId: "openLatest",
-          style: "secondary",
+          type: "actions",
+          id: "latest-actions",
+          buttons: [
+            {
+              id: "open-latest",
+              label: "进入这一期",
+              actionId: "openLatest",
+              style: "secondary",
+            },
+          ],
         },
       ],
     },
