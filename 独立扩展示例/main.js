@@ -1,5 +1,5 @@
 // @ts-check
-/** @type {import('../../../plugin/luotopia-plugin-sdk/index').LuotopiaPlugin} */
+/** @type {import('../src/plugin/luotopia-plugin-sdk/index').LuotopiaPlugin} */
 globalThis.luotopiaPlugin = {
   apiVersion: 1,
   render(request, context) {
@@ -27,7 +27,7 @@ globalThis.luotopiaPlugin = {
   }
 };
 
-/** @param {string} value @param {string} message @returns {import('../../../plugin/luotopia-plugin-sdk/index').PluginResult} */
+/** @param {string} value @param {string} message @returns {import('../src/plugin/luotopia-plugin-sdk/index').PluginResult} */
 function makeView(value, message) {
   return { state: null, view: { title: '学习时长统计', nodes: [
     { type: 'input', id: 'minutes', label: '分钟数', value, maxLength: 500 },
