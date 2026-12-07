@@ -105,6 +105,31 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     }
   }
 
+  PluginPackage? _availableUpdate(PluginSummary plugin) {
+    final current = plugin.manifest?.version;
+    if (current == null) return null;
+    int compare(String left, String right) {
+      final a = left.split('.').map(int.parse).toList(),
+          b = right.split('.').map(int.parse).toList();
+      for (var i = 0; i < 3; i++) {
+        final diff = a[i].compareTo(b[i]);
+        if (diff != 0) return diff;
+      }
+      return 0;
+    }
+
+    final candidates =
+        [..._local, ..._previews.values]
+            .where(
+              (p) =>
+                  p.manifest.id == plugin.id &&
+                  compare(p.manifest.version, current) > 0,
+            )
+            .toList()
+          ..sort((a, b) => compare(b.manifest.version, a.manifest.version));
+    return candidates.firstOrNull;
+  }
+
   Future<void> _options(String id) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -114,6 +139,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
         builder: (context, ref, _) {
           final manager = ref.watch(pluginManagerProvider);
           final plugin = manager.details(id);
+          final update = _availableUpdate(plugin);
           final groups = <String, List<PluginContribution>>{};
           for (final c in plugin.contributions) {
             if (c.protected ||
@@ -218,6 +244,17 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                         widget.onConfigure!(plugin);
                       },
                     ),
+                  if (update != null)
+                    FilledButton.icon(
+                      icon: const Icon(Icons.system_update_alt),
+                      label: Text('更新到 ${update.manifest.version}'),
+                      onPressed: widget.working
+                          ? null
+                          : () {
+                              Navigator.pop(sheet);
+                              _install(update);
+                            },
+                    ),
                   if (widget.onUninstall != null &&
                       plugin.source == PluginSource.external)
                     TextButton.icon(
@@ -306,6 +343,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
       for (final package in _local) {
         final m = package.manifest;
         final p = installed[m.id];
+        if (standalone && p != null) continue;
         final same = p?.digest == package.digest;
         cards.add(
           _card(
@@ -341,7 +379,11 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
             p.name,
             p.manifest?.description ?? p.name,
             p.contributions.first,
-            p.enabled ? '管理插件' : '已停用',
+            _availableUpdate(p) != null
+                ? '有可用更新'
+                : p.enabled
+                ? '管理插件'
+                : '已停用',
             () => _options(p.id),
           ),
         );
@@ -391,7 +433,17 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
               ),
             ),
           if (widget.message != null) Text(widget.message!),
-          if (cards.isEmpty && !_busy) const Text('暂无插件'),
+          if (cards.isEmpty && !_busy)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                _section == '发现'
+                    ? '当前没有待安装的推荐插件，可展开下方在线目录继续查找。'
+                    : _section == '已安装'
+                    ? '还没有安装插件，去「发现」选一个吧。'
+                    : '暂无系统功能',
+              ),
+            ),
           LayoutBuilder(
             builder: (context, box) {
               final columns = (box.maxWidth / 162).floor().clamp(1, 4);
@@ -451,7 +503,13 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                 ),
                 if (_busy) const LinearProgressIndicator(),
                 if (_message != null) Text(_message!),
-                for (final asset in _assets)
+                for (final asset in _assets.where(
+                  (a) =>
+                      !standalone ||
+                      !installed.containsKey(
+                        _previews[a.url.toString()]?.manifest.id,
+                      ),
+                ))
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(12),
@@ -508,6 +566,15 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                                           if (mounted) {
                                             _previews[asset.url.toString()] =
                                                 preview;
+                                            if (standalone &&
+                                                manager.list().any(
+                                                  (p) =>
+                                                      p.id ==
+                                                      preview.manifest.id,
+                                                )) {
+                                              _message =
+                                                  '这个插件已安装，请到「已安装」查看和更新。';
+                                            }
                                           }
                                         });
                                       },
