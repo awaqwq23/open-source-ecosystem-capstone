@@ -290,8 +290,8 @@ class _CampusPageState extends ConsumerState<CampusPage> {
       colorAssoc: ItemColorOption.slate,
     ),
     _CampusApp(
-      icon: Icons.rss_feed,
-      name: '信息源',
+      icon: Icons.newspaper,
+      name: '信息',
       colorAssoc: ItemColorOption.sky,
     ),
   ];
@@ -801,9 +801,9 @@ class _CampusNoticeSection extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: _ReminderTile(
-            icon: Icons.rss_feed,
+            icon: Icons.newspaper,
             iconColor: Colors.blue,
-            text: '浏览校园信息源',
+            text: '浏览校园信息',
             onTap: () => context.openSecondary(AppRoutePaths.info),
           ),
         ),

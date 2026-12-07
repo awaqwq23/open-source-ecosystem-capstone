@@ -94,7 +94,7 @@ void main() {
       for (final (label, destination) in const [
         ('按时段查找可蹭课程', 'audit plugin destination'),
         ('查看借阅到期与归还记录', 'library plugin destination'),
-        ('浏览校园信息源', 'info source destination'),
+        ('浏览校园信息', 'info source destination'),
       ]) {
         await tester.ensureVisible(find.text(label));
         await tester.tap(find.text(label));
@@ -106,7 +106,7 @@ void main() {
       await registry.setContributionVisible('luotopia.library/card', false);
       await tester.pumpAndSettle();
       expect(find.text('查看借阅到期与归还记录'), findsNothing);
-      expect(find.text('浏览校园信息源'), findsOneWidget);
+      expect(find.text('浏览校园信息'), findsOneWidget);
     },
   );
 

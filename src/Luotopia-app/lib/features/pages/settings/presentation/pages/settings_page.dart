@@ -109,9 +109,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
                 _SettingsLinkTile(
                   title: '信息源市场',
-                  subtitle: '发现与管理信息源',
+                  subtitle: '勾选要在信息页显示的信息源',
                   icon: Icons.rss_feed,
-                  onTap: () => context.openSecondary(AppRoutePaths.info),
+                  onTap: () => context.openSecondary(AppRoutePaths.infoMarket),
                 ),
               ],
             ),

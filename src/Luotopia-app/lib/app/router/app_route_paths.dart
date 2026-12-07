@@ -28,6 +28,7 @@ abstract final class AppRoutePaths {
   static const campusCourseReviewWrite = '/campus/course-review/write';
   static const campusCourseReviewWallet = '/campus/course-review/wallet';
   static const info = '/info';
+  static const infoMarket = '/info/market';
 
   static const campusStudyMaterials = '/campus/study-materials';
 

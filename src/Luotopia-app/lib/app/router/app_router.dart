@@ -30,6 +30,7 @@ import 'package:luotopia/features/pages/campus/sub_apps/empty_classroom/presenta
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_article_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_feed_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_market_page.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/pages/study_material_course_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/pages/study_material_file_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/pages/study_materials_page.dart';
@@ -523,9 +524,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             AppRouteTransitions.sharedAxisPage<void>(
               context,
               state,
-              const InfoMarketPage(),
+              const InfoPage(),
             ),
         routes: [
+          GoRoute(
+            path: 'market',
+            pageBuilder: (context, state) =>
+                AppRouteTransitions.sharedAxisPage<void>(
+                  context,
+                  state,
+                  const InfoMarketPage(),
+                ),
+          ),
           GoRoute(
             path: 'feed/:feedId',
             pageBuilder: (context, state) =>

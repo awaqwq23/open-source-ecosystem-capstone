@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:luotopia/app/router/app_navigator.dart';
-import 'package:luotopia/app/router/app_route_paths.dart';
 import 'package:luotopia/core/theme/app_icons.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/models/info_source_models.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/providers/info_selection_provider.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/providers/info_source_providers.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/widgets/info_source_widgets.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
@@ -15,6 +14,7 @@ class InfoMarketPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(infoFeedsProvider);
+    final disabled = ref.watch(infoSelectionProvider);
     return ui.Scaffold(
       headers: [
         buildSecondaryAppBar(
@@ -57,35 +57,62 @@ class InfoMarketPage extends ConsumerWidget {
               ),
             );
           }
+          final selectedCount = feeds
+              .where((feed) => !disabled.contains(feed.id))
+              .length;
+          final groups = <String, List<InfoFeed>>{};
+          for (final feed in feeds) {
+            groups.putIfAbsent(feed.platformLabel, () => []).add(feed);
+          }
+          const preferredOrder = {'武汉大学新闻网': 0, '微信公众号': 1, 'RSS': 2};
+          final labels = groups.keys.toList()
+            ..sort(
+              (a, b) =>
+                  (preferredOrder[a] ?? 99).compareTo(preferredOrder[b] ?? 99),
+            );
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(infoFeedsProvider);
               await ref.read(infoFeedsProvider.future);
             },
-            child: ListView.separated(
+            child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              itemCount: feeds.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+              children: [
+                _SelectionSummary(
+                  total: feeds.length,
+                  selected: selectedCount,
+                  onSelectAll: () => ref
+                      .read(infoSelectionProvider.notifier)
+                      .setAll(feeds.map((feed) => feed.id), true),
+                  onClearAll: () => ref
+                      .read(infoSelectionProvider.notifier)
+                      .setAll(feeds.map((feed) => feed.id), false),
+                ),
+                const SizedBox(height: 8),
+                for (final label in labels) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
                     child: Text(
-                      '由服务端统一同步的公开信息源，点击进入阅读。',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      '$label · ${groups[label]!.length}',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  );
-                }
-                final feed = feeds[index - 1];
-                return _FeedCard(
-                  feed: feed,
-                  onTap: () =>
-                      context.openSecondary(AppRoutePaths.infoFeed(feed.id)),
-                );
-              },
+                  ),
+                  for (final feed in groups[label]!)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _SourceToggleCard(
+                        feed: feed,
+                        selected: !disabled.contains(feed.id),
+                        onChanged: (enabled) => ref
+                            .read(infoSelectionProvider.notifier)
+                            .setEnabled(feed.id, enabled),
+                      ),
+                    ),
+                ],
+              ],
             ),
           );
         },
@@ -94,11 +121,78 @@ class InfoMarketPage extends ConsumerWidget {
   }
 }
 
-class _FeedCard extends StatelessWidget {
-  const _FeedCard({required this.feed, required this.onTap});
+class _SelectionSummary extends StatelessWidget {
+  const _SelectionSummary({
+    required this.total,
+    required this.selected,
+    required this.onSelectAll,
+    required this.onClearAll,
+  });
+
+  final int total;
+  final int selected;
+  final VoidCallback onSelectAll;
+  final VoidCallback onClearAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ui.Card(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '已选 $selected / $total 个信息源',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '勾选要在信息页显示的内容源，新源默认可见。',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Wrap(
+            spacing: 6,
+            children: [
+              ui.OutlineButton(
+                onPressed: onSelectAll,
+                density: ui.ButtonDensity.compact,
+                child: const Text('全选'),
+              ),
+              ui.OutlineButton(
+                onPressed: onClearAll,
+                density: ui.ButtonDensity.compact,
+                child: const Text('全不选'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SourceToggleCard extends StatelessWidget {
+  const _SourceToggleCard({
+    required this.feed,
+    required this.selected,
+    required this.onChanged,
+  });
 
   final InfoFeed feed;
-  final VoidCallback onTap;
+  final bool selected;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -107,21 +201,21 @@ class _FeedCard extends StatelessWidget {
     final updated = formatInfoDate(feed.lastUpdatedAt);
     return ui.CardButton(
       alignment: Alignment.centerLeft,
-      onPressed: onTap,
+      onPressed: () => onChanged(!selected),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.10),
+              color: colors.primary.withValues(alpha: selected ? 0.12 : 0.06),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               infoPlatformIcon(feed.platform),
-              size: 22,
-              color: colors.primary,
+              size: 20,
+              color: selected ? colors.primary : colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(width: 12),
@@ -174,8 +268,14 @@ class _FeedCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Icon(AppIcons.drillIn, size: 18, color: colors.onSurfaceVariant),
+          const SizedBox(width: 4),
+          IgnorePointer(
+            child: Checkbox(
+              value: selected,
+              onChanged: (_) {},
+              activeColor: colors.primary,
+            ),
+          ),
         ],
       ),
     );
