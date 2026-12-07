@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/app/router/app_navigator.dart';
 import 'package:luotopia/app/router/app_route_paths.dart';
@@ -13,6 +12,7 @@ import 'package:luotopia/features/pages/ai/presentation/widgets/ai_item_visualiz
 import 'package:luotopia/features/pages/item_editor/domain/models/item_editor_args.dart';
 import 'package:luotopia/features/pages/item_editor/domain/models/item_editor_prefill.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
+import 'package:luotopia/shared/presentation/widgets/app_markdown.dart';
 import 'package:intl/intl.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
@@ -415,35 +415,7 @@ class _MarkdownContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return MarkdownBody(
-      data: message,
-      selectable: true,
-      styleSheet: MarkdownStyleSheet(
-        p: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
-        h1: theme.textTheme.headlineSmall,
-        h2: theme.textTheme.titleLarge,
-        h3: theme.textTheme.titleMedium,
-        code: theme.textTheme.bodyMedium?.copyWith(
-          backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          fontFamily: 'monospace',
-        ),
-        codeblockDecoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        blockquoteDecoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerLow,
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-        ),
-        listBullet: theme.textTheme.bodyLarge,
-        horizontalRuleDecoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
-        ),
-      ),
-    );
+    return AppMarkdown(data: message);
   }
 }
 

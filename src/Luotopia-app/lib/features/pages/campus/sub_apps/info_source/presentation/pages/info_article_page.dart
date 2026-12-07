@@ -5,6 +5,7 @@ import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/model
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/providers/info_source_providers.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/widgets/info_source_widgets.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
+import 'package:luotopia/shared/presentation/widgets/app_markdown.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
 class InfoArticlePage extends ConsumerWidget {
@@ -93,14 +94,14 @@ class _ArticleBody extends StatelessWidget {
             ),
           )
         else
-          for (final paragraph in paragraphs)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: SelectableText(
-                paragraph,
-                style: theme.textTheme.bodyLarge?.copyWith(height: 1.75),
-              ),
-            ),
+          AppMarkdown(
+            data: paragraphs.join('\n\n'),
+            onTapLink: (text, href, title) {
+              if (href != null && href.isNotEmpty) {
+                _copyLink(context, href);
+              }
+            },
+          ),
         if (article.images.isNotEmpty) ...[
           const SizedBox(height: 4),
           for (final imageUrl in article.images)
