@@ -47,7 +47,7 @@ func (s *ConversationService) Delete(ctx context.Context, userID, id string) err
 	if rows == 0 {
 		return ErrNotFound
 	}
-	s.hub.Clear(id)
+	s.hub.Close(id)
 	return nil
 }
 
@@ -108,7 +108,7 @@ func (s *ConversationService) AppendAssistantFinal(ctx context.Context, conversa
 	if err != nil {
 		return domain.Message{}, err
 	}
-	s.hub.Clear(conversationID)
+	s.hub.Close(conversationID)
 	_ = s.repo.TouchConversation(ctx, conversationID, now, "")
 	return message, nil
 }
@@ -131,11 +131,16 @@ func (s *ConversationService) AppendDelta(conversationID, text string) {
 
 // ResetDelta 清空流式缓冲（对应上游 assistant 事件的 replace 语义）。
 func (s *ConversationService) ResetDelta(conversationID string) {
-	s.hub.Clear(conversationID)
+	s.hub.Reset(conversationID)
 }
 
 func (s *ConversationService) PeekDelta(conversationID string) string {
 	return s.hub.Peek(conversationID)
+}
+
+// SubscribeDelta 订阅会话的流式增量变更。
+func (s *ConversationService) SubscribeDelta(conversationID string) (<-chan struct{}, func()) {
+	return s.hub.Subscribe(conversationID)
 }
 
 // PendingForGateway 返回尚未投递的用户消息（不标记已投递）。
