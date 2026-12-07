@@ -292,10 +292,14 @@ GET `https://cas.whu.edu.cn/authserver/login?service=<service>` 换取服务票�
 ```bash
 cd src/openclaw-plugin
 npx typescript@5.9.3 tsc -p tsconfig.json      # 产出 dist/
-openclaw plugins validate --entry ./dist/index.js
+openclaw plugins validate --root . --entry ./dist/index.js
 # 该命令会提示 "plugin entry does not expose tool or feature authoring metadata"，
 # 对 channel 插件属预期（工具元数据在 openclaw.plugin.json 的 contracts/toolMetadata 声明）。
 ```
+
+打包约定（实测于 OpenClaw 2026.11.7）：`openclaw` 放在 `peerDependencies`（与官方 path 插件一致），
+`typebox` 必须是实体依赖并随包提供 `node_modules/typebox`；安装目录内不得出现指向安装根之外的符号链接，
+否则 `plugins install` 的安全扫描会拒绝。
 
 网关侧仍需在真实环境中验证的项（本地无法完成，需部署后确认）：
 
