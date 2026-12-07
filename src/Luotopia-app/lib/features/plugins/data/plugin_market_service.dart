@@ -48,6 +48,13 @@ class _CachedPlugins {
   final List<MarketPlugin> plugins;
 }
 
+class _RepoTree {
+  const _RepoTree({required this.plugins, this.published});
+
+  final Map<String, Map<String, MarketFile>> plugins;
+  final MarketFile? published;
+}
+
 /// Reads plugins from a Git repository. A plugin folder is the package:
 /// `function-plugins/<id>/manifest.json`, `main.js` and `LICENSE.txt` are
 /// fetched directly from Git; there is no catalogue file to keep in sync.
@@ -77,6 +84,8 @@ class PluginMarketService {
 
   static const _folder = 'function-plugins';
   static const _requiredFiles = {'manifest.json', 'main.js', 'LICENSE.txt'};
+  static const _publishedFile = 'published.json';
+  static const _publishedLimit = 64 * 1024;
   static const _limits = {
     'manifest.json': 64 * 1024,
     'main.js': 2 * 1024 * 1024,
@@ -304,8 +313,9 @@ class PluginMarketService {
     }
     try {
       final tree = await _tree(targetRepo, targetRef);
+      final unpublished = await _unpublishedIds(targetRepo, tree.published);
       final plugins = <MarketPlugin>[];
-      for (final entry in tree.entries) {
+      for (final entry in tree.plugins.entries) {
         final manifestFile = entry.value['manifest.json']!;
         try {
           final text = await _blobText(
@@ -315,6 +325,7 @@ class PluginMarketService {
           );
           final manifest = PluginManifest.fromJson(jsonDecode(text));
           if (manifest.id != entry.key) continue;
+          if (unpublished.contains(manifest.id)) continue;
           plugins.add(
             MarketPlugin(
               repo: targetRepo,
@@ -350,6 +361,25 @@ class PluginMarketService {
         }
       }
       rethrow;
+    }
+  }
+
+  /// 读取仓库根部的分发元数据；`published: false` 的插件视为仓库中不存在。
+  /// 文件缺失或格式不合法时不启用过滤，避免一个坏文件清空整个市场。
+  Future<Set<String>> _unpublishedIds(String repo, MarketFile? file) async {
+    if (file == null) return const <String>{};
+    try {
+      final text = await _blobText(repo, file.sha, _publishedLimit);
+      final raw = jsonDecode(text);
+      if (raw is! Map || raw['schema'] != 1) return const <String>{};
+      final plugins = raw['plugins'];
+      if (plugins is! Map) return const <String>{};
+      return {
+        for (final entry in plugins.entries)
+          if (entry.key is String && entry.value == false) entry.key as String,
+      };
+    } on FormatException {
+      return const <String>{};
     }
   }
 
@@ -403,10 +433,7 @@ class PluginMarketService {
     return package;
   }
 
-  Future<Map<String, Map<String, MarketFile>>> _tree(
-    String repo,
-    String ref,
-  ) async {
+  Future<_RepoTree> _tree(String repo, String ref) async {
     final raw = await _getJson(
       _api('/repos/$repo/git/trees/${Uri.encodeComponent(ref)}', {
         'recursive': '1',
@@ -415,21 +442,53 @@ class PluginMarketService {
     );
     final root = pluginObject(raw, 'NETWORK_ERROR');
     if (root['truncated'] == true) return _treeFromContents(repo, ref);
-    return parseFunctionTree(root);
+    return _RepoTree(
+      plugins: parseFunctionTree(root),
+      published: _parsePublishedEntry(root),
+    );
   }
 
-  Future<Map<String, Map<String, MarketFile>>> _treeFromContents(
-    String repo,
-    String ref,
-  ) async {
+  static MarketFile? _parsePublishedEntry(Object? raw) {
+    final root = pluginObject(raw, 'NETWORK_ERROR');
+    final tree = root['tree'];
+    if (tree is! List) return null;
+    for (final item in tree) {
+      if (item is! Map || item['type'] != 'blob') continue;
+      if (item['path'] != '$_folder/$_publishedFile') continue;
+      final sha = item['sha'];
+      final size = item['size'];
+      if (sha is String &&
+          size is int &&
+          size >= 0 &&
+          size <= _publishedLimit) {
+        return MarketFile(sha, size);
+      }
+    }
+    return null;
+  }
+
+  Future<_RepoTree> _treeFromContents(String repo, String ref) async {
     final raw = await _getJson(
       _api('/repos/$repo/contents/$_folder', {'ref': ref}),
       limit: 1024 * 1024,
     );
     requirePlugin(raw is List, '仓库目录格式不正确', 'NETWORK_ERROR');
     final result = <String, Map<String, MarketFile>>{};
+    MarketFile? published;
     for (final entry in raw as List) {
-      if (entry is! Map || entry['type'] != 'dir') continue;
+      if (entry is! Map) continue;
+      if (entry['type'] == 'file' && entry['name'] == _publishedFile) {
+        final sha = entry['sha'];
+        final size = entry['size'];
+        if (sha is String &&
+            size is int &&
+            size >= 0 &&
+            size <= _publishedLimit) {
+          published = MarketFile(sha, size);
+        }
+        continue;
+      }
+      if (entry['type'] != 'dir') continue;
       final id = entry['name'];
       if (id is! String ||
           !RegExp(r'^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$').hasMatch(id)) {
@@ -457,7 +516,7 @@ class PluginMarketService {
       }
       if (_requiredFiles.every(files.containsKey)) result[id] = files;
     }
-    return result;
+    return _RepoTree(plugins: result, published: published);
   }
 
   static Uri _api(String path, [Map<String, String>? query]) =>
