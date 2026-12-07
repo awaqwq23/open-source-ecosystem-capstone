@@ -59,9 +59,10 @@ func (s *Service) syncAll(ctx context.Context, force bool) (domain.SyncReport, e
 	if len(courses) == 0 {
 		return report, errors.New("study materials: 同步源没有课程")
 	}
+	// 小课程优先：首次全量同步耗时长，若中途重启，先完成的小课程能保留下来。
 	sort.Slice(courses, func(i, j int) bool {
-		if courses[i].Category != courses[j].Category {
-			return courses[i].Category < courses[j].Category
+		if courses[i].Size != courses[j].Size {
+			return courses[i].Size < courses[j].Size
 		}
 		return courses[i].Path < courses[j].Path
 	})
