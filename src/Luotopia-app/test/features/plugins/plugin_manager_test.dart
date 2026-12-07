@@ -92,32 +92,39 @@ void main() {
     await temporary.delete(recursive: true);
   });
 
-  test('old settings hide examples once and keep an explicit opt-in', () async {
-    const example = 'luotopia.placeholder-1/row';
+  test('old settings preserve visibility through reload and backup', () async {
     const notification = 'luotopia.notification/row';
+    const retired = 'luotopia.placeholder-2/row';
     await store.write({
       'schema': 1,
       'hidden': [notification],
+      'order': {
+        'settingsRow': [retired, notification],
+      },
+      'presentation': {
+        retired: {'title': '以前启用的示例'},
+      },
     });
     await manager.load();
-    expect(manager.isVisible(example), isFalse);
     expect(manager.isVisible(notification), isFalse);
     expect(manager.isVisible('luotopia.ai-settings/row'), isTrue);
 
-    final legacyBackup = manager.exportBackup();
-    (legacyBackup['layout'] as Map)['hidden'] = [notification];
-    await manager.restoreBackup(legacyBackup);
-    expect(manager.isVisible(example), isFalse);
-
-    await manager.setContributionVisible(example, true);
+    final backup = manager.exportBackup();
+    await manager.setContributionVisible(notification, true);
     await manager.load();
-    expect(manager.isVisible(example), isTrue);
+    expect(manager.isVisible(notification), isTrue);
+    await manager.restoreBackup(backup);
     expect(manager.isVisible(notification), isFalse);
-    await manager.restoreBackup(legacyBackup);
-    expect(manager.isVisible(example), isTrue);
+    expect(manager.isVisible(retired), isFalse);
 
     await manager.restoreDefaultLayout();
-    expect(manager.isVisible(example), isFalse);
+    expect(manager.isVisible(notification), isTrue);
+    for (var index = 1; index <= 5; index++) {
+      expect(
+        manager.list().map((plugin) => plugin.id),
+        isNot(contains('luotopia.placeholder-$index')),
+      );
+    }
   });
 
   test(

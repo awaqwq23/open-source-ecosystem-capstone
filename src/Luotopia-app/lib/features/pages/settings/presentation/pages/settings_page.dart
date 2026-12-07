@@ -216,31 +216,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         '模型、密钥与系统提示词',
         AppIcons.aiOutlined,
       ),
-      'luotopia.placeholder-1' => (
-        '可选功能示例 1',
-        '尚未接入功能，可在插件广场中隐藏',
-        Icons.rate_review_outlined,
-      ),
-      'luotopia.placeholder-2' => (
-        '可选功能示例 2',
-        '尚未接入功能，可在插件广场中隐藏',
-        Icons.school_outlined,
-      ),
-      'luotopia.placeholder-3' => (
-        '可选功能示例 3',
-        '尚未接入功能，可在插件广场中隐藏',
-        Icons.auto_awesome_outlined,
-      ),
-      'luotopia.placeholder-4' => (
-        '可选功能示例 4',
-        '尚未接入功能，可在插件广场中隐藏',
-        Icons.account_balance_outlined,
-      ),
-      'luotopia.placeholder-5' => (
-        '可选功能示例 5',
-        '尚未接入功能，可在插件广场中隐藏',
-        Icons.forum_outlined,
-      ),
       _ =>
         entry.pluginId == 'luotopia.settings' && entry.id == 'general'
             ? (

@@ -3,7 +3,7 @@ name: Course build and test
 on:
   pull_request:
   push:
-    branches: [devops]
+    branches: [devops, main]
   workflow_call:
   workflow_dispatch:
 
@@ -89,5 +89,3 @@ jobs:
           node src/samples/plugins/school-timetable/test.mjs
           node src/samples/bundled-plugins/test.mjs
           node src/plugin/luotopia-plugin-sdk/tests/bridge-security.mjs
-      - name: Build demo APK
-        run: flutter build apk --debug --no-pub

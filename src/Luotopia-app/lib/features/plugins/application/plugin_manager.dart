@@ -44,15 +44,11 @@ class PluginManager extends ChangeNotifier {
   Future<void> _queue = Future.value();
   String? loadError;
   int get revision => _state['revision'] as int;
-  static final _settingsExampleKeys = [
-    for (var index = 1; index <= 5; index++) 'luotopia.placeholder-$index/row',
-  ];
 
   static List<String> _defaultHidden(bool ai) => [
     'luotopia.forum/tab',
     'luotopia.ai/tab',
     'luotopia.list/tab',
-    ..._settingsExampleKeys,
   ];
 
   static Map<String, dynamic> _defaults(bool ai) => {
@@ -61,7 +57,6 @@ class PluginManager extends ChangeNotifier {
     'disabled': <String>[],
     'removedSystem': <String>[],
     'hidden': _defaultHidden(ai),
-    'settingsExamplesVisibilityInitialized': true,
     'fixedNavigationInitialized': true,
     'external': <String, dynamic>{},
     'presentation': <String, dynamic>{},
@@ -84,23 +79,11 @@ class PluginManager extends ChangeNotifier {
       final saved = await store?.read();
       if (saved != null) {
         final old = _state;
-        _state = {
-          ..._defaults(false),
-          ...saved,
-          if (saved['settingsExamplesVisibilityInitialized'] != true) ...{
-            'settingsExamplesVisibilityInitialized': true,
-            'hidden': <String>{
-              ...List<String>.from(
-                saved['hidden'] as List? ?? _defaultHidden(false),
-              ),
-              ..._settingsExampleKeys,
-            }.toList(),
-          },
-        };
+        _state = {..._defaults(false), ...saved};
         if (saved['fixedNavigationInitialized'] != true) {
           _state['hidden'] = {
             ..._list('hidden'),
-            ..._defaultHidden(false).where((key) => key.endsWith('/tab')),
+            ..._defaultHidden(false),
           }.toList();
         }
         _catalog = null;
@@ -897,13 +880,7 @@ class PluginManager extends ChangeNotifier {
       ),
     ];
     s['removedSystem'] = removedSystem;
-    // Keep the local opt-in for demo entries when importing any backup layout.
-    s['hidden'] = [
-      ...(layout['hidden'] as List).where(
-        (key) => !_settingsExampleKeys.contains(key),
-      ),
-      ..._list('hidden').where(_settingsExampleKeys.contains),
-    ];
+    s['hidden'] = List<String>.from(layout['hidden'] as List);
     s['order'] = layout['order'];
     s['presentation'] = layout['presentation'];
     // External configuration stays inert until explicit reuse. A bundled

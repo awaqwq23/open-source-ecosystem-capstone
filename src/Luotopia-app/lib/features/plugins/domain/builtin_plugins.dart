@@ -86,11 +86,6 @@ final builtinPlugins = <BuiltinPlugin>[
     ('home-settings', '首页设置', '/settings/home'),
     ('ai-settings', 'AI 设置', '/settings/ai'),
     ('notification', '通知', ''),
-    ('placeholder-1', '可选功能示例 1', ''),
-    ('placeholder-2', '可选功能示例 2', ''),
-    ('placeholder-3', '可选功能示例 3', ''),
-    ('placeholder-4', '可选功能示例 4', ''),
-    ('placeholder-5', '可选功能示例 5', ''),
   ])
     BuiltinPlugin('luotopia.${row.$1}', row.$2, PluginSource.system, [
       PluginContribution(

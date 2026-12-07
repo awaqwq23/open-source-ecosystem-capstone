@@ -15,6 +15,7 @@ import 'package:luotopia/features/plugins/domain/plugin_manifest.dart';
 import 'package:luotopia/features/whu_auth/domain/models/whu_auth_state.dart';
 import 'package:luotopia/features/whu_auth/presentation/providers/whu_auth_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
+import 'plugin_manager_test.dart' show install, package;
 
 class _NoWallpaper extends TodayWallpaperNotifier {
   @override
@@ -52,6 +53,7 @@ void main() {
         final manager = PluginManager(
           bundledPackages: bundled ? await loadBundledPlugins() : const [],
         );
+        await install(manager, package());
         await manager.setContributionVisible(
           'luotopia.notification/row',
           false,
@@ -60,7 +62,8 @@ void main() {
           routes: [
             GoRoute(path: '/', builder: (_, _) => const SettingsPage()),
             GoRoute(
-              path: '/plugin-detail/luotopia.placeholder-1/row/main',
+              path:
+                  '/plugin-detail/org.example.study-time/settings/preferences',
               builder: (_, _) => const Text('独立插件目的页'),
             ),
           ],
@@ -93,20 +96,13 @@ void main() {
           expect(find.text('可选功能示例 $index'), findsNothing);
         }
         expect(find.text('Lorem Ipsum'), findsNothing);
-        if (bundled) {
-          await manager.setContributionVisible(
-            'luotopia.placeholder-1/row',
-            true,
-          );
-          await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('可选功能示例 1'));
-          await tester.tap(find.text('可选功能示例 1'));
-          await tester.pumpAndSettle();
-          expect(find.text('独立插件目的页'), findsOneWidget);
-          await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
-          expect(find.text('可选功能示例 1'), findsOneWidget);
-        }
+        await tester.ensureVisible(find.text('统计设置'));
+        await tester.tap(find.text('统计设置'));
+        await tester.pumpAndSettle();
+        expect(find.text('独立插件目的页'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('统计设置'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
