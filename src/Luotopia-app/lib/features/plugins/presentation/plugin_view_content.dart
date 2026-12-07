@@ -4,6 +4,8 @@ import '../domain/plugin_error.dart';
 import 'pomodoro_clock.dart';
 import '../domain/plugin_view.dart';
 
+part 'campus_plugin_layout.dart';
+
 class PluginViewContent extends StatefulWidget {
   const PluginViewContent({
     super.key,
@@ -40,6 +42,8 @@ class _PluginViewContentState extends State<PluginViewContent> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.view, widget.view)) _reset();
   }
+
+  void _edit(VoidCallback change) => setState(change);
 
   void _reset() {
     for (final controller in _controllers.values) {
@@ -196,6 +200,7 @@ class _PluginViewContentState extends State<PluginViewContent> {
 
   @override
   Widget build(BuildContext context) {
+    if (_appearance != null) return _campusLayout(context);
     final colors = ui.Theme.of(context).colorScheme;
     return Material(
       type: MaterialType.transparency,
