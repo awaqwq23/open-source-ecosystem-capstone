@@ -5,7 +5,7 @@
 用于展示应用内已导入的武大课表，支持切换不同课表，每次显示前 50 次课程。
 该数据为本地快照，不包含任何凭据，也不会代为登录、刷新教务数据或修改课程。
 
-通过 `node test.mjs` 验证了初始视图、未登录提示以及模拟快照的显示效果。
-发布包为 `release/school-timetable-1.0.0.luoplugin`，真实 Android 设备上的安装与账号读取仍需进行设备验收。
+通过 `node test.mjs` 验证了初始视图、未登录提示以及模拟快照的显示效果；发布包为 `release/school-timetable-1.0.0.luoplugin`。
+本节证据覆盖上述已测范围，未包含真实 Android 设备上的安装与账号读取。
 
 Privacy boundary: only timetables imported in the current unchanged WHU login session are accessible. Account/status changes revoke session provenance and clear open plugin results. Legacy or synced snapshots and snapshots from before restart fail closed; reimport to enable access. No owner identifiers reach the plugin.

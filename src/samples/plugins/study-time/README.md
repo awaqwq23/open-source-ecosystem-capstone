@@ -6,4 +6,4 @@
 
 在当前目录执行 `node test.mjs` 可验证真实脚本行为。打包发布时，需将 manifest.json、main.js 与 LICENSE.txt 复制到干净的暂存目录，并按 `src/plugin/luotopia-plugin-sdk/README.md` 调用 pack.py 生成安装包；test.mjs 与 README.md 严禁打入包内。本示例采用 MIT 许可。
 
-本示例仅用于 SPI 接入验收，并不代表其他成员已完成真实业务插件开发，也不代表 App 已完成导入验收。
+本示例仅用于 SPI 接入验收，不涵盖真实业务插件开发与 App 导入验收。

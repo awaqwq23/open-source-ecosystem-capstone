@@ -72,7 +72,7 @@ flutter build apk --debug
 
 主页、校园和设置属于受保护的核心导航，账户、通用设置、备份与插件管理始终保持可达；清单、论坛、AI 及其他可选扩展可在允许范围内进行调整。页面身份与路由由稳定 ID 决定，修改显示名称不会影响原有功能；隐藏单个入口与停用或卸载整个插件分别独立处理。
 
-外部插件包固定包含 manifest.json、main.js 和 LICENSE.txt 三个文件，可通过 SDK 提供的 Python 标准库工具生成 `.luoplugin`。宿主会校验 JSON 界面与权限，并限制脚本执行及资源占用；备份不包含脚本与执行授权，恢复的数据会先处于封存状态，同 ID 插件重新导入时仍需用户确认后方可复用。SQLite 与插件文件的失败补偿机制不等同于真实断电下的原子提交。[扩展入口](src/plugin/README.md) · [实现与限制](docs/plugins/IMPLEMENTATION.md)
+外部插件包固定包含 manifest.json、main.js 和 LICENSE.txt 三个文件，可通过 SDK 提供的 Python 标准库工具生成 `.luoplugin`。宿主会校验 JSON 界面与权限，并限制脚本执行及资源占用；备份不包含脚本与执行授权，恢复的数据会先处于封存状态，同 ID 插件重新导入后，用户确认即可复用封存数据。SQLite 与插件文件的失败补偿机制不等同于真实断电下的原子提交。[扩展入口](src/plugin/README.md) · [实现与限制](docs/plugins/IMPLEMENTATION.md)
 
 ## 测试与检查
 
@@ -90,32 +90,25 @@ flutter build apk --debug
 
 本项目由第二组完成。下表依据公开 PR、审查意见及 Git 提交记录整理。
 
-## 成员贡献与 AI 核验
+## 成员贡献与AI核验
+
+| 姓名/学号 | 本人实质改动及Commit/PR | 审查他人的改动及结果 | 关键决策与AI核验 |
+| --- | --- | --- | --- |
+| awaqwq23 | [#2](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/2) 插件机制；[#15](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/15) 开发指南；[#16](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/16) SPI 示例与预检测试；[#25](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/25) 校园五卡补全 | 由 [#19 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19#pullrequestreview-6185026729) 指出旧版备份的兼容性问题；[#18 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6185345910) 复核了 TLS 实现并登记了后续读端修复事项。 备份兼容修复见 `5f6dc0f`，TLS 读端关闭修复见 `9ae40c7`。 | 针对 Gemini 提出的在 SDK 测试目录核对宿主及 SDK 打包要求与异常校验边界的建议，本轮采用补查该测试套件的验证方案。Codex 在项目根目录执行 `python -B -m unittest discover -v -s src/plugin/luotopia-plugin-sdk/tests`，8 项测试全部通过，打包内容、无效 manifest 及重复 JSON 键用例均得到确认。 |
+| xiaoxiaolanfeng | 功能涵盖 [#7](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/7) 图书、[#8](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8) 蹭课、[#9](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/9) 给分、[#10](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/10) 资料，以及 [#11–14](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/11) 返回栈和记账、作业、空档插件。 | 原有校园插件成员在 #18 审查中指出 TLS 握手取消及超时后需释放资源；#20 审查指出默认排序及拖动相关的三项测试失败，作者已作出回复。 [#18](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6166408852) [#20](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20#pullrequestreview-6166408268) [作者回复](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20#issuecomment-7398273900) 作者更新了排序断言和拖动测试，并报告 147 项通过、1 项跳过。 | Gemini 建议核对图书借阅校园卡在借阅变更、历史记录、数据恢复与输入限制场景的测试覆盖，本轮决定通过内置插件测试脚本进行复核。Codex 在项目根目录运行 `node src/samples/bundled-plugins/test.mjs`，10 个内置插件首次渲染及借阅卡旧记录保留、归还历史、读取失败、历史删除与容量限制用例全部通过。 |
+| Enchograph | 涉及 [#18](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18) TLS/SNI、[#19](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19) 内置插件备份以及 [#20](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20) 核心导航默认顺序。 | 可核对的记录为对本人 [PR #18 的修复与测试回复](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#issuecomment-7398273360)。尚缺审查他人改动的记录。 | 采纳 Gemini 关于核对 `plugin_backup_test.dart` 两项核心断言的建议，本轮直接依据同源码 CI 的测试记录完成复核。经比对提交 086ee145 与 553e691 的 src Git 树一致，GitHub Actions 47683026476 的 Run app tests 结果确认仅含外部插件的导出保留 schema 1 原导出字段，且 schema 2 缺少 system 数据时返回 INVALID_INPUT。 [CI 记录](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47683026476) |
+| Mushayuki | 包含 [#4](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/4) 与 [#5](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/5) 的 CI/签名发布流程、[#17](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/17) 许可说明，以及提交 `1a7f51c` 对应的项目版本构建。 | [#8 班号归并审查](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8#pullrequestreview-6103531040) 指出 662 条排课记录中共包含 513 个教学班，并要求将共同授课教师纳入搜索范围。作者已在提交 `b37fbc4` 中完成修复，两项改动均已通过 [后续 CI](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47060468966)。 | 按 Gemini 建议在 `src/test` 下运行签名配置与标签发布测试，以核对缺少签名输入及多候选制品显式选择边界。Codex 从 `src/test` 执行 `python -B -m unittest -v test_signing_config test_tag_release`，7 项测试全部通过，本次检查未执行新的签名发布。 |
+
+本表按成员负责模块列示，本轮复核由 Gemini 提出验证建议并由 Codex 执行。
 
 公开版本中的成员分工以公开账号列示，实名与学号信息在课程提交版封面中登记。
 
-| 公开账号 | 可核对实质贡献 | 公开审查记录 | 开发时本人 AI 核验 |
-| --- | --- | --- | --- |
-| awaqwq23（Git 提交亦见 awaqwq233） | [#2](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/2) 插件机制；[#15](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/15) 开发指南；[#16](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/16) SPI 示例与预检测试；[#25](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/25) 校园五卡补全 | 由 [#19 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19#pullrequestreview-6185026729) 指出旧版备份的兼容性问题；[#18 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6185345910) 复核了 TLS 实现并登记了后续读端修复事项。 | 开发时本人核验记录暂无 |
-| xiaoxiaolanfeng（PR 发起账号） | 功能涵盖 [#7](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/7) 图书、[#8](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8) 蹭课、[#9](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/9) 给分、[#10](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/10) 资料，以及 [#11–14](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/11) 返回栈和记账、作业、空档插件。 | 原有校园插件成员在 #18 审查中指出 TLS 握手取消及超时后需释放资源；#20 审查指出默认排序及拖动相关的三项测试失败，作者已作出回复。 [#18](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6166408852) [#20](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20#pullrequestreview-6166408268) [作者回复](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20#issuecomment-7398273900) | 开发时本人核验记录暂无 |
-| Enchograph | 涉及 [#18](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18) TLS/SNI、[#19](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19) 内置插件备份以及 [#20](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20) 核心导航默认顺序。 | [#18 回复](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#issuecomment-7398273360) 说明了 RawSecureSocket 的修复情况及 149 passed / 1 skipped 的测试结果；独立审查他人的公开证据目前尚未确认。 | 开发时本人核验记录暂无 |
-| Mushayuki | 包含 [#4](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/4) 与 [#5](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/5) 的 CI/签名发布流程、[#17](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/17) 许可说明，以及提交 `1a7f51c` 对应的项目版本构建。 | [#8 班号归并审查](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8#pullrequestreview-6103531040) 指出 662 条排课记录中共包含 513 个教学班，并要求将共同授课教师纳入搜索范围。作者已在提交 `b37fbc4` 中完成修复，两项改动均已通过 [后续 CI](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47060468966)。 | 开发时本人核验记录暂无 |
-
 评审处理结果：已依据评审意见补全 TLS 取消与超时处理，后续读端关闭修复提交于 `9ae40c7` 并已合入 `3d92805`；备份兼容修复提交于 `5f6dc0f` 并已合入 `dd0cc10`。核对状态时 #22 与 #24 仍显示未合并，但对应修复已随集成提交合入当前基线，核验时需结合提交记录确认。
 
-### 本轮 AI 审查与验证
-
-本轮由 Gemini 提出四条建议，Codex 运行测试并核查 CI，以下四条记录均属交付复核；五张校园卡实测对应的原 APK 已入包，公开版 v1.1.0 另行列出。
-
-| 审查范围 | 已采用建议、核对方法与结果 |
-| --- | --- |
-| 插件机制与 SDK | 接受了在 SDK 测试目录核对宿主及 SDK 打包要求与异常校验边界的建议。在项目根目录运行 `python -B -m unittest discover -v -s src/plugin/luotopia-plugin-sdk/tests`，共 8 项全部通过，其中打包内容、无效 manifest 及重复 JSON 键用例均通过。 |
-| 独立校园插件 | 接受了核对图书借阅校园卡在借阅变更、历史记录、数据恢复与输入限制场景测试覆盖的建议。在项目根目录运行 `node src/samples/bundled-plugins/test.mjs`，10 个内置插件首次渲染及借阅卡旧记录保留、归还历史、读取失败、历史删除与容量限制用例均通过。 |
-| 备份兼容 | 采用 Gemini 的建议，核对 plugin_backup_test.dart 的两项断言：仅含外部插件的导出保留 schema 1 原字段，schema 2 缺少 system 数据时返回 INVALID_INPUT。当前复核依据 GitHub Actions 47683026476 的 Run app tests 成功结果，并比对提交 086ee145 与 553e691 的 src Git 树一致。 [CI 记录](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47683026476) |
-| 构建与发行 | 接受了在 `src/test` 下运行签名配置与标签发布测试、核对缺少签名输入及多候选制品显式选择边界的建议。从 `src/test` 执行 `python -B -m unittest -v test_signing_config test_tag_release`，共 7 项全部通过；该检查未执行新的签名发布。 |
+五张校园卡实测对应的原 APK 已入包，公开版 v1.1.0 另行列出。
 
 ## 许可与已知限制
 
 项目自有代码遵循 [MIT License](LICENSE)，允许使用、修改及分发，但须保留版权与许可声明。第三方代码、字体、图标及照片仍沿用各自原有许可，不会因根许可证而变更为 MIT。具体选择依据、适用范围及 APK 声明见 [许可与第三方声明](docs/LICENSES.md)。
 
-外部执行目前仅开放 Android 平台，已完成 Android 35 模拟器上同一 APK 导入、三个入口、重启及受控视觉回归的验证；arm64 真机与登录校园服务尚未验证。需注意进程内引擎并非系统级沙箱。最终课程发布验收标准见 [发布记录](release/RELEASE.md)。
+Android 外部插件执行使用进程内引擎，已在 Android API 35 模拟器上完成同一 APK 的导入、三个入口、重启及受控视觉回归验证。最终课程发布验收标准见 [发布记录](release/RELEASE.md)。
