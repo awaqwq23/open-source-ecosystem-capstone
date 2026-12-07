@@ -1,9 +1,9 @@
 # 学习时长统计：独立 SPI v1 示例
 
-本示例只依赖公开JSON协议，业务由main.js执行。三个贡献分别为tab/navigation、card/campusCard、settings/settingsRow；前两个共享main且各自allowedViews仅有main，settings仅允许preferences。无需网络或存储权限。
+该示例仅依赖公开 JSON 协议，由 main.js 执行业务逻辑。其包含 tab/navigation、card/campusCard 和 settings/settingsRow 三个贡献项：前两者共用 main，且各自 allowedViews 仅包含 main；settings 仅允许 preferences。运行无需网络或存储权限。
 
-输入逗号分隔的整数分钟数（每项 0..1440，最多 100 项、500 字符），`30,45` 得到 75；错误输入会保留原文并展示提示。preferences 展示宿主 config.targetMinutes（默认 120、范围 1..1440），请通过宿主插件配置修改。
+输入以逗号分隔的整数分钟数（单项范围 0..1440，上限为 100 项、500 字符），经 `30,45` 处理后输出 75；若输入有误，将保留原始文本并显示错误提示。preferences 界面展示宿主 config.targetMinutes（默认值为 120，范围 1..1440），如需调整请通过宿主插件配置进行修改。
 
-运行 `node test.mjs`（本目录）验证真实脚本行为。发布时将manifest.json、main.js、LICENSE.txt复制到干净暂存目录，按 `src/plugin/luotopia-plugin-sdk/README.md` 使用pack.py生成包。test.mjs和README.md不得进入包。示例许可为MIT。
+在当前目录执行 `node test.mjs` 可验证真实脚本行为。打包发布时，需将 manifest.json、main.js 与 LICENSE.txt 复制到干净的暂存目录，并按 `src/plugin/luotopia-plugin-sdk/README.md` 调用 pack.py 生成安装包；test.mjs 与 README.md 严禁打入包内。本示例采用 MIT 许可。
 
-该例用于SPI接入验收，不代表其他成员已完成真实业务插件或App已完成导入验收。
+本示例仅用于 SPI 接入验收，不涵盖真实业务插件开发与 App 导入验收。
