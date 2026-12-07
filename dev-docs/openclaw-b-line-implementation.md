@@ -318,3 +318,15 @@ openclaw plugins validate --root . --entry ./dist/index.js
 - [ ] App 登录 Luotopia + WHU → 开启授权 → 服务端 `GET /openclaw/authorization` 可见；
 - [ ] Gateway 配置 channel token 启动 → `openclaw channels status` 在线；
 - [ ] App 聊天页发消息 → agent 回复 → 工具卡片可见（真机验收由用户执行）。
+
+## 9. 线上部署记录（2026-12-08）
+
+- 阿里云生产（8.133.4.116）：交叉编译 linux/amd64 的 `luotopia-server` 与 `luotopia-migrate`，替换 `prebuilt/bin/`（先 scp 到 /tmp 再 `mv`，bind mount 文件不能就地覆盖）；
+  新增 `prebuilt/migrations/openclaw/0001_openclaw_core.sql`；`configs/.env` 追加 `LUOTOPIA_OPENCLAW_VAULT_KEY/CHANNEL_TOKEN/SERVICE_TOKEN/SESSION_TTL/ALLOW_WRITES`；
+  `docker compose ... run --rm migrate` 后重启 server 容器。验证：`openclaw_*` 6 张表存在、日志“OpenClaw 线 B 已启用”、`/api/v1/openclaw/*` 无凭证 401。
+  回滚备份：`prebuilt/bin/*.bak-20261208025439`、`configs/.env.bak-20261208025439`、`prebuilt/migrations.bak-20261208025439.tar.gz`。
+- 腾讯云 OpenClaw 网关（ubuntu@1.15.96.71，2026.11.7）：`plugins install <path> --link` 安装 `~/luotopia-plugin`（openclaw 为 peerDependency，typebox 实体依赖）；
+  `channels.luotopia` 指向 `https://api.luotopia.cn`；`tools.alsoAllow` 加入 21 个 `luotopia_*` 只读工具（写工具与 whu_http 保持关闭）。
+  配置备份：`openclaw.json.bak-lineb-*`、`openclaw.json.bak-before-channel`。
+- 端到端冒烟：注入隔离测试会话（test 用户，非真实账号）→ Agent 调用 `luotopia_weather_current` → 回复落库，验证 Server→channel→agent→tool→Server 全链路；测试数据已清理。
+- 真机验收（App 授权开关与聊天）由用户执行。
