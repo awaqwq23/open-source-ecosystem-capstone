@@ -167,10 +167,7 @@ class _PluginPageState extends ConsumerState<PluginPage> {
       );
       body = _result!.view.layout == 'fill'
           ? SizedBox.expand(child: content)
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: content,
-            );
+          : SingleChildScrollView(child: content);
     }
     return PopScope(
       canPop: !atRoot,

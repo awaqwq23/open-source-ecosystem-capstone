@@ -268,10 +268,15 @@ void _validateCatalogNode(
     'caption',
     'items',
     'filters',
+    'search',
+    'selectedId',
   }, 'INVALID_VIEW');
   _textField(node, 'searchPlaceholder', 64);
   _textField(node, 'emptyText', 64);
   _textField(node, 'caption', 160);
+  if (node.containsKey('search')) {
+    requirePlugin(node['search'] is bool, 'search 必须是布尔值', 'INVALID_VIEW');
+  }
 
   final rawFilters = node['filters'] ?? const [];
   requirePlugin(
@@ -367,6 +372,13 @@ void _validateCatalogNode(
       }
     }
   }
+  if (node.containsKey('selectedId')) {
+    requirePlugin(
+      itemIds.contains(_id(node['selectedId'])),
+      '选中条目不存在',
+      'INVALID_VIEW',
+    );
+  }
 }
 
 void _validateActionsNode(Map<String, dynamic> node) {
@@ -390,7 +402,8 @@ void _validateActionsNode(Map<String, dynamic> node) {
     _id(button['actionId']);
     requirePlugin(
       !button.containsKey('style') ||
-          {'primary', 'secondary'}.contains(button['style']),
+          {'primary', 'secondary', 'ghost', 'destructive'}
+              .contains(button['style']),
       '按钮样式不受支持',
       'INVALID_VIEW',
     );
@@ -427,109 +440,176 @@ class PluginView {
       '节点数量超限',
       'INVALID_VIEW',
     );
-    final nodes = <Map<String, dynamic>>[];
     final ids = <String>{};
     var mapCount = 0;
-    for (final raw in object['nodes'] as List) {
-      final node = pluginObject(raw, 'INVALID_VIEW');
-      requirePlugin(ids.add(_id(node['id'])), '节点标识重复', 'INVALID_VIEW');
-      final common = {'type', 'id'};
-      switch (node['type']) {
-        case 'text':
-          pluginFields(node, {...common, 'text', 'tone'}, 'INVALID_VIEW');
-          _text(node['text']);
-          requirePlugin(
-            !node.containsKey('tone') ||
-                {'normal', 'muted', 'error'}.contains(node['tone']),
-            '文本样式不受支持',
-            'INVALID_VIEW',
-          );
-        case 'input':
-        case 'number':
-        case 'toggle':
-        case 'select':
-          final extra = switch (node['type']) {
-            'input' => {'maxLength', 'multiline'},
-            'number' => {'min', 'max'},
-            'select' => {'options'},
-            _ => <String>{},
-          };
-          pluginFields(node, {
-            ...common,
-            'label',
-            'value',
-            ...extra,
-          }, 'INVALID_VIEW');
-          pluginText(node['label'], 128, 'INVALID_VIEW');
-          requirePlugin(
-            !node.containsKey('multiline') || node['multiline'] is bool,
-            'multiline 必须是布尔值',
-            'INVALID_VIEW',
-          );
-          validatePluginField(node, node['value'], 'INVALID_VIEW');
-        case 'button':
-          pluginFields(node, {
-            ...common,
-            'label',
-            'actionId',
-            'style',
-          }, 'INVALID_VIEW');
-          pluginText(node['label'], 128, 'INVALID_VIEW');
-          _id(node['actionId']);
-          requirePlugin(
-            !node.containsKey('style') ||
-                {'primary', 'secondary'}.contains(node['style']),
-            '按钮样式不受支持',
-            'INVALID_VIEW',
-          );
-        case 'list':
-          pluginFields(node, {...common, 'items'}, 'INVALID_VIEW');
-          requirePlugin(
-            node['items'] is List && (node['items'] as List).length <= 200,
-            '列表行数超限',
-            'INVALID_VIEW',
-          );
-          final itemIds = <String>{};
-          for (final rawItem in node['items'] as List) {
-            final item = pluginObject(rawItem, 'INVALID_VIEW');
-            pluginFields(item, {'id', 'title', 'subtitle'}, 'INVALID_VIEW');
+    var nodeCount = 0;
+
+    List<Map<String, dynamic>> parseNodes(
+      List rawNodes, {
+      required int depth,
+    }) {
+      final parsed = <Map<String, dynamic>>[];
+      for (final raw in rawNodes) {
+        nodeCount++;
+        requirePlugin(nodeCount <= 100, '节点数量超限', 'INVALID_VIEW');
+        final node = pluginObject(raw, 'INVALID_VIEW');
+        requirePlugin(ids.add(_id(node['id'])), '节点标识重复', 'INVALID_VIEW');
+        final common = {'type', 'id'};
+        var snapshot = node;
+        switch (node['type']) {
+          case 'text':
+            pluginFields(node, {
+              ...common,
+              'text',
+              'tone',
+              'style',
+            }, 'INVALID_VIEW');
+            _text(node['text']);
             requirePlugin(
-              itemIds.add(_id(item['id'])),
-              '列表标识重复',
+              !node.containsKey('tone') ||
+                  {'normal', 'muted', 'error'}.contains(node['tone']),
+              '文本样式不受支持',
               'INVALID_VIEW',
             );
-            _text(item['title']);
-            if (item.containsKey('subtitle')) _text(item['subtitle']);
-          }
-        case 'map':
-          requirePlugin(
-            apiVersion >= 2,
-            '当前插件接口版本不支持地图节点',
-            'INVALID_VIEW',
-          );
-          requirePlugin(++mapCount <= 1, '每个页面最多一个地图节点', 'INVALID_VIEW');
-          _validateMapNode(node, layout as String, imageHosts);
-        case 'catalog':
-          requirePlugin(
-            apiVersion >= 2,
-            '当前插件接口版本不支持列表目录节点',
-            'INVALID_VIEW',
-          );
-          _validateCatalogNode(node, imageHosts);
-        case 'actions':
-          requirePlugin(
-            apiVersion >= 2,
-            '当前插件接口版本不支持操作按钮组',
-            'INVALID_VIEW',
-          );
-          _validateActionsNode(node);
-        default:
-          requirePlugin(false, '不支持的节点类型', 'INVALID_VIEW');
+            requirePlugin(
+              !node.containsKey('style') ||
+                  {'title', 'subtitle', 'caption', 'quote', 'serif'}
+                      .contains(node['style']),
+              '文本层级不受支持',
+              'INVALID_VIEW',
+            );
+          case 'input':
+          case 'number':
+          case 'toggle':
+          case 'select':
+            final extra = switch (node['type']) {
+              'input' => {'maxLength', 'multiline'},
+              'number' => {'min', 'max'},
+              'select' => {'options'},
+              _ => <String>{},
+            };
+            pluginFields(node, {
+              ...common,
+              'label',
+              'value',
+              ...extra,
+            }, 'INVALID_VIEW');
+            pluginText(node['label'], 128, 'INVALID_VIEW');
+            requirePlugin(
+              !node.containsKey('multiline') || node['multiline'] is bool,
+              'multiline 必须是布尔值',
+              'INVALID_VIEW',
+            );
+            validatePluginField(node, node['value'], 'INVALID_VIEW');
+          case 'button':
+            pluginFields(node, {
+              ...common,
+              'label',
+              'actionId',
+              'style',
+            }, 'INVALID_VIEW');
+            pluginText(node['label'], 128, 'INVALID_VIEW');
+            _id(node['actionId']);
+            requirePlugin(
+              !node.containsKey('style') ||
+                  {'primary', 'secondary', 'ghost', 'destructive'}
+                      .contains(node['style']),
+              '按钮样式不受支持',
+              'INVALID_VIEW',
+            );
+          case 'list':
+            pluginFields(node, {...common, 'items'}, 'INVALID_VIEW');
+            requirePlugin(
+              node['items'] is List && (node['items'] as List).length <= 200,
+              '列表行数超限',
+              'INVALID_VIEW',
+            );
+            final itemIds = <String>{};
+            for (final rawItem in node['items'] as List) {
+              final item = pluginObject(rawItem, 'INVALID_VIEW');
+              pluginFields(item, {'id', 'title', 'subtitle'}, 'INVALID_VIEW');
+              requirePlugin(
+                itemIds.add(_id(item['id'])),
+                '列表标识重复',
+                'INVALID_VIEW',
+              );
+              _text(item['title']);
+              if (item.containsKey('subtitle')) _text(item['subtitle']);
+            }
+          case 'card':
+            requirePlugin(
+              apiVersion >= 2,
+              '当前插件接口版本不支持卡片节点',
+              'INVALID_VIEW',
+            );
+            requirePlugin(depth == 0, '卡片不能嵌套', 'INVALID_VIEW');
+            pluginFields(node, {...common, 'children'}, 'INVALID_VIEW');
+            final children = node['children'];
+            requirePlugin(
+              children is List && children.isNotEmpty && children.length <= 24,
+              '卡片节点数量不正确',
+              'INVALID_VIEW',
+            );
+            snapshot = Map<String, dynamic>.from(node)
+              ..['children'] = parseNodes(children, depth: depth + 1);
+          case 'media':
+            requirePlugin(
+              apiVersion >= 2,
+              '当前插件接口版本不支持媒体节点',
+              'INVALID_VIEW',
+            );
+            pluginFields(node, {
+              ...common,
+              'image',
+              'title',
+              'subtitle',
+              'caption',
+            }, 'INVALID_VIEW');
+            pluginText(node['title'], 80, 'INVALID_VIEW');
+            _textField(node, 'subtitle', 160);
+            _textField(node, 'caption', 160);
+            if (node.containsKey('image')) {
+              _validateImageUrl(node['image'], imageHosts);
+            }
+          case 'map':
+            requirePlugin(
+              apiVersion >= 2,
+              '当前插件接口版本不支持地图节点',
+              'INVALID_VIEW',
+            );
+            requirePlugin(depth == 0, '地图必须位于页面顶层', 'INVALID_VIEW');
+            requirePlugin(
+              ++mapCount <= 1,
+              '每个页面最多一个地图节点',
+              'INVALID_VIEW',
+            );
+            _validateMapNode(node, layout as String, imageHosts);
+          case 'catalog':
+            requirePlugin(
+              apiVersion >= 2,
+              '当前插件接口版本不支持列表目录节点',
+              'INVALID_VIEW',
+            );
+            requirePlugin(depth == 0, '列表目录必须位于页面顶层', 'INVALID_VIEW');
+            _validateCatalogNode(node, imageHosts);
+          case 'actions':
+            requirePlugin(
+              apiVersion >= 2,
+              '当前插件接口版本不支持操作按钮组',
+              'INVALID_VIEW',
+            );
+            _validateActionsNode(node);
+          default:
+            requirePlugin(false, '不支持的节点类型', 'INVALID_VIEW');
+        }
+        // Snapshot nested options/items too, so plugin-owned maps cannot
+        // mutate an already validated view after parsing.
+        parsed.add(_freezeJson(snapshot) as Map<String, dynamic>);
       }
-      // Snapshot nested options/items too, so plugin-owned maps cannot mutate
-      // an already validated view after parsing.
-      nodes.add(_freezeJson(node) as Map<String, dynamic>);
+      return parsed;
     }
+
+    final nodes = parseNodes(object['nodes'] as List, depth: 0);
     return PluginView._(
       title,
       List.unmodifiable(nodes),
@@ -542,9 +622,20 @@ class PluginView {
     Map<String, dynamic> input, {
     String? target,
   }) {
+    final all = <Map<String, dynamic>>[];
+    void collect(List<dynamic> list) {
+      for (final node in list) {
+        all.add(node as Map<String, dynamic>);
+        if (node['type'] == 'card') {
+          collect(node['children'] as List<dynamic>);
+        }
+      }
+    }
+
+    collect(nodes);
     if (target == null) {
       requirePlugin(
-        nodes.any(
+        all.any(
           (n) =>
               (n['type'] == 'button' && n['actionId'] == actionId) ||
               (n['type'] == 'actions' &&
@@ -557,7 +648,7 @@ class PluginView {
       );
     } else {
       var found = false;
-      for (final node in nodes) {
+      for (final node in all) {
         if (node['type'] == 'catalog') {
           for (final item in node['items'] as List) {
             if (item['id'] == target && item['actionId'] == actionId) {
@@ -575,7 +666,7 @@ class PluginView {
       requirePlugin(found, '操作不属于当前界面', 'INVALID_INPUT');
     }
     _jsonBudget(input, 64 * 1024, 'INVALID_INPUT');
-    final fields = nodes.where(
+    final fields = all.where(
       (n) => {'input', 'number', 'toggle', 'select'}.contains(n['type']),
     );
     final ids = fields.map((n) => n['id'] as String).toSet();

@@ -110,7 +110,7 @@ export interface ActionButton {
   id: string;
   label: string;
   actionId: string;
-  style?: 'primary' | 'secondary';
+  style?: 'primary' | 'secondary' | 'ghost' | 'destructive';
 }
 export interface LatLng {
   /** WGS-84 latitude, -90..90. */
@@ -189,6 +189,10 @@ export interface CatalogNode {
   caption?: string;
   searchPlaceholder?: string;
   emptyText?: string;
+  /** Set to false to hide the search field and filters stay available. Defaults to true. */
+  search?: boolean;
+  /** Highlights one row, e.g. the current selection. */
+  selectedId?: string;
   items: CatalogItem[];
   filters?: CatalogFilter[];
 }
@@ -197,17 +201,43 @@ export interface ActionsNode {
   id: string;
   buttons: ActionButton[];
 }
+export interface TextNode {
+  type: 'text';
+  id: string;
+  text: string;
+  tone?: 'normal' | 'muted' | 'error';
+  /** Typographic level. Defaults to body text. */
+  style?: 'title' | 'subtitle' | 'caption' | 'quote' | 'serif';
+}
+export interface CardNode {
+  type: 'card';
+  id: string;
+  /** 1..24 nodes; cards cannot nest and cannot contain maps or catalogs. */
+  children: ViewNode[];
+}
+export interface MediaNode {
+  type: 'media';
+  id: string;
+  /** HTTPS image; its host must be declared in networkHosts. */
+  image?: string;
+  /** 1..80 UTF-16 code units. */
+  title: string;
+  subtitle?: string;
+  caption?: string;
+}
 export type ViewNode =
-  | { type: 'text'; id: string; text: string; tone?: 'normal' | 'muted' | 'error' }
+  | TextNode
   | { type: 'input'; id: string; label: string; value: string; maxLength: number; multiline?: boolean }
   | { type: 'number'; id: string; label: string; value: number; min: number; max: number }
   | { type: 'toggle'; id: string; label: string; value: boolean }
   | { type: 'select'; id: string; label: string; value: string; options: { value: string; label: string }[] }
-  | { type: 'button'; id: string; label: string; actionId: string; style?: 'primary' | 'secondary' }
+  | { type: 'button'; id: string; label: string; actionId: string; style?: 'primary' | 'secondary' | 'ghost' | 'destructive' }
   | { type: 'list'; id: string; items: { id: string; title: string; subtitle?: string }[] }
   | MapNode
   | CatalogNode
-  | ActionsNode;
+  | ActionsNode
+  | CardNode
+  | MediaNode;
 /** Host Promise rejections are Error objects whose message is the error code. */
 export type PluginError = Error;
 declare global { var luotopiaPlugin: LuotopiaPlugin }

@@ -90,67 +90,91 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
     await widget.onItemAction(actionId, item.id);
   }
 
+  Widget _header(BuildContext context) {
+    final colors = ui.Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_data.caption.isNotEmpty) ...[
+          Text(
+            _data.caption,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 12.5,
+              color: colors.mutedForeground,
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (_data.search)
+          ui.TextField(
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
+            hintText: _data.searchPlaceholder,
+            filled: true,
+            borderRadius: BorderRadius.circular(10),
+            features: [
+              const ui.InputLeadingFeature(Icon(Icons.search, size: 16)),
+              if (_search.text.isNotEmpty)
+                ui.InputTrailingFeature(
+                  ui.IconButton.ghost(
+                    onPressed: () {
+                      _search.clear();
+                      setState(() {});
+                    },
+                    icon: const Icon(Icons.close, size: 16),
+                  ),
+                ),
+            ],
+          ),
+        for (final facet in _data.facets) ...[
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final option in facet.options)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ui.Chip(
+                      onPressed: widget.busy
+                          ? null
+                          : () => _toggleFacet(facet, option.value),
+                      style:
+                          (_selected[facet.id]?.contains(option.value) ??
+                              false)
+                          ? ui.ButtonVariance.primary
+                          : ui.ButtonVariance.secondary,
+                      child: Text(
+                        option.label,
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 6),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, _CatalogItem item) {
+    return _CatalogRow(
+      item: item,
+      selected: _data.selectedId == item.id,
+      onTap: widget.busy ? null : () => _open(item),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = ui.Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final items = _visibleItems;
-    final header = <Widget>[
-      if (_data.caption.isNotEmpty) ...[
-        Text(
-          _data.caption,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.mutedForeground,
-          ),
-        ),
-        const SizedBox(height: 10),
-      ],
-      ui.TextField(
-        controller: _search,
-        textInputAction: TextInputAction.search,
-        onChanged: (_) => setState(() {}),
-        hintText: _data.searchPlaceholder,
-        features: [
-          const ui.InputLeadingFeature(Icon(Icons.search, size: 16)),
-          if (_search.text.isNotEmpty)
-            ui.InputTrailingFeature(
-              ui.IconButton.ghost(
-                onPressed: () {
-                  _search.clear();
-                  setState(() {});
-                },
-                icon: const Icon(Icons.close, size: 16),
-              ),
-            ),
-        ],
-      ),
-      for (final facet in _data.facets) ...[
-        const SizedBox(height: 12),
-        Text(
-          facet.label,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: colors.mutedForeground,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final option in facet.options)
-              FilterChip(
-                label: Text(option.label),
-                selected:
-                    _selected[facet.id]?.contains(option.value) ?? false,
-                onSelected: widget.busy
-                    ? null
-                    : (_) => _toggleFacet(facet, option.value),
-              ),
-          ],
-        ),
-      ],
-      const SizedBox(height: 14),
-    ];
+    final header = _header(context);
     final empty = Padding(
       padding: const EdgeInsets.symmetric(vertical: 32),
       child: Center(
@@ -162,27 +186,25 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
         ),
       ),
     );
+    final divider = Divider(
+      height: 1,
+      thickness: 1,
+      color: colors.border.withValues(alpha: 0.45),
+    );
     if (widget.fill) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ...header,
+          header,
           Expanded(
             child: items.isEmpty
                 ? empty
-                : ListView.builder(
+                : ListView.separated(
                     padding: const EdgeInsets.only(bottom: 12),
                     itemCount: items.length,
-                    itemBuilder: (context, index) {
-                      final item = items[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: _CatalogRow(
-                          item: item,
-                          onTap: widget.busy ? null : () => _open(item),
-                        ),
-                      );
-                    },
+                    separatorBuilder: (_, _) => divider,
+                    itemBuilder: (context, index) =>
+                        _row(context, items[index]),
                   ),
           ),
         ],
@@ -191,117 +213,130 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ...header,
+        header,
         if (items.isEmpty)
           empty
         else
-          for (final item in items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _CatalogRow(
-                item: item,
-                onTap: widget.busy ? null : () => _open(item),
-              ),
-            ),
+          for (var index = 0; index < items.length; index++) ...[
+            _row(context, items[index]),
+            if (index != items.length - 1) divider,
+          ],
       ],
     );
   }
 }
 
 class _CatalogRow extends StatelessWidget {
-  const _CatalogRow({required this.item, required this.onTap});
+  const _CatalogRow({
+    required this.item,
+    required this.onTap,
+    this.selected = false,
+  });
 
   final _CatalogItem item;
   final VoidCallback? onTap;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
     final colors = ui.Theme.of(context).colorScheme;
     final theme = Theme.of(context);
-    return ui.Card(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _CatalogAvatar(item: item, colors: colors, theme: theme),
+    final image = item.image;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        color: selected ? colors.primary.withValues(alpha: 0.06) : null,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (image != null) ...[
+              _CatalogAvatar(item: item, colors: colors),
               const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: colors.foreground,
+                          ),
+                        ),
+                      ),
+                      if (item.tag.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                           child: Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: colors.foreground,
+                            item.tag,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: colors.primary,
                             ),
                           ),
                         ),
-                        if (item.tag.isNotEmpty) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.primary.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              item.tag,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: colors.primary,
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
+                    ],
+                  ),
+                  if (item.subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      item.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 12.5,
+                        color: colors.mutedForeground,
+                      ),
                     ),
-                    if (item.subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        item.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.mutedForeground,
-                        ),
-                      ),
-                    ],
-                    if (item.meta.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        item.meta,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.foreground,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
                   ],
+                  if (item.meta.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      item.meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 12.5,
+                        color: colors.mutedForeground,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (selected)
+              Padding(
+                padding: const EdgeInsets.only(left: 8, top: 2),
+                child: Icon(Icons.check, size: 18, color: colors.primary),
+              )
+            else if (item.actionId != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 8, top: 1),
+                child: Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: colors.mutedForeground.withValues(alpha: 0.7),
                 ),
               ),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: colors.mutedForeground,
-              ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -309,58 +344,50 @@ class _CatalogRow extends StatelessWidget {
 }
 
 class _CatalogAvatar extends StatelessWidget {
-  const _CatalogAvatar({
-    required this.item,
-    required this.colors,
-    required this.theme,
-  });
+  const _CatalogAvatar({required this.item, required this.colors});
 
   final _CatalogItem item;
   final ui.ColorScheme colors;
-  final ThemeData theme;
 
   String get _initial {
     var name = item.title.replaceFirst(RegExp(r'^(武汉大学|武大)\s*'), '');
     if (name.isEmpty) name = item.title;
     final runes = name.runes;
-    return runes.isEmpty ? '餐' : String.fromCharCodes([runes.first]);
+    return runes.isEmpty ? '·' : String.fromCharCodes([runes.first]);
   }
 
   @override
   Widget build(BuildContext context) {
     final fallback = Container(
-      width: 42,
-      height: 42,
+      width: 44,
+      height: 44,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
+        color: colors.muted,
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: Center(
-        child: Text(
-          _initial,
-          maxLines: 1,
-          style: TextStyle(
-            fontSize: 18,
-            height: 1,
-            fontWeight: FontWeight.w800,
-            color: colors.primary,
-            fontFamily: 'sans-serif',
-            fontFamilyFallback: const [
-              'Noto Sans CJK SC',
-              'Noto Sans SC',
-              'Roboto',
-            ],
-          ),
+      child: Text(
+        _initial,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 16,
+          height: 1,
+          fontWeight: FontWeight.w700,
+          color: colors.mutedForeground,
+          fontFamily: 'sans-serif',
+          fontFamilyFallback: const [
+            'Noto Sans CJK SC',
+            'Noto Sans SC',
+            'Roboto',
+          ],
         ),
       ),
     );
-    final image = item.image;
-    if (image == null) return fallback;
     return PluginImage(
-      url: image,
-      width: 42,
-      height: 42,
-      borderRadius: BorderRadius.circular(12),
+      url: item.image!,
+      width: 44,
+      height: 44,
+      borderRadius: BorderRadius.circular(10),
       fallback: fallback,
     );
   }
@@ -407,11 +434,15 @@ class _CatalogData {
     required this.caption,
     required this.searchPlaceholder,
     required this.emptyText,
+    required this.search,
+    required this.selectedId,
     required this.facets,
     required this.items,
   });
 
   final String caption, searchPlaceholder, emptyText;
+  final bool search;
+  final String? selectedId;
   final List<_Facet> facets;
   final List<_CatalogItem> items;
 
@@ -459,6 +490,8 @@ class _CatalogData {
       searchPlaceholder:
           node['searchPlaceholder'] as String? ?? '搜索',
       emptyText: node['emptyText'] as String? ?? '没有匹配的条目',
+      search: node['search'] as bool? ?? true,
+      selectedId: node['selectedId'] as String?,
       facets: facets,
       items: items,
     );

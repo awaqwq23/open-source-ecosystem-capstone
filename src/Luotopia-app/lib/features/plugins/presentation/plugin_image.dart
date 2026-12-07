@@ -18,16 +18,18 @@ class PluginImage extends StatelessWidget {
   const PluginImage({
     super.key,
     required this.url,
-    required this.width,
-    required this.height,
+    this.width,
+    this.height,
     required this.fallback,
     this.borderRadius,
+    this.memCacheWidth = 120,
   });
 
   final String url;
-  final double width, height;
+  final double? width, height;
   final Widget fallback;
   final BorderRadius? borderRadius;
+  final int memCacheWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -38,8 +40,8 @@ class PluginImage extends StatelessWidget {
       width: width,
       height: height,
       fit: BoxFit.cover,
-      memCacheWidth: 120,
-      memCacheHeight: 120,
+      memCacheWidth: memCacheWidth,
+      memCacheHeight: memCacheWidth,
       fadeInDuration: const Duration(milliseconds: 150),
       httpHeaders: const {
         'User-Agent':
