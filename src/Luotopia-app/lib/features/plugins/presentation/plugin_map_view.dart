@@ -351,11 +351,12 @@ class _MapMarker {
     required this.kind,
     required this.color,
     required this.actionId,
+    required this.image,
   });
 
   final String id, title, kind;
   final LatLng position;
-  final String? color, actionId;
+  final String? color, actionId, image;
 }
 
 class _Spotlight {
@@ -424,6 +425,7 @@ class _MapData {
           kind: raw['kind'] as String? ?? 'default',
           color: raw['color'] as String?,
           actionId: raw['actionId'] as String?,
+          image: raw['image'] as String?,
         ),
     ];
     final rawSpotlight = node['spotlight'] as Map<String, dynamic>?;
@@ -579,7 +581,11 @@ class _MerchantMarker extends StatelessWidget {
             duration: const Duration(milliseconds: 120),
             curve: Curves.easeOut,
             alignment: Alignment.bottomCenter,
-            child: _PinIcon(color: color),
+            child: _PinIcon(
+              color: color,
+              title: marker.title,
+              imageUrl: marker.image,
+            ),
           ),
         ],
       ),
@@ -624,7 +630,12 @@ class _SelectedMarker extends StatelessWidget {
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutBack,
             alignment: Alignment.bottomCenter,
-            child: _PinIcon(color: color, size: 52),
+            child: _PinIcon(
+              color: color,
+              title: marker.title,
+              imageUrl: marker.image,
+              size: 52,
+            ),
           ),
         ),
       ],
@@ -633,10 +644,58 @@ class _SelectedMarker extends StatelessWidget {
 }
 
 class _PinIcon extends StatelessWidget {
-  const _PinIcon({required this.color, this.size = 44});
+  const _PinIcon({
+    required this.color,
+    required this.title,
+    this.imageUrl,
+    this.size = 44,
+  });
 
   final Color color;
+  final String title;
+  final String? imageUrl;
   final double size;
+
+  String get _initial {
+    var name = title.replaceFirst(RegExp(r'^(武汉大学|武大)\s*'), '');
+    if (name.isEmpty) name = title;
+    final runes = name.runes;
+    return runes.isEmpty ? '餐' : String.fromCharCodes([runes.first]);
+  }
+
+  Widget _fallbackBadge() {
+    return Center(
+      child: Text(
+        _initial,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: size * 0.23,
+          height: 1,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _badge() {
+    final fallback = _fallbackBadge();
+    final url = imageUrl;
+    if (url == null) return fallback;
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: size * 0.52,
+        height: size * 0.52,
+        fit: BoxFit.cover,
+        cacheWidth: 120,
+        cacheHeight: 120,
+        errorBuilder: (_, _, _) => fallback,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
+            wasSynchronouslyLoaded || frame != null ? child : fallback,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -656,19 +715,16 @@ class _PinIcon extends StatelessWidget {
           ],
         ),
         Positioned(
-          top: size * 0.17,
+          top: size * 0.16,
           child: Container(
-            width: size * 0.5,
-            height: size * 0.5,
+            width: size * 0.52,
+            height: size * 0.52,
+            padding: const EdgeInsets.all(1.5),
             decoration: const BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.restaurant,
-              size: size * 0.3,
-              color: color,
-            ),
+            child: _badge(),
           ),
         ),
       ],

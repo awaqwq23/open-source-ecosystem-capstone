@@ -85,7 +85,7 @@ activate 与 render 仅可读取自身存储（以及声明了 location.read 时
 | `await host.location.get()` | location.read；仅限 render/onAction，返回 `{latitude,longitude,accuracyMeters}` 或 null。仅前台、按需读取，系统定位关闭或权限被拒时返回 null。 |
 | `host.log(level,message)` | v1 接受调用，但不保存或输出插件日志。 |
 
-v2 的 map 节点由宿主绘制真实底图，插件只提供 WGS-84 坐标、marker、spotlight 候选与文本；不允许插件指定瓦片地址。catalog 的搜索与筛选由宿主本地完成，行点击会以 `target` 传回条目 id。map marker 点击同理。v2 的 spotlight 会在宿主侧完成减速高亮、镜头飞行与漫画气泡展示。
+v2 的 map 节点由宿主绘制真实底图，插件只提供 WGS-84 坐标、marker、spotlight 候选与文本；不允许插件指定瓦片地址。marker 与 catalog item 可带 `image`（HTTPS，主机必须出现在 networkHosts 中，需声明 network.https），由宿主加载并缓存；加载失败时回退为店名首字。catalog 的搜索与筛选由宿主本地完成，行点击会以 `target` 传回条目 id。map marker 点击同理。v2 的 spotlight 会在宿主侧完成减速高亮、镜头飞行与漫画气泡展示。
 
 storage key 为 1..128 个 `[a-zA-Z0-9._-]` 字符，而非路径。networkHosts 须为小写精确 DNS 主机名，不能使用通配符、端口或 URL。网络仅支持 HTTPS/443，不得携带用户信息、Cookie/Authorization/Host 等凭据头或自报 IP，宿主会另行执行公网 IP 校验、重定向检查、TLS 与取消。请勿访问账号 Cookie、应用数据库、AI 密钥或宿主文件系统，v1 不提供这些能力。
 

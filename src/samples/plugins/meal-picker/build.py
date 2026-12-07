@@ -23,6 +23,7 @@ def compact(record: dict) -> dict:
         "hours": (record.get("hours") or "").strip()[:120],
         "phone": (record.get("phone") or "").strip()[:60],
         "tags": [tag[:24] for tag in record.get("tags", [])[:8]],
+        "image": record.get("image", ""),
         "source": record.get("source", ""),
     }
 

@@ -4,14 +4,14 @@
  * @typedef {import("../../../plugin/luotopia-plugin-sdk/index").PluginResult} Result
  * @typedef {import("../../../plugin/luotopia-plugin-sdk/index").ActionRequest} ActionRequest
  * @typedef {{lat:number,lng:number}} Point
- * @typedef {{id:string,name:string,area:string,kind:string,lat:number,lng:number,rating:number|null,price:number|null,address:string,hours:string,phone:string,tags:string[],source:string}} Merchant
+ * @typedef {{id:string,name:string,area:string,kind:string,lat:number,lng:number,rating:number|null,price:number|null,address:string,hours:string,phone:string,tags:string[],image:string,source:string}} Merchant
  * @typedef {{user:Point|null,lastId:string|null}} MealState
  */
 
 const MERCHANTS = __MERCHANTS__;
 const WHU_CENTER = {lat: 30.542, lng: 114.357};
 const MAX_USER_DISTANCE_METERS = 30000;
-const DATA_NOTE = "商家数据来自百度地图与 OpenStreetMap（演示用途）";
+const DATA_NOTE = "商家数据与图片来自百度地图与 OpenStreetMap（演示用途）";
 const AREA_ORDER = ["文理学部", "工学部", "信息学部", "医学部", "周边"];
 const KIND_ORDER = ["中餐", "快餐", "面食", "小吃", "饮品", "甜品", "火锅", "烧烤", "酒吧", "其他"];
 const AREA_COLORS = {
@@ -177,13 +177,17 @@ function calloutFor(merchant, user) {
  */
 function homeResult(state, options) {
   /** @type {any[]} */
-  const markers = MERCHANTS.map((merchant) => ({
-    id: merchant.id,
-    position: {lat: merchant.lat, lng: merchant.lng},
-    title: truncate(merchant.name, 64),
-    color: AREA_COLORS[merchant.area] || "amber",
-    actionId: "openMerchant",
-  }));
+  const markers = MERCHANTS.map((merchant) => {
+    const marker = {
+      id: merchant.id,
+      position: {lat: merchant.lat, lng: merchant.lng},
+      title: truncate(merchant.name, 64),
+      color: AREA_COLORS[merchant.area] || "amber",
+      actionId: "openMerchant",
+    };
+    if (merchant.image) marker.image = merchant.image;
+    return marker;
+  });
   if (state.user) {
     markers.push({
       id: "current-position",
@@ -239,7 +243,7 @@ async function renderList(context) {
       " · " +
       priceText(merchant) +
       (distance === null ? "" : " · 距你 " + formatDistance(distance));
-    return {
+    const item = {
       id: merchant.id,
       title: truncate(merchant.name, 80),
       subtitle: merchant.kind + " · " + (merchant.address || "地址未收录"),
@@ -254,6 +258,8 @@ async function renderList(context) {
       facets: {area: merchant.area, kind: merchant.kind},
       actionId: "openMerchant",
     };
+    if (merchant.image) item.image = merchant.image;
+    return item;
   });
   return {
     state: null,
@@ -302,12 +308,20 @@ function detailResult(merchant, user) {
     height: 220,
     focus: merchant.id,
     markers: [
-      {
-        id: merchant.id,
-        position: {lat: merchant.lat, lng: merchant.lng},
-        title: truncate(merchant.name, 64),
-        color: AREA_COLORS[merchant.area] || "amber",
-      },
+      merchant.image
+        ? {
+            id: merchant.id,
+            position: {lat: merchant.lat, lng: merchant.lng},
+            title: truncate(merchant.name, 64),
+            color: AREA_COLORS[merchant.area] || "amber",
+            image: merchant.image,
+          }
+        : {
+            id: merchant.id,
+            position: {lat: merchant.lat, lng: merchant.lng},
+            title: truncate(merchant.name, 64),
+            color: AREA_COLORS[merchant.area] || "amber",
+          },
     ],
     callout: calloutFor(merchant, user),
   };

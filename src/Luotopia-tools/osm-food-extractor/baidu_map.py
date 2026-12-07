@@ -217,6 +217,32 @@ def _strip_html(value: str) -> str:
     return re.sub(r"<[^>]+>", "", value).strip()
 
 
+def thumbnail_for(poi: dict, detail: dict) -> str:
+    """Return a real Baidu 120px thumbnail URL, or '' for default icons."""
+    thumbnail = _text(poi.get("_listThumbnail"))
+    source = detail.get("image")
+    if isinstance(source, list):
+        source = source[0] if source else ""
+    source = _text(source)
+    default = _text(detail.get("default_image"))
+    if not thumbnail:
+        return ""
+    if default and source == default:
+        return ""
+    decoded = requests.utils.unquote(thumbnail)
+    if (
+        "map-mobile-resource.cdn.bcebos.com/icon" in decoded
+        or "/icon/rec/search/default/" in decoded
+        or "/icon/service/search/default/" in decoded
+    ):
+        return ""
+    if thumbnail.startswith("//"):
+        return "https:" + thumbnail
+    if thumbnail.startswith("https://"):
+        return thumbnail
+    return ""
+
+
 def area_for(name: str, lat: float, lon: float) -> str:
     if "文理学部" in name or any(
         word in name for word in ("桂园", "梅园", "湖滨", "枫园", "樱园", "珞珈山")
@@ -326,5 +352,6 @@ def poi_to_record(poi: dict, query: str) -> dict | None:
         "diTag": di_tag,
         "stdTag": std_tag,
         "brand": _text((poi.get("brand_id") or {}).get("name")),
+        "image": thumbnail_for(poi, detail),
         "query": query,
     }

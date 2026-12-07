@@ -226,19 +226,7 @@ class _CatalogRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.storefront,
-                  size: 21,
-                  color: colors.primary,
-                ),
-              ),
+              _CatalogAvatar(item: item, colors: colors, theme: theme),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -318,6 +306,65 @@ class _CatalogRow extends StatelessWidget {
   }
 }
 
+class _CatalogAvatar extends StatelessWidget {
+  const _CatalogAvatar({
+    required this.item,
+    required this.colors,
+    required this.theme,
+  });
+
+  final _CatalogItem item;
+  final ui.ColorScheme colors;
+  final ThemeData theme;
+
+  String get _initial {
+    var name = item.title.replaceFirst(RegExp(r'^(武汉大学|武大)\s*'), '');
+    if (name.isEmpty) name = item.title;
+    final runes = name.runes;
+    return runes.isEmpty ? '餐' : String.fromCharCodes([runes.first]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Center(
+        child: Text(
+          _initial,
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 18,
+            height: 1,
+            fontWeight: FontWeight.w800,
+            color: colors.primary,
+          ),
+        ),
+      ),
+    );
+    final image = item.image;
+    if (image == null) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.network(
+        image,
+        width: 42,
+        height: 42,
+        fit: BoxFit.cover,
+        cacheWidth: 120,
+        cacheHeight: 120,
+        errorBuilder: (_, _, _) => fallback,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) =>
+            wasSynchronouslyLoaded || frame != null ? child : fallback,
+      ),
+    );
+  }
+}
+
 class _FacetOption {
   const _FacetOption(this.value, this.label);
   final String value, label;
@@ -346,11 +393,12 @@ class _CatalogItem {
     required this.keywords,
     required this.facets,
     required this.actionId,
+    required this.image,
   });
 
   final String id, title, subtitle, meta, tag, keywords;
   final Map<String, Set<String>> facets;
-  final String? actionId;
+  final String? actionId, image;
 }
 
 class _CatalogData {
@@ -394,6 +442,7 @@ class _CatalogData {
           tag: raw['tag'] as String? ?? '',
           keywords: raw['keywords'] as String? ?? '',
           actionId: raw['actionId'] as String?,
+          image: raw['image'] as String?,
           facets: {
             for (final entry
                 in (raw['facets'] as Map<String, dynamic>? ?? const {})

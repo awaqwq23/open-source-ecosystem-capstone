@@ -126,6 +126,8 @@ export interface MapMarker {
   /** `user` draws the blue location dot; at most one per map. */
   kind?: 'default' | 'user';
   color?: PluginColor;
+  /** HTTPS image badge; its host must be declared in networkHosts. */
+  image?: string;
   /** Clicking the marker triggers this action with `target` set to the marker id. */
   actionId?: string;
 }
@@ -176,6 +178,8 @@ export interface CatalogItem {
   /** Extra space-separated search terms. */
   keywords?: string;
   facets?: { [filterId: string]: string | string[] };
+  /** HTTPS avatar image; its host must be declared in networkHosts. */
+  image?: string;
   actionId?: string;
 }
 export interface CatalogNode {

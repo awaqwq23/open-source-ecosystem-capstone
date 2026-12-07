@@ -10,6 +10,7 @@ const dataset = JSON.parse(
   readFileSync(new URL("./merchants.json", import.meta.url), "utf8"),
 );
 const expectedCount = dataset.count;
+const imageCount = dataset.pois.filter((poi) => poi.image).length;
 
 function boot() {
   const sandbox = {};
@@ -49,7 +50,8 @@ function context(viewId, options = {}) {
 const plugin = boot();
 assert.equal(plugin.apiVersion, 2);
 assert.equal(manifest.apiVersion, 2);
-assert.deepEqual(manifest.permissions, ["location.read"]);
+assert.deepEqual(manifest.permissions, ["location.read", "network.https"]);
+assert.deepEqual(manifest.networkHosts, ["map.baidu.com"]);
 assert.deepEqual(manifest.views, ["home", "list", "detail"]);
 assert.ok(expectedCount >= 400, "the real dataset should be broad");
 
@@ -66,6 +68,12 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
   assert.equal(map.markers.length, expectedCount + 1);
   assert.equal(map.markers.filter((marker) => marker.kind === "user").length, 1);
   assert.ok(map.markers.some((marker) => marker.id === "current-position"));
+  assert.ok(imageCount >= 100, "the dataset should include real venue images");
+  assert.equal(
+    map.markers.filter((marker) => marker.image).length,
+    imageCount,
+  );
+  assert.ok(map.markers.every((marker) => !marker.image || marker.image.startsWith("https://map.baidu.com/")));
   const actions = node(result.view, "home-actions");
   assert.equal(
     actions.buttons.map((button) => button.actionId).join(","),
@@ -134,6 +142,7 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
       (item) => item.meta.includes("分") || item.meta.includes("暂无评分"),
     ),
   );
+  assert.equal(catalog.items.filter((item) => item.image).length, imageCount);
   const listSize = JSON.stringify(result.view).length;
   assert.ok(listSize < 1024 * 1024, "list view must fit the host budget");
 
@@ -150,7 +159,7 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
 
 // Detail: merchant info, small focused map, and the map shortcut.
 {
-  const target = dataset.pois[0];
+  const target = dataset.pois.find((poi) => poi.image) ?? dataset.pois[0];
   const {context: ctx} = context("detail");
   const result = await plugin.render({state: {id: target.id}}, ctx);
   assert.equal(result.view.title, target.name.slice(0, 64));
@@ -158,6 +167,7 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
   assert.equal(map.type, "map");
   assert.equal(map.focus, target.id);
   assert.equal(map.callout.markerId, target.id);
+  assert.equal(map.markers[0].image, target.image || undefined);
   assert.ok(result.view.nodes.some((item) => item.text?.includes("地址：")));
   assert.ok(result.view.nodes.some((item) => item.text?.includes("数据来源：")));
   const action = node(result.view, "detail-actions");
@@ -207,6 +217,10 @@ const node = (view, id) => view.nodes.find((item) => item.id === id);
     assert.ok(poi.area && poi.kind);
     assert.ok(poi.rating === null || (poi.rating >= 0 && poi.rating <= 5));
     assert.ok(poi.price === null || poi.price > 0);
+    if (poi.image) {
+      assert.ok(poi.image.startsWith("https://map.baidu.com/"));
+      assert.ok(poi.image.length <= 2048);
+    }
     rated += poi.rating !== null;
     priced += poi.price !== null;
   }

@@ -78,7 +78,30 @@ void _latLng(Object? value) {
 bool _finiteInRange(Object? value, num min, num max) =>
     value is num && value.isFinite && value >= min && value <= max;
 
-void _validateMapNode(Map<String, dynamic> node, String layout) {
+void _validateImageUrl(Object? value, Set<String> hosts) {
+  requirePlugin(
+    value is String && value.length <= 2048,
+    '图片地址不正确',
+    'INVALID_VIEW',
+  );
+  final uri = Uri.tryParse(value as String);
+  requirePlugin(
+    uri != null &&
+        uri.scheme == 'https' &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty &&
+        (!uri.hasPort || uri.port == 443) &&
+        hosts.contains(uri.host.toLowerCase()),
+    '图片主机未授权',
+    'INVALID_VIEW',
+  );
+}
+
+void _validateMapNode(
+  Map<String, dynamic> node,
+  String layout,
+  Set<String> imageHosts,
+) {
   pluginFields(node, {
     'type',
     'id',
@@ -122,6 +145,7 @@ void _validateMapNode(Map<String, dynamic> node, String layout) {
       'kind',
       'color',
       'actionId',
+      'image',
     }, 'INVALID_VIEW');
     requirePlugin(
       markerIds.add(_id(marker['id'])),
@@ -147,6 +171,9 @@ void _validateMapNode(Map<String, dynamic> node, String layout) {
       );
     }
     if (marker.containsKey('actionId')) _id(marker['actionId']);
+    if (marker.containsKey('image')) {
+      _validateImageUrl(marker['image'], imageHosts);
+    }
   }
   if (node.containsKey('focus')) {
     requirePlugin(
@@ -229,7 +256,10 @@ void _validateMapNode(Map<String, dynamic> node, String layout) {
   }
 }
 
-void _validateCatalogNode(Map<String, dynamic> node) {
+void _validateCatalogNode(
+  Map<String, dynamic> node,
+  Set<String> imageHosts,
+) {
   pluginFields(node, {
     'type',
     'id',
@@ -306,6 +336,7 @@ void _validateCatalogNode(Map<String, dynamic> node) {
       'keywords',
       'facets',
       'actionId',
+      'image',
     }, 'INVALID_VIEW');
     requirePlugin(
       itemIds.add(_id(item['id'])),
@@ -318,6 +349,9 @@ void _validateCatalogNode(Map<String, dynamic> node) {
     _textField(item, 'tag', 32);
     _textField(item, 'keywords', 512);
     if (item.containsKey('actionId')) _id(item['actionId']);
+    if (item.containsKey('image')) {
+      _validateImageUrl(item['image'], imageHosts);
+    }
     if (item.containsKey('facets')) {
       final facets = pluginObject(item['facets'], 'INVALID_VIEW');
       for (final entry in facets.entries) {
@@ -369,7 +403,11 @@ class PluginView {
   final List<Map<String, dynamic>> nodes;
   final String layout;
 
-  factory PluginView.fromJson(Object? value, {int apiVersion = 1}) {
+  factory PluginView.fromJson(
+    Object? value, {
+    int apiVersion = 1,
+    Set<String> imageHosts = const {},
+  }) {
     _jsonBudget(value, 1024 * 1024, 'INVALID_VIEW');
     final object = pluginObject(value, 'INVALID_VIEW');
     pluginFields(object, {
@@ -470,14 +508,14 @@ class PluginView {
             'INVALID_VIEW',
           );
           requirePlugin(++mapCount <= 1, '每个页面最多一个地图节点', 'INVALID_VIEW');
-          _validateMapNode(node, layout as String);
+          _validateMapNode(node, layout as String, imageHosts);
         case 'catalog':
           requirePlugin(
             apiVersion >= 2,
             '当前插件接口版本不支持列表目录节点',
             'INVALID_VIEW',
           );
-          _validateCatalogNode(node);
+          _validateCatalogNode(node, imageHosts);
         case 'actions':
           requirePlugin(
             apiVersion >= 2,
@@ -569,7 +607,11 @@ class PluginResult {
   PluginResult._(this.state, this.view);
   final Object? state;
   final PluginView view;
-  factory PluginResult.fromJson(Object? value, {int apiVersion = 1}) {
+  factory PluginResult.fromJson(
+    Object? value, {
+    int apiVersion = 1,
+    Set<String> imageHosts = const {},
+  }) {
     _jsonBudget(value, 1536 * 1024, 'INVALID_VIEW');
     final object = pluginObject(value, 'INVALID_VIEW');
     pluginFields(object, {'state', 'view'}, 'INVALID_VIEW');
@@ -581,7 +623,11 @@ class PluginResult {
     _jsonBudget(object['state'], 64 * 1024, 'INVALID_VIEW');
     return PluginResult._(
       _freezeJson(object['state']),
-      PluginView.fromJson(object['view'], apiVersion: apiVersion),
+      PluginView.fromJson(
+        object['view'],
+        apiVersion: apiVersion,
+        imageHosts: imageHosts,
+      ),
     );
   }
 }

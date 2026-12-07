@@ -38,6 +38,13 @@ class PluginSession {
     manager.checkAccess(contribution.key, viewId, generation);
   }
 
+  Set<String> get _imageHosts {
+    final manifest = manager.details(contribution.pluginId).manifest!;
+    return manifest.permissions.contains('network.https')
+        ? manifest.networkHosts.toSet()
+        : const {};
+  }
+
   Map<String, dynamic> get _context => {
     'pluginId': contribution.pluginId,
     'contributionId': contribution.id,
@@ -70,6 +77,7 @@ class PluginSession {
     result = PluginResult.fromJson(
       await _invoke('render', {'state': result?.state ?? initialState}),
       apiVersion: manager.details(contribution.pluginId).manifest!.apiVersion,
+      imageHosts: _imageHosts,
     );
     return result!;
   }
@@ -90,6 +98,7 @@ class PluginSession {
         'target': ?target,
       }),
       apiVersion: manager.details(contribution.pluginId).manifest!.apiVersion,
+      imageHosts: _imageHosts,
     );
     return result!;
   }
@@ -291,6 +300,9 @@ class PluginSession {
         PluginResult.fromJson(
           await engine.invoke('render', {'state': null}, context, readOnly),
           apiVersion: package.manifest.apiVersion,
+          imageHosts: package.manifest.permissions.contains('network.https')
+              ? package.manifest.networkHosts.toSet()
+              : const {},
         );
       } finally {
         engine.close();

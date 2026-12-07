@@ -223,6 +223,7 @@ def osm_record(raw: dict) -> dict | None:
         "hours": raw.get("openingHours", ""),
         "phone": raw.get("phone", ""),
         "tags": split_tags(raw.get("cuisine", ""), raw.get("amenity", ""), raw.get("shop", "")),
+        "image": "",
         "source": "osm",
     }
 
@@ -248,6 +249,7 @@ def baidu_record(raw: dict) -> dict | None:
         "hours": raw.get("openingHours", ""),
         "phone": raw.get("phone", ""),
         "tags": split_tags(raw.get("tags", ""), raw.get("diTag", "")),
+        "image": raw.get("image", ""),
         "source": "baidu",
     }
 
@@ -263,7 +265,7 @@ def similarity(left: str, right: str) -> float:
 
 
 def merge_fields(target: dict, extra: dict) -> None:
-    for field in ("address", "hours", "phone"):
+    for field in ("address", "hours", "phone", "image"):
         if not target.get(field) and extra.get(field):
             target[field] = extra[field]
     if target.get("rating") is None and extra.get("rating") is not None:

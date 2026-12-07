@@ -1,7 +1,7 @@
 {
  "source": "Baidu Map mobile search",
  "sourceNote": "Development-time reference data; verify provider terms before redistribution.",
- "generatedAt": "2026-12-07T19:29:22+00:00",
+ "generatedAt": "2026-12-07T19:48:10+00:00",
  "queries": [
   {
    "query": "武汉大学食堂",
@@ -77,6 +77,7 @@
    "diTag": "美食 中餐馆 川菜 冒菜店",
    "stdTag": "美食;中餐厅",
    "brand": "九筒冒菜",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fa62639d7-3d53-3ff9-bef7-113654520807.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -96,6 +97,7 @@
    "diTag": "美食 中餐馆 私房菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_d75130e5b3ba644bff2b0373b39a0f19&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -115,6 +117,7 @@
    "diTag": "美食 中餐馆 素食餐厅",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F37d12f2eb9389b50c12d3cac8835e5dde6116e7a.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_50%2Cy_4%2Cw_763%2Ch_763&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -134,6 +137,7 @@
    "diTag": "美食 中餐馆 湖北菜",
    "stdTag": "美食;中餐厅",
    "brand": "宴江城",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F248e80b9-56b4-3863-aebc-6234c0037efa.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -153,6 +157,7 @@
    "diTag": "美食 中餐馆 川菜",
    "stdTag": "美食;中餐厅",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-bj.cdn.bcebos.com%2Fbos_bj_5dc45a35d2a82199b4721f92a618ef02.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_47%2Cy_255%2Cw_813%2Ch_813&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -172,6 +177,7 @@
    "diTag": "出入口 门",
    "stdTag": "出入口;门",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fhotel%2Fimages%2Ftoutu%2F1%2Fpics_2edfcb125cfddd4bec0ac0c0638b51ad.jpg%3Fx-bce-process%3Dimage%2Fresize%2Cm_lfit%2Cw_2160%2Ch_1080%2Fquality%2Cq_70&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -191,6 +197,7 @@
    "diTag": "生活服务 酒店附属设施",
    "stdTag": "生活服务;其他",
    "brand": "",
+   "image": "",
    "query": "武汉大学餐厅"
   },
   {
@@ -210,6 +217,7 @@
    "diTag": "出入口 门",
    "stdTag": "出入口;门",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fhotel%2Fimages%2Ftoutu%2F1%2Fpics_2edfcb125cfddd4bec0ac0c0638b51ad.jpg%3Fx-bce-process%3Dimage%2Fresize%2Cm_lfit%2Cw_2160%2Ch_1080%2Fquality%2Cq_70&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -229,6 +237,7 @@
    "diTag": "美食 中餐馆 湖北菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2F4640a36d8386758cfc609aad1709e3d8.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -248,6 +257,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fb17c01e46ee494931ff8973210a1a9a4.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -267,6 +277,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -286,6 +297,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_ab4e33db5edae06aba33c157331fd060.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -305,6 +317,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fbfe9fd4ad399958c74de1439412bc21c.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -324,6 +337,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_d2906868128d01d1b997357f1973c64b.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -343,6 +357,7 @@
    "diTag": "美食 中餐馆 湖北菜",
    "stdTag": "美食;中餐厅",
    "brand": "江南小观园",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F996680ae-6929-3d05-a282-58921671fc8d.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -362,6 +377,7 @@
    "diTag": "美食 中餐馆 东北菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_fe2ef84ce15a9ef8a68f30b9c4f853bd.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -381,6 +397,7 @@
    "diTag": "美食 中餐馆 焖锅店",
    "stdTag": "美食;中餐厅",
    "brand": "爱的锅三汁焖锅",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fcb695d34-5e04-3da3-a423-906af745f650.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -400,6 +417,7 @@
    "diTag": "美食 中餐馆 特色菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_1fb82a2dd9c8ec28b7f26968bfbb82c0.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -419,6 +437,7 @@
    "diTag": "美食 外国餐厅 韩国料理",
    "stdTag": "美食;外国餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_ca468d7b084197bdb6f1294250ed58b8.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -438,6 +457,7 @@
    "diTag": "美食 外国餐厅 韩国料理",
    "stdTag": "美食;外国餐厅",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fcd101e54ecfeabf1e773434afa5a78b5.jpg&align=center%2Ccenter",
    "query": "武汉大学火锅"
   },
   {
@@ -457,6 +477,7 @@
    "diTag": "美食 大排档",
    "stdTag": "美食;其他",
    "brand": "小民大排档",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fac185ffc-85d1-3981-881a-a64b3b2c42fa.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -476,6 +497,7 @@
    "diTag": "公司企业 公司 餐饮公司",
    "stdTag": "公司企业;公司",
    "brand": "",
+   "image": "",
    "query": "武汉大学餐厅"
   },
   {
@@ -495,6 +517,7 @@
    "diTag": "美食 熟食店 卤味",
    "stdTag": "美食;其他",
    "brand": "周黑鸭",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F9a1738d5-dc9a-3602-b580-e6c3a03186fb.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -514,6 +537,7 @@
    "diTag": "美食",
    "stdTag": "美食",
    "brand": "塔斯汀中国汉堡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fse-feed-bucket.cdn.bcebos.com%2Fpic_all%2Fxiecheng_14772866_img2.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -533,6 +557,7 @@
    "diTag": "美食 快餐店 中式快餐 面馆 米粉店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6af2aef0d198912491.jpeg&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -552,6 +577,7 @@
    "diTag": "美食 快餐店 中式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学餐厅"
   },
   {
@@ -571,6 +597,7 @@
    "diTag": "美食 快餐店 中式快餐 炸鸡店",
    "stdTag": "美食;小吃快餐店",
    "brand": "正新鸡排",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fb4a80925-1c13-32a8-a99e-c91e6a844cb4.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -590,6 +617,7 @@
    "diTag": "美食 快餐店 中式快餐 沙县小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_a4fe14713f6c1575cd6a56eecd71b67e&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -609,6 +637,7 @@
    "diTag": "美食 快餐店 中式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "煎百味",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F5594cd5d-5578-31cd-bde0-35040aa068df.jpg&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -628,6 +657,7 @@
    "diTag": "美食 小吃 湖北小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB69d86731a54d9933c.jpeg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -647,6 +677,7 @@
    "diTag": "美食 快餐店 中式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-bj.cdn.bcebos.com%2F922267534%2F15c5371oesdu25252o28080605270905.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -666,6 +697,7 @@
    "diTag": "美食 快餐店 中式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "老乡鸡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F9b1d0705-31b0-34fd-bfee-aa4d1fd98b90.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -685,6 +717,7 @@
    "diTag": "美食 快餐店 小吃 中式快餐 面馆",
    "stdTag": "美食;小吃快餐店",
    "brand": "蔡林记热干面馆",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F25a1bf85-bc88-3046-9d65-8dc7acca5f46.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -704,6 +737,7 @@
    "diTag": "美食 快餐店 中式快餐 炸鸡店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学早餐"
   },
   {
@@ -723,6 +757,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_d15c53d8f28d92b72b5da4e1784615d6.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -742,6 +777,7 @@
    "diTag": "美食 快餐店 日式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学餐厅"
   },
   {
@@ -761,6 +797,7 @@
    "diTag": "美食 快餐店 中式快餐 炸鸡店",
    "stdTag": "美食;小吃快餐店",
    "brand": "鸡柳大人",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_01ccf0c0f437b9ab8d43d08d121c53eb&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -780,6 +817,7 @@
    "diTag": "美食 快餐店 西式快餐 汉堡店",
    "stdTag": "美食;小吃快餐店",
    "brand": "麦当劳",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fccb581d6-68c4-30d2-81a3-8d0a154975cd.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -799,6 +837,7 @@
    "diTag": "美食 快餐店 日式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "黄饷咖喱蛋包饭",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F06cab72d-fb60-38a9-81db-0650e545e3ad.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -818,6 +857,7 @@
    "diTag": "交通设施 萝卜快跑上下车点",
    "stdTag": "交通设施;萝卜快跑上下车点",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_9f7f813f7d9ad592b7a864507477387d&align=center%2Ccenter",
    "query": "武汉大学火锅"
   },
   {
@@ -837,6 +877,7 @@
    "diTag": "美食 中餐馆 火锅店 鱼火锅",
    "stdTag": "美食;中餐厅",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2F001%2F1_b5bb0cce7262c4049161b1ed550c4aed.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -856,6 +897,7 @@
    "diTag": "美食 烧烤店 烤串店",
    "stdTag": "美食;中餐厅",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2F3978eeaddd2cfd71ecb88b648bf935ea.jpg&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -875,6 +917,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "",
    "query": "武汉大学烧烤"
   },
   {
@@ -894,6 +937,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_b751179f09268325678faabf00fffe35&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -913,6 +957,7 @@
    "diTag": "美食 烧烤店 烤串店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB65992364cedbd15dd7.jpeg&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -932,6 +977,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "1点点",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fe228113c-e129-31da-8173-2a1d4a47b9ed.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -951,6 +997,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "mannercoffee",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ffe30bcf9-6c34-356a-aa5c-df06f023342e.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -970,6 +1017,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "NOWWA挪瓦咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_a4ee033f5bc10ab6b10a3e4903411c16&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -989,6 +1037,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "古茗",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F876d24d1-4885-3323-a2c6-2d48c396b726.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -1008,6 +1057,7 @@
    "diTag": "美食 主食店 包子店",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_75384af455eb853a8f3c956afeb11727.jpeg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -1027,6 +1077,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "幸运咖",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F1eb97987-9732-31d1-82dd-f4e134740087.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -1046,6 +1097,7 @@
    "diTag": "美食",
    "stdTag": "美食",
    "brand": "COTTI COFFEE库迪咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F71f249ad-002b-3265-b966-53bace235bd5.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1065,6 +1117,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2ec73f80-7c14-3ddc-af16-38a6c61066c0.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -1084,6 +1137,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "益禾堂",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F035ff683-90ef-3a2e-a4a1-4dbf5482e3c4.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -1103,6 +1157,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "茶百道",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ff0cfa96d-55ae-3fe7-842d-3c88e8e1804b.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -1122,6 +1177,7 @@
    "diTag": "美食 饮品店 茶饮店",
    "stdTag": "美食;其他",
    "brand": "蜜雪冰城",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fb33fa514-7942-3978-88b4-3774055b73dc.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -1141,6 +1197,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "霸王茶姬",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fb64939d9-9fa2-394a-a69c-cbab93fb2068.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -1160,6 +1217,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "霸王茶姬",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fb64939d9-9fa2-394a-a69c-cbab93fb2068.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -1179,6 +1237,7 @@
    "diTag": "美食 中餐馆 川菜",
    "stdTag": "美食;中餐厅",
    "brand": "小肆川",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F157ece98-6c4f-3ed3-88d7-20f9a95498fe.jpg&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -1198,6 +1257,7 @@
    "diTag": "美食 中餐馆 川菜 冒菜店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_379ea9276b905107041367b35281b371.jpeg&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -1217,6 +1277,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_42ce6b20461b023566b0633aeb800083.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1236,6 +1297,7 @@
    "diTag": "美食 食堂",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_8d246070275ab116d4928c98b33abe56.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1255,6 +1317,7 @@
    "diTag": "美食 中餐馆 川菜 冒菜店",
    "stdTag": "美食;中餐厅",
    "brand": "蜀渝里冒菜",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -1274,6 +1337,7 @@
    "diTag": "美食",
    "stdTag": "美食",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6ab36e55a73d7707c.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1293,6 +1357,7 @@
    "diTag": "美食 快餐店 中式快餐 馄饨店",
    "stdTag": "美食;小吃快餐店",
    "brand": "如意馄饨",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ffef21586-2d9a-3be6-bf76-71721d38a16b.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1312,6 +1377,7 @@
    "diTag": "美食 快餐店 中式快餐 饺子馆",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-bj.cdn.bcebos.com%2Fbos_bj_63187a253fae08a735470f3a7ae50921.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_150%2Cy_209%2Cw_709%2Ch_709&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -1331,6 +1397,7 @@
    "diTag": "美食 快餐店 中式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "老乡鸡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F9b1d0705-31b0-34fd-bfee-aa4d1fd98b90.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1350,6 +1417,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_b85e0778a911fd2d6b73079b336f772c&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1369,6 +1437,7 @@
    "diTag": "美食 小吃 热干面",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -1388,6 +1457,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_0bc33851e2b0ac55d234c78bf8a747e9.jpeg&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -1407,6 +1477,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_bd944b84d3f8cfe15cd1c0cfdba0136d&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -1426,6 +1497,7 @@
    "diTag": "美食 甜品店",
    "stdTag": "美食;其他",
    "brand": "一品豆花",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F23fe9d5c-ec4f-3838-b1a6-ee9e1ce49530.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1445,6 +1517,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_4ab80c370f42c23b7914ed2a3e950438&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -1464,6 +1537,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "八英尺咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ffa123558-079d-38fb-b2aa-ed84a1631d65.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -1483,6 +1557,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "喜茶",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F9ae5e76e-d7b5-3f0f-8622-f557b1c884e5.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1502,6 +1577,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_b02c4ffb7a5d3774e54f0beefe011aff&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -1521,6 +1597,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_1a8b355d451914dcf9a0b3a04d7851ce.jpeg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -1540,6 +1617,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2ec73f80-7c14-3ddc-af16-38a6c61066c0.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -1559,6 +1637,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2ec73f80-7c14-3ddc-af16-38a6c61066c0.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -1578,6 +1657,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -1597,6 +1677,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_78079603d13411fa2e2777e6653d6ee2&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1616,6 +1697,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -1635,6 +1717,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F4ec2d5628535e5ddbc03b69071c6a7efce1b6255.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1654,6 +1737,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -1673,6 +1757,7 @@
    "diTag": "美食 中餐馆 湖北菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-gz.cdn.bcebos.com%2Fbos_gz_54d61d71ab074cf641c733fef2d9699d.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_156%2Cy_136%2Cw_742%2Ch_742&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -1692,6 +1777,7 @@
    "diTag": "美食 外国餐厅 西餐厅",
    "stdTag": "美食;外国餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_59310b15f7e8d6c38016b58097ce239e&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -1711,6 +1797,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_81d344f96eddee760a1554ef01c2fc54.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1730,6 +1817,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F50da81cb39dbb6fd740a78c60424ab18962b37f8.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_75%2Cy_0%2Cw_943%2Ch_943&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1749,6 +1837,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2Fc2fdfc039245d6889090fbb6aac27d1ed21b2415.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_106%2Cy_29%2Cw_552%2Ch_552&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1768,6 +1857,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fc67be196b52ae2a3f11130111d8b39ab.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1787,6 +1877,7 @@
    "diTag": "美食 中餐馆 食堂 湖北菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2Fa71ea8d3fd1f41344f47ff9e281f95cad0c85eda.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_50%2Cy_6%2Cw_963%2Ch_963&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -1806,6 +1897,7 @@
    "diTag": "美食 食堂",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_0036d3a49f943f660198fc35ecdc2a53.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1825,6 +1917,7 @@
    "diTag": "生活服务 酒店附属设施",
    "stdTag": "生活服务;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB67347de4a4591f283.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -1844,6 +1937,7 @@
    "diTag": "出入口 门",
    "stdTag": "出入口;门",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fhotel%2Fimages%2Ftoutu%2F1%2Fpics_31f972247993b17a32b576d25c11c557.jpg%3Fx-bce-process%3Dimage%2Fresize%2Cm_lfit%2Cw_2160%2Ch_1080%2Fquality%2Cq_70&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -1863,6 +1957,7 @@
    "diTag": "美食 中餐馆",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F5366d0160924ab182798f76e39fae6cd7a890bd8.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -1882,6 +1977,7 @@
    "diTag": "美食 食堂",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_caa9230a4013e7e9967220ee94c8b125&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1901,6 +1997,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -1920,6 +2017,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2F001%2F1108_d2da7fdba212679a2785f2192839ac49.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1939,6 +2037,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_2fa976e165c648acd1e958cc5ea760f6.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -1958,6 +2057,7 @@
    "diTag": "美食 中餐馆 湖北菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_68f1c072a242c8c4704b78f00c2d993c.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -1977,6 +2077,7 @@
    "diTag": "美食 中餐馆 湘菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fse-feed-bucket.cdn.bcebos.com%2Fpic_all%2F216967535_img3.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -1996,6 +2097,7 @@
    "diTag": "美食 自助餐 烤肉自助",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_343fcc9c6c4601a834678afba5e2918b&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2015,6 +2117,7 @@
    "diTag": "美食 美食街",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F9e3df8dcd100baa151c46d634e10b912c9fc2e79.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -2034,6 +2137,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "东苑餐厅",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F4afbfbedab64034f88100ff8a2c379310b551d6b.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_311%2Cy_64%2Cw_470%2Ch_470&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -2053,6 +2157,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学小吃"
   },
   {
@@ -2072,6 +2177,7 @@
    "diTag": "美食 快餐店 中式快餐 面馆 牛肉面",
    "stdTag": "美食;小吃快餐店",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6a4a3a31c9bb116495.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -2091,6 +2197,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F3801213fb80e7bec3c103fcc212eb9389a506bd0.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_154%2Cy_147%2Cw_542%2Ch_542&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -2110,6 +2217,7 @@
    "diTag": "美食 早餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学早餐"
   },
   {
@@ -2129,6 +2237,7 @@
    "diTag": "美食 早餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "早点点",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fa90b7a24-dcec-38eb-b217-dfb97bbecb02.jpg&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -2148,6 +2257,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-bj.cdn.bcebos.com%2Fbos_bj_935ea19a070ed674b46b57e1cc207ff5.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_286%2Cy_210%2Cw_563%2Ch_563&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2167,6 +2277,7 @@
    "diTag": "美食 小吃 热干面",
    "stdTag": "美食;小吃快餐店",
    "brand": "曾麻子热干面",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2052fa37-b3e5-38ef-b1d4-bdf633429828.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2186,6 +2297,7 @@
    "diTag": "美食 小吃 热干面",
    "stdTag": "美食;小吃快餐店",
    "brand": "曾麻子热干面",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2052fa37-b3e5-38ef-b1d4-bdf633429828.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2205,6 +2317,7 @@
    "diTag": "美食 早餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "楚早手工鲜包",
+   "image": "",
    "query": "武汉大学早餐"
   },
   {
@@ -2224,6 +2337,7 @@
    "diTag": "美食 小吃 湖北小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学小吃"
   },
   {
@@ -2243,6 +2357,7 @@
    "diTag": "美食 快餐店 中式快餐 沙县小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6ab600186e8abd5d6.jpeg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2262,6 +2377,7 @@
    "diTag": "美食 快餐店 中式快餐 沙县小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学小吃"
   },
   {
@@ -2281,6 +2397,7 @@
    "diTag": "美食 快餐店 中式快餐 沙县小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6a9514f0d30a754e3.jpeg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2300,6 +2417,7 @@
    "diTag": "美食 快餐店 中式快餐 沙县小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-bj.cdn.bcebos.com%2Fbos_bj_30722a5cb32e0927696a6f92ad7358f5.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_611%2Cy_299%2Cw_367%2Ch_367&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2319,6 +2437,7 @@
    "diTag": "美食 小吃 湖北小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2Fd52a2834349b033b8452a03818ce36d3d439bd7e.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_291%2Cy_335%2Cw_376%2Ch_376&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2338,6 +2457,7 @@
    "diTag": "美食 小吃 热干面",
    "stdTag": "美食;小吃快餐店",
    "brand": "蔡明纬",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fe5544af1-ad72-3662-a74a-66c65a09e64c.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2357,6 +2477,7 @@
    "diTag": "美食 小吃 热干面",
    "stdTag": "美食;小吃快餐店",
    "brand": "蔡明纬",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fe5544af1-ad72-3662-a74a-66c65a09e64c.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2376,6 +2497,7 @@
    "diTag": "美食 快餐店 小吃 中式快餐 面馆",
    "stdTag": "美食;小吃快餐店",
    "brand": "蔡林记热干面馆",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F25a1bf85-bc88-3046-9d65-8dc7acca5f46.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2395,6 +2517,7 @@
    "diTag": "美食 快餐店 小吃 中式快餐 面馆",
    "stdTag": "美食;小吃快餐店",
    "brand": "蔡林记热干面馆",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F25a1bf85-bc88-3046-9d65-8dc7acca5f46.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2414,6 +2537,7 @@
    "diTag": "美食 小吃 湖北小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB659dfcb217838eb1e.jpeg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -2433,6 +2557,7 @@
    "diTag": "美食 中餐馆 火锅店 老北京火锅",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fse-feed-bucket.cdn.bcebos.com%2Fpic_all%2F299753742_img2.jpg&align=center%2Ccenter",
    "query": "武汉大学火锅"
   },
   {
@@ -2452,6 +2577,7 @@
    "diTag": "美食 中餐馆 火锅鸡店",
    "stdTag": "美食;中餐厅",
    "brand": "椒大喜铜炉火锅鸡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2F03e55ca86df7fd98c13d42cce73d5c5a_2527.jpeg&align=center%2Ccenter",
    "query": "武汉大学火锅"
   },
   {
@@ -2471,6 +2597,7 @@
    "diTag": "美食 中餐馆 火锅店 猪肚鸡火锅",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-bj.cdn.bcebos.com%2Fd860d41ee1b32e00b093c0d34ad7dd7a.jpeg&align=center%2Ccenter",
    "query": "武汉大学火锅"
   },
   {
@@ -2490,6 +2617,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_06af0ceb2158089701d63921cbe7b916.jpeg&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2509,6 +2637,7 @@
    "diTag": "美食 烧烤店 烤串店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-bj.cdn.bcebos.com%2Fbos_bj_6bc4858514fdffa6db8be5d23aab07ea.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_18%2Cy_10%2Cw_1018%2Ch_1018&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -2528,6 +2657,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB654279e34b6713429.jpeg&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2547,6 +2677,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_488a7c1cc9d745b41557136a073f5c61&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2566,6 +2697,7 @@
    "diTag": "美食 烧烤店 烤串店",
    "stdTag": "美食;中餐厅",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6729cd97ba02a4ff7.jpeg&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2585,6 +2717,7 @@
    "diTag": "美食 烧烤店 烤串店",
    "stdTag": "美食;中餐厅",
    "brand": "熊二烧烤",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fff112d9c-8521-336c-9f65-09d9bf93ba52.jpg&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2604,6 +2737,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_cc61d0f646dea692ab83af5d7b97ece4.jpeg&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2623,6 +2757,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-bj.cdn.bcebos.com%2Fbos_bj_56141a64b50e7990098d4d6cd31698ff.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_122%2Cy_0%2Cw_838%2Ch_838&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2642,6 +2777,7 @@
    "diTag": "美食 大排档 中餐馆 海鲜餐厅",
    "stdTag": "美食;其他",
    "brand": "聚味渔小鲜",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ffa6ac5e2-8746-31b3-ae84-f81ac6e1bce6.jpg&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2661,6 +2797,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6b0693c952fdd17a55.jpeg&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2680,6 +2817,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-gz.cdn.bcebos.com%2Fbos_gz_2d12a3d1146ae37279155c13e135fc91.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_131%2Cy_296%2Cw_570%2Ch_570&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2699,6 +2837,7 @@
    "diTag": "美食 中餐馆 私房菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_3fb0553b8e9c4b19c0acf17096eaf2a2&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -2718,6 +2857,7 @@
    "diTag": "美食 甜品店 冰淇淋店",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_4f15caff2e69e8987390a353a36b586f.jpeg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -2737,6 +2877,7 @@
    "diTag": "美食 糕点烘焙",
    "stdTag": "美食;蛋糕甜品店",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-pic-gz.cdn.bcebos.com%2Fbos_gz_8da4195874bff5184479887b7bd0de6e.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_184%2Cy_0%2Cw_696%2Ch_696&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -2756,6 +2897,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "七杯茶",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ff5ec3c06-9782-336b-87fa-158eb0f34695.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -2775,6 +2917,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "古茗",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F876d24d1-4885-3323-a2c6-2d48c396b726.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -2794,6 +2937,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "古茗",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F876d24d1-4885-3323-a2c6-2d48c396b726.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -2813,6 +2957,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "古茗",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F876d24d1-4885-3323-a2c6-2d48c396b726.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -2832,6 +2977,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "古茗",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F876d24d1-4885-3323-a2c6-2d48c396b726.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -2851,6 +2997,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "COTTI COFFEE库迪咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F71f249ad-002b-3265-b966-53bace235bd5.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -2870,6 +3017,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_c7c4c9b0601fa911fe87c7d20b0a779c&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -2889,6 +3037,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "漫咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fb7b1281a-560a-37d2-af93-32cf31b8a1d8.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -2908,6 +3057,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2ec73f80-7c14-3ddc-af16-38a6c61066c0.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -2927,6 +3077,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2ec73f80-7c14-3ddc-af16-38a6c61066c0.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -2946,6 +3097,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "益禾堂",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F035ff683-90ef-3a2e-a4a1-4dbf5482e3c4.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -2965,6 +3117,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "真茶屋·0奶精",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fc1200463-941c-3e35-8c50-3a15111890a5.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -2984,6 +3137,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "茶百道",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ff0cfa96d-55ae-3fe7-842d-3c88e8e1804b.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -3003,6 +3157,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "茶百道",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ff0cfa96d-55ae-3fe7-842d-3c88e8e1804b.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -3022,6 +3177,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "茶百道",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ff0cfa96d-55ae-3fe7-842d-3c88e8e1804b.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -3041,6 +3197,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "蜜雪冰城",
+   "image": "",
    "query": "武汉大学奶茶"
   },
   {
@@ -3060,6 +3217,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "霸王茶姬",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fb64939d9-9fa2-394a-a69c-cbab93fb2068.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -3079,6 +3237,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "霸王茶姬",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fb64939d9-9fa2-394a-a69c-cbab93fb2068.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -3098,6 +3257,7 @@
    "diTag": "美食 外国餐厅 日本料理 寿司店",
    "stdTag": "美食;外国餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_8571b42bff43a9781074cff776c46497.jpeg&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -3117,6 +3277,7 @@
    "diTag": "购物 超市",
    "stdTag": "购物;超市",
    "brand": "中百超市",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F20421ef0-02bc-326f-94e6-ccd4fb065a72.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3136,6 +3297,7 @@
    "diTag": "美食 中餐馆 川菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_80eadff503d31d5069fe19709fcc8ac1&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3155,6 +3317,7 @@
    "diTag": "美食 外国餐厅 西餐厅",
    "stdTag": "美食;外国餐厅",
    "brand": "",
+   "image": "",
    "query": "武汉大学餐厅"
   },
   {
@@ -3174,6 +3337,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2F001%2F1_fcfc6dfadbbbce7b86ab1f24658a8beb.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3193,6 +3357,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2F001%2F1108_d455c758fb86149e8beec9d969392282.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3212,6 +3377,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -3231,6 +3397,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -3250,6 +3417,7 @@
    "diTag": "美食 中餐馆 特色菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2F029fb606ce42abca32352df46e4276fd.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3269,6 +3437,7 @@
    "diTag": "美食",
    "stdTag": "美食",
    "brand": "老乡鸡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F9b1d0705-31b0-34fd-bfee-aa4d1fd98b90.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -3288,6 +3457,7 @@
    "diTag": "美食 快餐店 西式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "赛百味",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Faf017f5d-ade4-3d1f-966b-b2e1d0f41467.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3307,6 +3477,7 @@
    "diTag": "美食 快餐店 日式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "吉野家",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F69227ead-812a-371a-ba5d-619650e1885e.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3326,6 +3497,7 @@
    "diTag": "美食 快餐店 西式快餐 披萨店",
    "stdTag": "美食;小吃快餐店",
    "brand": "必胜客",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F47bb41c9-8ec6-35b8-a6df-5358e42196de.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3345,6 +3517,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6abc6abcefe0610caf.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3364,6 +3537,7 @@
    "diTag": "美食 快餐店 中式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "朴大叔拌饭",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F6d758aba-9fd0-3653-aa33-ffe6d399c374.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3383,6 +3557,7 @@
    "diTag": "美食 快餐店 中式快餐 沙县小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学餐厅"
   },
   {
@@ -3402,6 +3577,7 @@
    "diTag": "美食 快餐店 中式快餐 饺子馆",
    "stdTag": "美食;小吃快餐店",
    "brand": "袁记云饺",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fe2be7f01-3b1d-3aa9-845e-e633c6bad897.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3421,6 +3597,7 @@
    "diTag": "美食 快餐店 中式快餐 面馆",
    "stdTag": "美食;小吃快餐店",
    "brand": "遇见小面",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F40a3c1ec-06b7-311a-ab15-442e36b9a54e.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3440,6 +3617,7 @@
    "diTag": "美食 轻食店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6852ab5d3f63e11426.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3459,6 +3637,7 @@
    "diTag": "美食 中餐馆 火锅店 小火锅",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6a4f55f86e6a5e557.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3478,6 +3657,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "mannercoffee",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ffe30bcf9-6c34-356a-aa5c-df06f023342e.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -3497,6 +3677,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "书亦烧仙草",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2363a9b6-60a6-3dea-905e-4a1a9ee6cabc.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -3516,6 +3697,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "古茗",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F876d24d1-4885-3323-a2c6-2d48c396b726.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -3535,6 +3717,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "喜茶",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F9ae5e76e-d7b5-3f0f-8622-f557b1c884e5.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3554,6 +3737,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "COTTI COFFEE库迪咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F71f249ad-002b-3265-b966-53bace235bd5.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3573,6 +3757,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "星巴克",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F28a1b2ce-de00-3b51-afb7-d02a1beaca28.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3592,6 +3777,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2ec73f80-7c14-3ddc-af16-38a6c61066c0.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -3611,6 +3797,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "茶百道",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ff0cfa96d-55ae-3fe7-842d-3c88e8e1804b.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -3630,6 +3817,7 @@
    "diTag": "美食 外国餐厅 西餐厅",
    "stdTag": "美食;外国餐厅",
    "brand": "氧气层",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fa2c519db-0797-3920-9e69-254dd601d9d8.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3649,6 +3837,7 @@
    "diTag": "美食 外国餐厅 西餐厅",
    "stdTag": "美食;外国餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_3696fccacd55ea281c6099a2908c2ffb&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -3668,6 +3857,7 @@
    "diTag": "美食 中餐馆 湖北菜 川菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_6334ca2b7025f9df85f4954c91b5c345.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3687,6 +3877,7 @@
    "diTag": "美食 中餐馆 砂锅店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "",
    "query": "武汉大学火锅"
   },
   {
@@ -3706,6 +3897,7 @@
    "diTag": "美食 中餐馆",
    "stdTag": "美食;中餐厅",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_c3b4385d9e8c60d8892f68d88ead0c70.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3725,6 +3917,7 @@
    "diTag": "美食 中餐馆 川菜",
    "stdTag": "美食;中餐厅",
    "brand": "小四川餐厅",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fc1bf8818-20dc-36f8-9478-33949e77e869.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3744,6 +3937,7 @@
    "diTag": "美食 食堂",
    "stdTag": "美食;其他",
    "brand": "梅园食堂",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -3763,6 +3957,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fd65bd1c9a0114ce943cfbac4fbbd802f.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3782,6 +3977,7 @@
    "diTag": "美食 中餐馆 湖北菜",
    "stdTag": "美食;中餐厅",
    "brand": "桂园餐厅",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_2d946e0382018eee8e701c25aa78c36d.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3801,6 +3997,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -3820,6 +4017,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "",
    "query": "武汉大学食堂"
   },
   {
@@ -3839,6 +4037,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F8718367adab44aed75682dcbbd1c8701a18bfbff.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_188%2Cy_288%2Cw_455%2Ch_455&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3858,6 +4057,7 @@
    "diTag": "教育培训 校内设施 内部食堂",
    "stdTag": "教育培训;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=http%3A%2F%2Fhiphotos.baidu.com%2Fspace%2Fpic%2Fitem%2F0dd7912397dda144520a3ca5bab7d0a20cf486a2.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3877,6 +4077,7 @@
    "diTag": "购物 便利店",
    "stdTag": "购物;便利店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB65d2eecf869374af7.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3896,6 +4097,7 @@
    "diTag": "美食 食堂",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2Fbf096b63f6246b6011eb99ffe6f81a4c500fa257.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_102%2Cy_0%2Cw_812%2Ch_812&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3915,6 +4117,7 @@
    "diTag": "美食 中餐馆 东北菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_cf76308ce9e4b51474b50b9caadde2f3.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3934,6 +4137,7 @@
    "diTag": "美食 中餐馆 湘菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_db3f0ee4a5b34ccd5263db861cbbf745&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -3953,6 +4157,7 @@
    "diTag": "美食 外国餐厅 铁板烧",
    "stdTag": "美食;外国餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_79d087c4060dc1a0f274bc27ec959eae.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3972,6 +4177,7 @@
    "diTag": "美食 中餐馆",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F34fae6cd7b899e51a076273a4ca7d933c8950d27.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_37%2Cy_141%2Cw_381%2Ch_381&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -3991,6 +4197,7 @@
    "diTag": "美食 中餐馆 湖北菜",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB65b475a664a86c195.jpeg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -4010,6 +4217,7 @@
    "diTag": "美食 烤肉店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "",
    "query": "武汉大学烧烤"
   },
   {
@@ -4029,6 +4237,7 @@
    "diTag": "美食",
    "stdTag": "美食",
    "brand": "",
+   "image": "",
    "query": "武汉大学小吃"
   },
   {
@@ -4048,6 +4257,7 @@
    "diTag": "美食",
    "stdTag": "美食",
    "brand": "",
+   "image": "",
    "query": "武汉大学餐厅"
   },
   {
@@ -4067,6 +4277,7 @@
    "diTag": "美食 快餐店 小吃 中式快餐 面馆",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学烧烤"
   },
   {
@@ -4086,6 +4297,7 @@
    "diTag": "美食 快餐店 中式快餐 炸鸡店",
    "stdTag": "美食;小吃快餐店",
    "brand": "京津炸鸡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F04f08445-c67d-3472-b9d4-e037cea2fe6d.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4105,6 +4317,7 @@
    "diTag": "美食 快餐店 小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "初山饭团",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fc24b7c2a-9305-323a-81b7-1a5ca5e92871.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4124,6 +4337,7 @@
    "diTag": "美食 轻食店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FH0824ab18972bd407fd8ded3875899e510eb309a8.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4143,6 +4357,7 @@
    "diTag": "美食 快餐店 中式快餐 面馆",
    "stdTag": "美食;小吃快餐店",
    "brand": "善财面",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_f25bfd5a977f99443097097382fdbb0c&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4162,6 +4377,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_4a46d50a7ee209cf77578721e2f47f83&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4181,6 +4397,7 @@
    "diTag": "美食 快餐店 中式快餐 面馆 牛肉面",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学餐厅"
   },
   {
@@ -4200,6 +4417,7 @@
    "diTag": "美食 快餐店 中式快餐 面馆 牛肉面",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6aa260fd29ff7169a4.jpeg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -4219,6 +4437,7 @@
    "diTag": "美食 小吃 湖北小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学小吃"
   },
   {
@@ -4238,6 +4457,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fse-feed-bucket.cdn.bcebos.com%2Ffb608fb6d7c0a89ff347e89cc829a60b&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -4257,6 +4477,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "小肆川",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F157ece98-6c4f-3ed3-88d7-20f9a95498fe.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -4276,6 +4497,7 @@
    "diTag": "美食 快餐店 中式快餐 馄饨店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学餐厅"
   },
   {
@@ -4295,6 +4517,7 @@
    "diTag": "美食 小吃 中餐馆",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2Fcefc1e178a82b901c1399ce07d8da9773812ef49.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -4314,6 +4537,7 @@
    "diTag": "美食 快餐店 中式快餐 馄饨店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学奶茶"
   },
   {
@@ -4333,6 +4557,7 @@
    "diTag": "美食 快餐店 西式快餐 汉堡店",
    "stdTag": "美食;小吃快餐店",
    "brand": "汉堡王",
+   "image": "",
    "query": "武汉大学餐厅"
   },
   {
@@ -4352,6 +4577,7 @@
    "diTag": "美食 快餐店 中式快餐 沙县小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_dc5c2397713fe3f32ee3f1fe5d5a4897&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -4371,6 +4597,7 @@
    "diTag": "美食 小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学小吃"
   },
   {
@@ -4390,6 +4617,7 @@
    "diTag": "美食 快餐店 西式快餐 汉堡店",
    "stdTag": "美食;小吃快餐店",
    "brand": "肯德基",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F39269929-1dac-357e-b20d-ec9db29d0137.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4409,6 +4637,7 @@
    "diTag": "美食 小吃",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "",
    "query": "武汉大学小吃"
   },
   {
@@ -4428,6 +4657,7 @@
    "diTag": "美食 小吃 热干面",
    "stdTag": "美食;小吃快餐店",
    "brand": "蔡明纬",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fe5544af1-ad72-3662-a74a-66c65a09e64c.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -4447,6 +4677,7 @@
    "diTag": "美食 快餐店 中式快餐 饺子馆",
    "stdTag": "美食;小吃快餐店",
    "brand": "袁小饺",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6b0a26e0aac9e2dbb.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4466,6 +4697,7 @@
    "diTag": "美食 快餐店 中式快餐 米粉店",
    "stdTag": "美食;小吃快餐店",
    "brand": "无效品牌",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6a61f28ebb7b512a0e.jpeg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4485,6 +4717,7 @@
    "diTag": "美食 快餐店 西式快餐 披萨店",
    "stdTag": "美食;小吃快餐店",
    "brand": "达美乐比萨",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F57b5283c-e274-38d7-8a1a-f34b3fb03f19.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4504,6 +4737,7 @@
    "diTag": "美食 小吃 花甲",
    "stdTag": "美食;小吃快餐店",
    "brand": "霄张花甲",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ff64c5be3-b261-3f1c-9b76-1cc4b7df9fb0.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -4523,6 +4757,7 @@
    "diTag": "美食 快餐店 日式快餐",
    "stdTag": "美食;小吃快餐店",
    "brand": "顶屋咖喱",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F36ed26d7-667f-352c-85a9-c3c05fb39d74.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4542,6 +4777,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_a1c05aa2fd873987e0edce8b897d37da&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -4561,6 +4797,7 @@
    "diTag": "美食 中餐馆 火锅店 串串香",
    "stdTag": "美食;中餐厅",
    "brand": "串串麻辣烫",
+   "image": "",
    "query": "武汉大学火锅"
   },
   {
@@ -4580,6 +4817,7 @@
    "diTag": "美食 中餐馆 火锅店 小火锅",
    "stdTag": "美食;中餐厅",
    "brand": "呷哺呷哺",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F5db2d215-6a52-3a3d-bcf5-5daa864094c2.jpg&align=center%2Ccenter",
    "query": "武汉大学火锅"
   },
   {
@@ -4599,6 +4837,7 @@
    "diTag": "美食 快餐店",
    "stdTag": "美食;小吃快餐店",
    "brand": "舌尖大师铁板锅",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F34a63e4c-d305-3203-b39f-e20114cae1c7.jpg&align=center%2Ccenter",
    "query": "武汉大学餐厅"
   },
   {
@@ -4618,6 +4857,7 @@
    "diTag": "美食 中餐馆 火锅店 四川火锅",
    "stdTag": "美食;中餐厅",
    "brand": "谭小嗨牛骨老卤汁火锅",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F11562289-54da-349c-95f1-caba8ca7764f.jpg&align=center%2Ccenter",
    "query": "武汉大学火锅"
   },
   {
@@ -4637,6 +4877,7 @@
    "diTag": "美食 中餐馆 火锅店 牛肉火锅",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "",
    "query": "武汉大学小吃"
   },
   {
@@ -4656,6 +4897,7 @@
    "diTag": "美食 烧烤店",
    "stdTag": "美食;中餐厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_44bb398ac40fc1849dcb8baa5d560ae8&align=center%2Ccenter",
    "query": "武汉大学烧烤"
   },
   {
@@ -4675,6 +4917,7 @@
    "diTag": "美食 甜品店",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6ab12564789e6c6ab.jpeg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -4694,6 +4937,7 @@
    "diTag": "美食 甜品店",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F63d0f703918fa0ec2a13aed8289759ee3c6ddb0b.jpg&align=center%2Ccenter",
    "query": "武汉大学小吃"
   },
   {
@@ -4713,6 +4957,7 @@
    "diTag": "美食 主食店 包子店",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6ab11d40ac3ed28e3.jpeg&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -4732,6 +4977,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "",
    "query": "武汉大学咖啡"
   },
   {
@@ -4751,6 +4997,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "timhortons",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fcacdb6a5-5e8b-3ddb-b160-86c4a5e96c8d.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -4770,6 +5017,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "",
    "query": "武汉大学咖啡"
   },
   {
@@ -4789,6 +5037,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "古茗",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F876d24d1-4885-3323-a2c6-2d48c396b726.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -4808,6 +5057,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "",
    "query": "武汉大学咖啡"
   },
   {
@@ -4827,6 +5077,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_a404da8cf6d604e76be410ce6c0f85c5&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -4846,6 +5097,7 @@
    "diTag": "美食 饮品店 茶饮店",
    "stdTag": "美食;其他",
    "brand": "奈雪的茶",
+   "image": "",
    "query": "武汉大学奶茶"
   },
   {
@@ -4865,6 +5117,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Ftaojin-his.cdn.bcebos.com%2F4a36acaf2edda3ccb9e6280f0fe93901213f929b.jpg%3Fx-bce-process%3Dimage%2Fcrop%2Cx_26%2Cy_62%2Cw_559%2Ch_559&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -4884,6 +5137,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_712833856ff9635a8598fa641350531a&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -4903,6 +5157,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "COTTI COFFEE库迪咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F71f249ad-002b-3265-b966-53bace235bd5.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -4922,6 +5177,7 @@
    "diTag": "美食 饮品店",
    "stdTag": "美食;其他",
    "brand": "柚见鲜茶",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Flbsugc.cdn.bcebos.com%2Fimages%2FB6ab11aafe162b2f21.jpeg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -4941,6 +5197,7 @@
    "diTag": "美食 饮品店 鲜奶酸奶店",
    "stdTag": "美食;其他",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2F83ec0975e0f745e198668453969f92df.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -4960,6 +5217,7 @@
    "diTag": "美食 饮品店 茶饮店",
    "stdTag": "美食;其他",
    "brand": "爷爷不泡茶",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Ff2f90967-924e-34e3-af7b-a2cba0d49985.jpg&align=center%2Ccenter",
    "query": "武汉大学早餐"
   },
   {
@@ -4979,6 +5237,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "",
    "query": "武汉大学咖啡"
   },
   {
@@ -4998,6 +5257,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_5fb57218837d70b3e7b2bb0767176207&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -5017,6 +5277,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2ec73f80-7c14-3ddc-af16-38a6c61066c0.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -5036,6 +5297,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2ec73f80-7c14-3ddc-af16-38a6c61066c0.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -5055,6 +5317,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2ec73f80-7c14-3ddc-af16-38a6c61066c0.jpg&align=center%2Ccenter",
    "query": "武汉大学咖啡"
   },
   {
@@ -5074,6 +5337,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "luckincoffee瑞幸咖啡",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F2ec73f80-7c14-3ddc-af16-38a6c61066c0.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -5093,6 +5357,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "祝芝兰",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic-gz.cdn.bcebos.com%2Fpic_04c66c70bad44ef7028bb50bebceff2f&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -5112,6 +5377,7 @@
    "diTag": "美食 饮品店 茶饮店",
    "stdTag": "美食;其他",
    "brand": "茉莉奶白",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F8fa63fa6-fa80-3a1f-9bfb-616f19e19b74.jpg&align=center%2Ccenter",
    "query": "武汉大学美食"
   },
   {
@@ -5131,6 +5397,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "茶颜悦色",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F8e075ec7-d65f-34c2-b730-4be1c4eb3f02.jpg&align=center%2Ccenter",
    "query": "武汉大学食堂"
   },
   {
@@ -5150,6 +5417,7 @@
    "diTag": "美食 饮品店 茶饮店",
    "stdTag": "美食;其他",
    "brand": "蜜雪冰城",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2Fb33fa514-7942-3978-88b4-3774055b73dc.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -5169,6 +5437,7 @@
    "diTag": "美食 饮品店 奶茶店",
    "stdTag": "美食;其他",
    "brand": "逸果",
+   "image": "https://map.baidu.com/maps/services/thumbnails?width=120&height=120&quality=60&src=https%3A%2F%2Fpoi-pic.cdn.bcebos.com%2Fswd%2F8823d715-80b6-3d70-a268-cc718396dc52.jpg&align=center%2Ccenter",
    "query": "武汉大学奶茶"
   },
   {
@@ -5188,6 +5457,7 @@
    "diTag": "美食 咖啡厅",
    "stdTag": "美食;咖啡厅",
    "brand": "",
+   "image": "",
    "query": "武汉大学咖啡"
   }
  ]
