@@ -20,7 +20,8 @@ inform-plugins/<platform>/*.json -> info_sources -> 抓取策略 -> info_article
 - `rss`：gofeed 解析 RSS/Atom，支持 ETag / If-Modified-Since，抓取端带 SSRF 防护。
 - `whu_news`：解析 `news.whu.edu.cn` 栏目列表与文章页，首次按 `WHU_SEED_PAGES` 回看几页，之后按最末文章时间增量。
 - `wechat_mp` + `archive`：只读外部归档库，把历史文章导入 `info_articles`。
-- `weibo`、`xiaohongshu`：平台常量已预留，尚未注册策略。
+- `xiaohongshu`：通过 JustOneAPI 读取账号已发布笔记，首轮取两页并按发布时间截取最近 20 篇，之后按水位增量；无正文时只展示标题与图片。
+- `weibo`：平台常量已预留，尚未注册策略。
 
 所有策略都以 `info_sources.last_item_published_at` 为增量水位：首次导入有固定回看范围，
 日常抓取只处理水位之后的内容，不会无限向前回溯。
@@ -68,6 +69,7 @@ CREATE TABLE wechat_articles (
 - `LUOTOPIA_INFO_FETCH_WORKERS` / `LUOTOPIA_INFO_FETCH_BATCH_SIZE`：抓取并发与单页批量。
 - `LUOTOPIA_INFO_INITIAL_SEED_DAYS`：归档库首次导入回看天数，默认 `30`。
 - `LUOTOPIA_INFO_WHU_SEED_PAGES`：武大新闻网首次导入页数，默认 `3`。
+- `LUOTOPIA_INFO_XHS_JUSTONEAPI_TOKEN`：JustOneAPI Token，留空则 `xiaohongshu` 策略不可用。
 
 ## 调度
 

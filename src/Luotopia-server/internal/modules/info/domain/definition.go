@@ -18,14 +18,16 @@ const (
 )
 
 var (
-	idPattern      = regexp.MustCompile(`^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$`)
-	versionPattern = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+	idPattern            = regexp.MustCompile(`^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$`)
+	versionPattern       = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+	xiaohongshuIDPattern = regexp.MustCompile(`^[0-9a-f]{24}$`)
 )
 
 var platformStrategies = map[Platform][]Strategy{
-	PlatformWeChatMP: {StrategyArchive},
-	PlatformRSS:      {StrategyRSS},
-	PlatformWHUNews:  {StrategyWHUNews},
+	PlatformWeChatMP:    {StrategyArchive},
+	PlatformRSS:         {StrategyRSS},
+	PlatformWHUNews:     {StrategyWHUNews},
+	PlatformXiaohongshu: {StrategyXiaohongshu},
 }
 
 type SourceDefinition struct {
@@ -151,7 +153,13 @@ func validateDefinition(def *SourceDefinition) (Strategy, error) {
 		if err := validateWHUNewsURL(def.ExternalID); err != nil {
 			return "", fmt.Errorf("externalId 必须是武大新闻网栏目地址: %w", err)
 		}
-	case PlatformWeibo, PlatformXiaohongshu:
+	case PlatformXiaohongshu:
+		userID, err := normalizeXiaohongshuExternalID(def.ExternalID)
+		if err != nil {
+			return "", fmt.Errorf("externalId 必须是小红书用户 ID 或主页地址: %w", err)
+		}
+		def.ExternalID = userID
+	case PlatformWeibo:
 		return "", fmt.Errorf("平台 %s 暂未支持", def.Platform)
 	default:
 		return "", fmt.Errorf("未知平台: %s", def.Platform)
@@ -191,6 +199,32 @@ func validateWeChatExternalID(raw string) error {
 		return fmt.Errorf("externalId 不能包含空白字符")
 	}
 	return nil
+}
+
+func normalizeXiaohongshuExternalID(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", fmt.Errorf("不能为空")
+	}
+	if xiaohongshuIDPattern.MatchString(raw) {
+		return raw, nil
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return "", err
+	}
+	if parsed.Scheme != "https" || !strings.EqualFold(parsed.Hostname(), "www.xiaohongshu.com") {
+		return "", fmt.Errorf("只支持 https://www.xiaohongshu.com/user/profile/<id>")
+	}
+	segments := strings.Split(strings.Trim(parsed.Path, "/"), "/")
+	if len(segments) != 3 || segments[0] != "user" || segments[1] != "profile" {
+		return "", fmt.Errorf("路径必须是 /user/profile/<id>")
+	}
+	userID := segments[2]
+	if !xiaohongshuIDPattern.MatchString(userID) {
+		return "", fmt.Errorf("用户 ID 格式无效")
+	}
+	return userID, nil
 }
 
 func validateWHUNewsURL(raw string) error {

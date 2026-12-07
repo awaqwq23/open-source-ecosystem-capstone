@@ -21,6 +21,7 @@ const (
 	maxImportPagesPerRun = 3
 	maxRSSItemsPerRun    = 200
 	maxWHUItemsPerRun    = 80
+	maxXHSItemsPerRun    = 20
 	maxBackoff           = 6 * time.Hour
 )
 
@@ -91,6 +92,8 @@ func (s *Service) fetchOne(ctx context.Context, source domain.Source) (bool, int
 		cursor, fetched, newCount, watermark, fetchErr = s.fetchRSS(ctx, source)
 	case source.Platform == domain.PlatformWHUNews && source.Strategy == domain.StrategyWHUNews:
 		cursor, fetched, newCount, watermark, fetchErr = s.fetchWHUNews(ctx, source)
+	case source.Platform == domain.PlatformXiaohongshu && source.Strategy == domain.StrategyXiaohongshu:
+		cursor, fetched, newCount, watermark, fetchErr = s.fetchXiaohongshu(ctx, source)
 	default:
 		fetchErr = fmt.Errorf("%w: %s/%s", domain.ErrUnsupportedStrategy, source.Platform, source.Strategy)
 	}
@@ -217,6 +220,30 @@ func (s *Service) fetchWHUNews(ctx context.Context, source domain.Source) (strin
 		cursor = source.Cursor
 	}
 	return cursor, len(items), created, laterWatermark(source.LastItemPublishedAt, items), nil
+}
+
+func (s *Service) fetchXiaohongshu(ctx context.Context, source domain.Source) (string, int, int, *time.Time, error) {
+	if s.xhsFetcher == nil {
+		return source.Cursor, 0, 0, nil, domain.ErrXiaohongshuDisabled
+	}
+	since := time.Time{}
+	if source.LastItemPublishedAt != nil {
+		since = *source.LastItemPublishedAt
+	}
+	result, err := s.xhsFetcher.Fetch(ctx, source, "", since, maxXHSItemsPerRun)
+	if err != nil {
+		return source.Cursor, 0, 0, nil, err
+	}
+	items := filterItemsAfter(s.prepareItems(result.Items), source.LastItemPublishedAt)
+	created := 0
+	if len(items) > 0 {
+		created, err = s.repo.UpsertArticles(ctx, source.ID, items, s.clock())
+		if err != nil {
+			return source.Cursor, 0, 0, nil, err
+		}
+	}
+	// 小红书列表按新到旧返回，下一轮始终从第一页重新对比水位。
+	return "", len(items), created, laterWatermark(source.LastItemPublishedAt, items), nil
 }
 
 func filterItemsAfter(items []domain.Item, since *time.Time) []domain.Item {

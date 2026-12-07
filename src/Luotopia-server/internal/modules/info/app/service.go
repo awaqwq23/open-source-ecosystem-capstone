@@ -47,16 +47,17 @@ type Fetcher interface {
 }
 
 type ServiceConfig struct {
-	Repository      Repository
-	Community       CommunityClient
-	Archive         ArchiveReader
-	RSSFetcher      Fetcher
-	WHUFetcher      Fetcher
-	Logger          *slog.Logger
-	FetchWorkers    int
-	FetchBatchSize  int
-	InitialSeedDays int
-	Now             func() time.Time
+	Repository         Repository
+	Community          CommunityClient
+	Archive            ArchiveReader
+	RSSFetcher         Fetcher
+	WHUFetcher         Fetcher
+	XiaohongshuFetcher Fetcher
+	Logger             *slog.Logger
+	FetchWorkers       int
+	FetchBatchSize     int
+	InitialSeedDays    int
+	Now                func() time.Time
 }
 
 type Service struct {
@@ -65,6 +66,7 @@ type Service struct {
 	archive         ArchiveReader
 	rssFetcher      Fetcher
 	whuFetcher      Fetcher
+	xhsFetcher      Fetcher
 	log             *slog.Logger
 	workers         int
 	batchSize       int
@@ -100,6 +102,7 @@ func NewService(cfg ServiceConfig) *Service {
 		archive:         cfg.Archive,
 		rssFetcher:      cfg.RSSFetcher,
 		whuFetcher:      cfg.WHUFetcher,
+		xhsFetcher:      cfg.XiaohongshuFetcher,
 		log:             logger,
 		workers:         workers,
 		batchSize:       batchSize,
