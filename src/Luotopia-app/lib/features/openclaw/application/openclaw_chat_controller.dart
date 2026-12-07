@@ -7,7 +7,7 @@ import 'package:luotopia/features/openclaw/application/openclaw_auth_controller.
 import 'package:luotopia/features/openclaw/domain/openclaw_models.dart';
 
 final openClawChatProvider =
-    NotifierProvider.autoDispose<OpenClawChatController, OpenClawChatState>(
+    NotifierProvider<OpenClawChatController, OpenClawChatState>(
       OpenClawChatController.new,
     );
 
@@ -68,7 +68,7 @@ class OpenClawChatState {
   }
 }
 
-class OpenClawChatController extends AutoDisposeNotifier<OpenClawChatState> {
+class OpenClawChatController extends Notifier<OpenClawChatState> {
   StreamSubscription<OpenClawStreamEvent>? _subscription;
   Timer? _retryTimer;
   var _epoch = 0;
@@ -84,7 +84,17 @@ class OpenClawChatController extends AutoDisposeNotifier<OpenClawChatState> {
       _retryTimer?.cancel();
     });
     ref.listen<LuotopiaAuthState>(luotopiaAuthProvider, (previous, next) {
-      if (next.isAuthenticated && previous?.accessToken != next.accessToken) {
+      if (!next.isAuthenticated) {
+        _teardown();
+        _set(
+          const OpenClawChatState(
+            loading: false,
+            error: '请先登录 Luotopia 账户。',
+          ),
+        );
+        return;
+      }
+      if (previous?.accessToken != next.accessToken) {
         unawaited(load());
       }
     });
@@ -95,6 +105,7 @@ class OpenClawChatController extends AutoDisposeNotifier<OpenClawChatState> {
   String? get _token => ref.read(luotopiaAuthProvider).accessToken;
 
   Future<void> load() async {
+    _teardown();
     final token = _token;
     if (token == null || token.isEmpty) {
       _set(
@@ -255,9 +266,7 @@ class OpenClawChatController extends AutoDisposeNotifier<OpenClawChatState> {
     if (conversationId == state.activeConversationId) {
       return;
     }
-    _epoch++;
-    _subscription?.cancel();
-    _retryTimer?.cancel();
+    _teardown();
     _set(
       state.copyWith(
         activeConversationId: conversationId,
@@ -325,6 +334,14 @@ class OpenClawChatController extends AutoDisposeNotifier<OpenClawChatState> {
     } catch (error) {
       _set(state.copyWith(error: error.toString()));
     }
+  }
+
+  void _teardown() {
+    _epoch++;
+    _subscription?.cancel();
+    _subscription = null;
+    _retryTimer?.cancel();
+    _retryTimer = null;
   }
 
   void _set(OpenClawChatState next) {

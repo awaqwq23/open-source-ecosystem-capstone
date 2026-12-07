@@ -25,6 +25,12 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
   final ScrollController _scroll = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    _scrollToBottom();
+  }
+
+  @override
   void dispose() {
     _input.dispose();
     _scroll.dispose();
