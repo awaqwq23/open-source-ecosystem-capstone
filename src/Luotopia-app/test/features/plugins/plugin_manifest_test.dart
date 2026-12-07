@@ -20,14 +20,6 @@ Map<String, dynamic> exampleManifest() => {
   'views': ['main', 'preferences'],
   'contributions': [
     {
-      'id': 'tab',
-      'slot': 'navigation',
-      'title': '统计',
-      'icon': 'timer',
-      'viewId': 'main',
-      'allowedViews': ['main'],
-    },
-    {
       'id': 'card',
       'slot': 'campusCard',
       'title': '统计',
@@ -71,16 +63,15 @@ void main() {
     expect(manifest.permissions, contains('schoolTimetable.read'));
   });
   test(
-    'external package declares three stable entry identities and scoped views',
+    'external package declares two stable entry identities and scoped views',
     () {
       final manifest = PluginManifest.fromJson(exampleManifest());
       expect(manifest.id, 'org.example.study-time');
       expect(manifest.contributions.map((c) => c.slot), [
-        ContributionSlot.navigation,
         ContributionSlot.campusCard,
         ContributionSlot.settingsRow,
       ]);
-      expect(manifest.contributions.first.key, 'org.example.study-time/tab');
+      expect(manifest.contributions.first.key, 'org.example.study-time/card');
       expect(manifest.contributions.first.allowedViews, ['main']);
       expect(manifest.defaultConfig, {'targetMinutes': 120});
       expect(
@@ -138,7 +129,7 @@ void main() {
       throwsA(pluginError('INVALID_PACKAGE')),
     );
     data = exampleManifest();
-    (data['contributions'] as List)[1]['id'] = 'tab';
+    (data['contributions'] as List)[1]['id'] = 'card';
     expect(
       () => PluginManifest.fromJson(data),
       throwsA(pluginError('DUPLICATE_CONTRIBUTION')),

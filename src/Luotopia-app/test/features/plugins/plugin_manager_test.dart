@@ -34,8 +34,8 @@ Future<void> install(
   update: update,
   reuseData: reuseData,
 );
-List<String> navigation(PluginManager manager) =>
-    manager.entries(ContributionSlot.navigation).map((c) => c.key).toList();
+List<String> settingsRows(PluginManager manager) =>
+    manager.entries(ContributionSlot.settingsRow).map((c) => c.key).toList();
 
 class FailingStore extends PluginStore {
   FailingStore(super.directory);
@@ -123,12 +123,8 @@ void main() {
   test(
     'core plugins and entries cannot be disabled, removed or modified',
     () async {
-      final before = navigation(manager);
-      for (final id in [
-        'luotopia.home',
-        'luotopia.campus',
-        'luotopia.settings',
-      ]) {
+      final before = settingsRows(manager);
+      for (final id in ['luotopia.settings']) {
         await expectLater(
           manager.setEnabled(id, false),
           throwsA(pluginError('CORE_PLUGIN_LOCKED')),
@@ -148,57 +144,36 @@ void main() {
           );
         }
       }
-      expect(navigation(manager), before);
+      expect(settingsRows(manager), before);
       expect(manager.revision, 0);
     },
   );
 
   test(
-    'optional removal restores its remembered order and legacy AI defaults',
+    'optional system plugin removal redirects its native route until restored',
     () async {
-      final ai = PluginManager(legacyAi: true);
-      addTearDown(ai.dispose);
-      final fixed = [
-        'luotopia.home/tab',
-        'luotopia.campus/tab',
-        'luotopia.market/tab',
-        'luotopia.settings/tab',
-      ];
-      expect(navigation(ai), fixed);
-      await manager.setContributionVisible('luotopia.list/tab', true);
-      await manager.setContributionVisible('luotopia.forum/tab', true);
-      final order = [...fixed, 'luotopia.forum/tab', 'luotopia.list/tab'];
-      await manager.reorder(ContributionSlot.navigation, order);
-      await manager.uninstall('luotopia.forum');
-      expect(manager.isRemoved('luotopia.forum'), isTrue);
+      const id = 'luotopia.home-settings';
+      await manager.uninstall(id);
+      expect(manager.isRemoved(id), isTrue);
       await expectLater(
-        manager.setEnabled('luotopia.forum', true),
+        manager.setEnabled(id, true),
         throwsA(isA<PluginException>()),
       );
-      expect(
-        navigation(manager),
-        order.where((key) => key != 'luotopia.forum/tab'),
-      );
-      expect(manager.redirectNative('/forum/topic'), '/');
-      await manager.restoreBuiltin('luotopia.forum');
-      expect(manager.isRemoved('luotopia.forum'), isFalse);
-      expect(navigation(manager), order);
-      expect(manager.redirectNative('/forum/topic'), isNull);
-      final reloaded = PluginManager(store: store);
-      addTearDown(reloaded.dispose);
-      await reloaded.load();
-      expect(navigation(reloaded), order);
+      expect(manager.redirectNative('/settings/home'), '/');
+      await manager.restoreBuiltin(id);
+      expect(manager.isRemoved(id), isFalse);
+      expect(manager.redirectNative('/settings/home'), isNull);
     },
   );
 
   test(
     'reordering rejects stale revisions, incomplete, duplicate and unknown entries',
     () async {
-      final order = navigation(manager);
-      await manager.setContributionVisible('luotopia.forum/tab', true);
+      final order = settingsRows(manager);
+      await manager.reorder(ContributionSlot.settingsRow, order);
       await expectLater(
         manager.reorder(
-          ContributionSlot.navigation,
+          ContributionSlot.settingsRow,
           order,
           expectedRevision: 0,
         ),
@@ -207,38 +182,27 @@ void main() {
       for (final invalid in [
         order.sublist(1),
         [...order, order.first],
-        [...order.take(order.length - 1), 'unknown/tab'],
+        [...order.take(order.length - 1), 'unknown/row'],
       ]) {
         await expectLater(
-          manager.reorder(ContributionSlot.navigation, invalid),
+          manager.reorder(ContributionSlot.settingsRow, invalid),
           throwsA(pluginError('INVALID_INPUT')),
         );
       }
-      await expectLater(
-        manager.reorder(
-          ContributionSlot.navigation,
-          navigation(manager).reversed.toList(),
-        ),
-        throwsA(pluginError('CORE_PLUGIN_LOCKED')),
-      );
-      expect(navigation(manager), [...order, 'luotopia.forum/tab']);
+      expect(settingsRows(manager), order);
     },
   );
-  test('placement survives reload and can appear on both surfaces', () async {
-    final key = 'luotopia.forum/tab';
+  test('campus card placement survives reload', () async {
+    const key = 'luotopia.score/card';
+    await manager.setPlacement(key, ContributionSlot.campusCard, false);
+    expect(
+      manager.entries(ContributionSlot.campusCard).map((c) => c.key),
+      isNot(contains(key)),
+    );
     await manager.setPlacement(key, ContributionSlot.campusCard, true);
-    expect(navigation(manager), isNot(contains(key)));
-    await manager.setPlacement(key, ContributionSlot.navigation, true);
     final reloaded = PluginManager(store: store);
     addTearDown(reloaded.dispose);
     await reloaded.load();
-    expect(navigation(reloaded), contains(key));
-    expect(
-      reloaded.entries(ContributionSlot.campusCard).map((c) => c.key),
-      contains(key),
-    );
-    await reloaded.setPlacement(key, ContributionSlot.navigation, false);
-    expect(navigation(reloaded), isNot(contains(key)));
     expect(
       reloaded.entries(ContributionSlot.campusCard).map((c) => c.key),
       contains(key),
@@ -279,8 +243,8 @@ void main() {
           approvedPermissions: {'storage.self'},
           update: true,
           validate: (_) async {
-            await manager.updatePresentation('luotopia.list/tab', {
-              'title': '清单新名',
+            await manager.updatePresentation('luotopia.home-settings/row', {
+              'title': '首页新名',
             });
           },
         ),
@@ -365,21 +329,25 @@ void main() {
   test(
     'failed atomic persistence leaves memory and disk unchanged and subsequent writes work',
     () async {
-      await manager.updatePresentation('luotopia.list/tab', {'title': 'saved'});
+      await manager.updatePresentation('luotopia.home-settings/row', {
+        'title': 'saved',
+      });
       final before = await store.read();
       final revision = manager.revision;
       store.failNext = true;
       await expectLater(
-        manager.updatePresentation('luotopia.list/tab', {
+        manager.updatePresentation('luotopia.home-settings/row', {
           'title': 'must not commit',
         }),
         throwsA(pluginError('PERSISTENCE_FAILED')),
       );
-      expect(manager.contribution('luotopia.list/tab').title, 'saved');
+      expect(manager.contribution('luotopia.home-settings/row').title, 'saved');
       expect(manager.revision, revision);
       expect(await store.read(), before);
-      await manager.updatePresentation('luotopia.list/tab', {'title': 'next'});
-      expect(manager.contribution('luotopia.list/tab').title, 'next');
+      await manager.updatePresentation('luotopia.home-settings/row', {
+        'title': 'next',
+      });
+      expect(manager.contribution('luotopia.home-settings/row').title, 'next');
       expect(manager.revision, revision + 1);
     },
   );

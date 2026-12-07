@@ -10,9 +10,6 @@ abstract final class AppIcons {
   static const IconData listOutlined = Icons.checklist_rtl_outlined;
   static const IconData listFilled = Icons.checklist_rtl;
 
-  static const IconData forumOutlined = Icons.donut_small_outlined;
-  static const IconData forumFilled = Icons.donut_small;
-
   static const IconData campusOutlined = Icons.apps_outlined;
   static const IconData campusFilled = Icons.apps;
 

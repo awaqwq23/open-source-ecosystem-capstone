@@ -161,12 +161,7 @@ class AppBootstrapLoader {
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
       return NavigationSettings(
-        showLabels: json['showLabels'] as bool? ?? true,
-        visibleCount: ((json['visibleCount'] as int?) ?? 5).clamp(4, 8),
-        middleTabMode: switch (json['middleTabMode'] as String?) {
-          'ai' => MiddleTabMode.ai,
-          _ => MiddleTabMode.forum,
-        },
+        showLabels: json['showLabels'] as bool? ?? false,
         defaultTab: json['defaultTab'] as String? ?? '/',
       );
     } catch (_) {

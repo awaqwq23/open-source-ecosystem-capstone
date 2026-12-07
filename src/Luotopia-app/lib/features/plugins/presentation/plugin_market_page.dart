@@ -182,57 +182,46 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                   ),
                   for (final group in groups.values) ...[
                     if (groups.length > 1) Text(group.first.title),
-                    for (final slot in [
-                      ContributionSlot.campusCard,
-                      ContributionSlot.navigation,
-                    ])
-                      Builder(
-                        builder: (context) {
-                          final active = group
-                              .where(
-                                (c) =>
-                                    manager.isVisible(c.key) &&
-                                    manager.placements(c).contains(slot),
-                              )
-                              .toList();
-                          final target =
-                              group.where((c) => c.slot == slot).firstOrNull ??
-                              group.first;
-                          return SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            secondary: Icon(
-                              slot == ContributionSlot.navigation
-                                  ? Icons.space_dashboard_outlined
-                                  : Icons.dashboard_outlined,
-                            ),
-                            title: Text(
-                              slot == ContributionSlot.navigation
-                                  ? '底部栏'
-                                  : '校园卡片',
-                            ),
-                            value: active.isNotEmpty,
-                            onChanged: !plugin.enabled
-                                ? null
-                                : (v) => _run(() async {
-                                    if (v) {
+                    Builder(
+                      builder: (context) {
+                        const slot = ContributionSlot.campusCard;
+                        final active = group
+                            .where(
+                              (c) =>
+                                  manager.isVisible(c.key) &&
+                                  manager.placements(c).contains(slot),
+                            )
+                            .toList();
+                        final target =
+                            group.where((c) => c.slot == slot).firstOrNull ??
+                            group.first;
+                        return SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          secondary: const Icon(Icons.dashboard_outlined),
+                          title: const Text('校园卡片'),
+                          value: active.isNotEmpty,
+                          onChanged: !plugin.enabled
+                              ? null
+                              : (v) => _run(() async {
+                                  if (v) {
+                                    await manager.setPlacement(
+                                      target.key,
+                                      slot,
+                                      true,
+                                    );
+                                  } else {
+                                    for (final c in active) {
                                       await manager.setPlacement(
-                                        target.key,
+                                        c.key,
                                         slot,
-                                        true,
+                                        false,
                                       );
-                                    } else {
-                                      for (final c in active) {
-                                        await manager.setPlacement(
-                                          c.key,
-                                          slot,
-                                          false,
-                                        );
-                                      }
                                     }
-                                  }),
-                          );
-                        },
-                      ),
+                                  }
+                                }),
+                        );
+                      },
+                    ),
                   ],
                   if (plugin.manifest?.config.isNotEmpty == true &&
                       widget.onConfigure != null)
@@ -391,7 +380,6 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     }
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: !standalone,
         title: Text(standalone ? '插件广场' : '插件市场'),
         actions: [
           if (standalone)

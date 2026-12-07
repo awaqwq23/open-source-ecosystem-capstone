@@ -1,6 +1,6 @@
 # 学习时长统计：独立 SPI v1 示例
 
-该示例仅依赖公开 JSON 协议，由 main.js 执行业务逻辑。其包含 tab/navigation、card/campusCard 和 settings/settingsRow 三个贡献项：前两者共用 main，且各自 allowedViews 仅包含 main；settings 仅允许 preferences。运行无需网络或存储权限。
+该示例仅依赖公开 JSON 协议，由 main.js 执行业务逻辑。其包含 card/campusCard 和 settings/settingsRow 两个贡献项：card 使用 main，settings 仅允许 preferences。运行无需网络或存储权限。
 
 输入以逗号分隔的整数分钟数（单项范围 0..1440，上限为 100 项、500 字符），经 `30,45` 处理后输出 75；若输入有误，将保留原始文本并显示错误提示。preferences 界面展示宿主 config.targetMinutes（默认值为 120，范围 1..1440），如需调整请通过宿主插件配置进行修改。
 

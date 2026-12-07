@@ -32,11 +32,8 @@ class PluginSummary {
 }
 
 class PluginManager extends ChangeNotifier {
-  PluginManager({
-    this.store,
-    bool legacyAi = false,
-    this.bundledPackages = const [],
-  }) : _state = _defaults(legacyAi);
+  PluginManager({this.store, this.bundledPackages = const []})
+    : _state = _defaults();
   final PluginStore? store;
   final List<PluginPackage> bundledPackages;
   Map<String, dynamic> _state;
@@ -48,21 +45,15 @@ class PluginManager extends ChangeNotifier {
     for (var index = 1; index <= 5; index++) 'luotopia.placeholder-$index/row',
   ];
 
-  static List<String> _defaultHidden(bool ai) => [
-    'luotopia.forum/tab',
-    'luotopia.ai/tab',
-    'luotopia.list/tab',
-    ..._settingsExampleKeys,
-  ];
+  static List<String> _defaultHidden() => [..._settingsExampleKeys];
 
-  static Map<String, dynamic> _defaults(bool ai) => {
+  static Map<String, dynamic> _defaults() => {
     'schema': 1,
     'revision': 0,
     'disabled': <String>[],
     'removedSystem': <String>[],
-    'hidden': _defaultHidden(ai),
+    'hidden': _defaultHidden(),
     'settingsExamplesVisibilityInitialized': true,
-    'fixedNavigationInitialized': true,
     'external': <String, dynamic>{},
     'presentation': <String, dynamic>{},
     'config': <String, dynamic>{},
@@ -85,24 +76,18 @@ class PluginManager extends ChangeNotifier {
       if (saved != null) {
         final old = _state;
         _state = {
-          ..._defaults(false),
+          ..._defaults(),
           ...saved,
           if (saved['settingsExamplesVisibilityInitialized'] != true) ...{
             'settingsExamplesVisibilityInitialized': true,
             'hidden': <String>{
               ...List<String>.from(
-                saved['hidden'] as List? ?? _defaultHidden(false),
+                saved['hidden'] as List? ?? _defaultHidden(),
               ),
               ..._settingsExampleKeys,
             }.toList(),
           },
         };
-        if (saved['fixedNavigationInitialized'] != true) {
-          _state['hidden'] = {
-            ..._list('hidden'),
-            ..._defaultHidden(false).where((key) => key.endsWith('/tab')),
-          }.toList();
-        }
         _catalog = null;
         try {
           list();
@@ -202,18 +187,13 @@ class PluginManager extends ChangeNotifier {
     }
   }
 
-  static const fixedNavigation = [
-    'luotopia.home',
-    'luotopia.campus',
-    'luotopia.market',
-    'luotopia.settings',
-  ];
-
   Set<ContributionSlot> placements(PluginContribution c) {
     final saved = (_map('presentation')[c.key] as Map?)?['placements'] as List?;
     if (c.protected || saved == null) return {c.slot};
     return {
-      for (final name in saved) ContributionSlot.values.byName(name as String),
+      for (final name in saved)
+        if (ContributionSlot.values.any((s) => s.name == name))
+          ContributionSlot.values.byName(name as String),
     };
   }
 
@@ -274,13 +254,6 @@ class PluginManager extends ChangeNotifier {
     }
 
     all.sort((a, b) => rank(a).compareTo(rank(b)));
-    if (slot == ContributionSlot.navigation) {
-      return [
-        for (final id in fixedNavigation)
-          all.singleWhere((c) => c.pluginId == id),
-        ...all.where((c) => !c.protected),
-      ];
-    }
     return all;
   }
 
@@ -468,16 +441,6 @@ class PluginManager extends ChangeNotifier {
       '排序必须包括所有可见入口',
       'INVALID_INPUT',
     );
-    if (slot == ContributionSlot.navigation) {
-      requirePlugin(
-        listEquals(
-          keys.take(fixedNavigation.length).toList(),
-          current.take(fixedNavigation.length).toList(),
-        ),
-        '四个固定入口不可移动',
-        'CORE_PLUGIN_LOCKED',
-      );
-    }
     (s['order'] as Map)[slot.name] = keys;
   }, expectedRevision: expectedRevision);
   Future<void> restoreDefaultLayout() => _mutate((s) {
@@ -496,7 +459,7 @@ class PluginManager extends ChangeNotifier {
       'disabled',
     ).where((id) => !id.startsWith('luotopia.')).toList();
     s['hidden'] = [
-      ..._defaultHidden(false),
+      ..._defaultHidden(),
       for (final p in list())
         if (p.source == PluginSource.external)
           ...p.contributions.map((c) => c.key),
@@ -751,10 +714,8 @@ class PluginManager extends ChangeNotifier {
     );
     pluginStrings(layout['hidden'], 1024);
     final order = pluginObject(layout['order'], 'INVALID_INPUT');
-    pluginFields(
-      order,
-      ContributionSlot.values.map((s) => s.name).toSet(),
-      'INVALID_INPUT',
+    order.removeWhere(
+      (key, _) => !ContributionSlot.values.any((s) => s.name == key),
     );
     for (final value in order.values) {
       pluginStrings(value, 1024);
@@ -769,14 +730,9 @@ class PluginManager extends ChangeNotifier {
         'placements',
       }, 'INVALID_INPUT');
       if (p.containsKey('placements')) {
-        final slots = pluginStrings(p['placements'], 3);
-        requirePlugin(
-          slots.every(
-            (s) => ContributionSlot.values.any((slot) => slot.name == s),
-          ),
-          '入口位置无效',
-          'INVALID_INPUT',
-        );
+        p['placements'] = pluginStrings(p['placements'], 3)
+            .where((s) => ContributionSlot.values.any((slot) => slot.name == s))
+            .toList();
       }
       if (p.containsKey('title')) pluginText(p['title'], 64, 'INVALID_INPUT');
       requirePlugin(

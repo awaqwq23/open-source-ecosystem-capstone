@@ -216,137 +216,87 @@ void main() {
       expect(registry.revision, before);
     },
   );
-  testWidgets(
-    'navigation reordering uses branch identity and keeps AI activation',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final registry = PluginManager();
-      await registry.setContributionVisible('luotopia.ai/tab', true);
-      final order = registry
-          .entries(ContributionSlot.navigation)
-          .map((c) => c.key)
-          .toList();
-      await registry.reorder(ContributionSlot.navigation, order);
-      await registry.updatePresentation('luotopia.ai/tab', {
-        'title': 'Study AI',
-      });
-      final container = ProviderContainer(
-        overrides: [pluginManagerProvider.overrideWith((_) => registry)],
-      );
-      addTearDown(container.dispose);
-      final router = GoRouter(
-        routes: [
-          StatefulShellRoute.indexedStack(
-            builder: (_, _, shell) => AppShell(navigationShell: shell),
-            branches: [
-              for (final path in [
-                '/',
-                '/list',
-                '/forum',
-                '/ai',
-                '/campus',
-                '/settings',
-                '/market',
-              ])
-                StatefulShellBranch(
-                  routes: [
-                    GoRoute(path: path, builder: (_, _) => Text('page $path')),
-                  ],
-                ),
+  testWidgets('static navigation keeps branch identity and AI activation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => AppShell(navigationShell: shell),
+          branches: [
+            for (final path in ['/', '/list', '/ai', '/campus', '/settings'])
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(path: path, builder: (_, _) => Text('page $path')),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: ui.ShadcnApp.router(
+          routerConfig: router,
+          locale: const Locale('zh'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ShadcnFallbackLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          builder: (context, child) => ResponsiveBreakpoints.builder(
+            breakpoints: const [
+              Breakpoint(start: 0, end: 599, name: MOBILE),
+              Breakpoint(start: 600, end: double.infinity, name: DESKTOP),
             ],
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: ui.ShadcnApp.router(
-            routerConfig: router,
-            locale: const Locale('zh'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              ShadcnFallbackLocalizationsDelegate(),
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            builder: (context, child) => ResponsiveBreakpoints.builder(
-              breakpoints: const [
-                Breakpoint(start: 0, end: 599, name: MOBILE),
-                Breakpoint(start: 600, end: double.infinity, name: DESKTOP),
-              ],
-              child: child!,
-            ),
+            child: child!,
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('compact-navigation-strip')),
-        findsOneWidget,
-      );
-      final strip = find.byKey(const ValueKey('compact-navigation-strip'));
-      final beforeDrag = registry.revision;
-      final gesture = await tester.startGesture(
-        tester.getCenter(find.byKey(const ValueKey('luotopia.home/tab'))),
-      );
-      await tester.pump(const Duration(milliseconds: 600));
-      await gesture.moveTo(
-        Offset(tester.getRect(strip).right - 2, tester.getCenter(strip).dy),
-      );
-      for (var frame = 0; frame < 30; frame++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(registry.revision, beforeDrag);
-      expect(
-        registry.entries(ContributionSlot.navigation).first.key,
-        'luotopia.home/tab',
-      );
-      await tester.drag(strip, const Offset(-500, 0));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byKey(const ValueKey('luotopia.ai/tab')),
-              matching: find.byType(Icon),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('page /ai'), findsOneWidget);
-      expect(container.read(aiPageActivationProvider), 1);
-      await tester.drag(strip, const Offset(-500, 0));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byKey(const ValueKey('luotopia.settings/tab')),
-              matching: find.byType(Icon),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('page /settings'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final route in ['/', '/list', '/ai', '/campus', '/settings']) {
+      expect(find.byKey(ValueKey(route)), findsOneWidget);
+    }
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('/ai')),
+        matching: find.byType(Icon),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('page /ai'), findsOneWidget);
+    expect(container.read(aiPageActivationProvider), 1);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('/settings')),
+        matching: find.byType(Icon),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('page /settings'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   for (final dark in [false, true]) {
     for (final wide in [false, true]) {
       testWidgets(
-        'default four navigation entries preserve layout and routes dark=$dark wide=$wide',
+        'fixed five navigation entries preserve layout and routes dark=$dark wide=$wide',
         (tester) async {
           tester.view.physicalSize = wide
               ? const Size(1280, 900)
               : const Size(390, 844);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
-          final registry = PluginManager();
           final router = GoRouter(
             routes: [
               StatefulShellRoute.indexedStack(
@@ -355,11 +305,9 @@ void main() {
                   for (final path in [
                     '/',
                     '/list',
-                    '/forum',
                     '/ai',
                     '/campus',
                     '/settings',
-                    '/market',
                   ])
                     StatefulShellBranch(
                       routes: [
@@ -376,7 +324,6 @@ void main() {
           addTearDown(router.dispose);
           await tester.pumpWidget(
             ProviderScope(
-              overrides: [pluginManagerProvider.overrideWith((_) => registry)],
               child: ui.ShadcnApp.router(
                 routerConfig: router,
                 locale: const Locale('zh'),
@@ -403,35 +350,26 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.byKey(const ValueKey('luotopia.ai/tab')), findsNothing);
           if (wide) {
             expect(find.byType(ui.NavigationSidebar), findsOneWidget);
           } else {
-            final keys = PluginManager.fixedNavigation.map(
-              (id) => ValueKey('$id/tab'),
-            );
-            final centers = keys
-                .map((key) => tester.getCenter(find.byKey(key)).dx)
-                .toList();
+            final centers = [
+              for (final route in ['/', '/list', '/ai', '/campus', '/settings'])
+                tester.getCenter(find.byKey(ValueKey(route))).dx,
+            ];
             expect(centers, orderedEquals([...centers]..sort()));
           }
-          for (final destination in [
-            ('home', '/'),
-            ('market', '/market'),
-            ('campus', '/campus'),
-            ('settings', '/settings'),
-          ]) {
+          for (final route in ['/', '/list', '/ai', '/campus', '/settings']) {
             await tester.tap(
               find
                   .descendant(
-                    of: find.byKey(ValueKey('luotopia.${destination.$1}/tab')),
+                    of: find.byKey(ValueKey(route)),
                     matching: find.byType(Icon),
                   )
                   .first,
             );
             await tester.pumpAndSettle();
-            expect(find.text('page ${destination.$2}'), findsOneWidget);
-            final itemKey = ValueKey('luotopia.${destination.$1}/tab');
+            expect(find.text('page $route'), findsOneWidget);
             if (wide) {
               expect(
                 tester
@@ -439,15 +377,7 @@ void main() {
                       find.byType(ui.NavigationSidebar),
                     )
                     .selectedKey,
-                itemKey,
-              );
-            } else {
-              expect(
-                tester
-                    .widget<Semantics>(find.byKey(itemKey))
-                    .properties
-                    .selected,
-                isTrue,
+                ValueKey(route),
               );
             }
             expect(tester.takeException(), isNull);

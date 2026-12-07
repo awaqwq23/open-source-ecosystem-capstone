@@ -7,6 +7,7 @@ import 'package:animations/animations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:luotopia/app/router/app_route_paths.dart';
 import 'package:luotopia/app/shell/app_shell.dart';
+import 'package:luotopia/app/shell/app_shell_destination.dart';
 import 'package:luotopia/core/motion/app_motion.dart';
 import 'package:luotopia/core/motion/app_route_transitions.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/timetable/course_import/presentation/pages/course_import_wakeup_page.dart';
@@ -35,7 +36,6 @@ import 'package:luotopia/features/pages/campus/sub_apps/sports_reservation/prese
 import 'package:luotopia/features/pages/campus/sub_apps/sports_reservation/presentation/pages/sports_reservation_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/sports_reservation/presentation/pages/sports_reservation_session_webview_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/timetable/presentation/pages/campus_timetable_page.dart';
-import 'package:luotopia/features/pages/forum/presentation/pages/forum_page.dart';
 import 'package:luotopia/features/pages/ai/presentation/pages/ai_page.dart';
 import 'package:luotopia/features/pages/home/presentation/pages/home_page.dart';
 import 'package:luotopia/features/pages/item_detail/domain/models/item_detail_args.dart';
@@ -69,14 +69,16 @@ Widget _buildPluginPage(BuildContext context, GoRouterState state) =>
 final appRouterProvider = Provider<GoRouter>((ref) {
   final navSettings = ref.read(appNavigationSettingsProvider);
   final plugins = ref.read(pluginManagerProvider);
+  final initialTab =
+      AppShellDestination.values.any((d) => d.route == navSettings.defaultTab)
+      ? navSettings.defaultTab
+      : AppShellDestination.home.route;
   return GoRouter(
-    initialLocation:
-        plugins.redirectNative(navSettings.defaultTab) ??
-        navSettings.defaultTab,
+    initialLocation: plugins.redirectNative(initialTab) ?? initialTab,
     refreshListenable: plugins,
     redirect: (context, state) {
       final path = state.uri.path;
-      if (path.startsWith('/plugins/') || path.startsWith('/plugin-detail/')) {
+      if (path.startsWith('/plugin-detail/')) {
         final parts = state.uri.pathSegments;
         if (parts.length != 4) return '/';
         try {
@@ -117,14 +119,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutePaths.list,
                 builder: (context, state) => const ListPage(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutePaths.forum,
-                builder: (context, state) => const ForumPage(),
               ),
             ],
           ),
@@ -381,10 +375,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const SettingsPage(),
                 routes: [
                   GoRoute(
-                    path: 'plugins',
-                    redirect: (_, _) => '/market/manage',
-                  ),
-                  GoRoute(
                     path: 'general',
                     pageBuilder: (context, state) =>
                         AppRouteTransitions.sharedAxisPage<void>(
@@ -451,28 +441,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/market',
-                builder: (_, _) => const PluginManagementPage(plaza: true),
-                routes: [
-                  GoRoute(
-                    path: 'manage',
-                    builder: (_, _) => const PluginManagementPage(),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            initialLocation: '/plugins/unavailable/entry/main',
-            routes: [
-              GoRoute(
-                path: '/plugins/:pluginId/:contributionId/:viewId',
-                builder: _buildPluginPage,
-              ),
-            ],
+        ],
+      ),
+      GoRoute(
+        path: '/market',
+        builder: (_, _) => const PluginManagementPage(plaza: true),
+        routes: [
+          GoRoute(
+            path: 'manage',
+            builder: (_, _) => const PluginManagementPage(),
           ),
         ],
       ),

@@ -18,9 +18,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navList => '日程';
 
   @override
-  String get navForum => '论坛';
-
-  @override
   String get navAi => 'AI';
 
   @override
@@ -40,9 +37,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get listDescription => '这里将承载任务、日程、备忘和标签页驱动的列表体验。';
-
-  @override
-  String get forumTitle => '珞珈防空洞';
 
   @override
   String get campusTitle => '校园';

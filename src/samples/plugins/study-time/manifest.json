@@ -12,7 +12,6 @@
   "networkHosts": [],
   "views": ["main", "preferences"],
   "contributions": [
-    {"id":"tab","slot":"navigation","title":"学习统计","icon":"timer","viewId":"main","allowedViews":["main"]},
     {"id":"card","slot":"campusCard","title":"学习统计","icon":"timer","viewId":"main","allowedViews":["main"],"size":"small","color":"sky"},
     {"id":"settings","slot":"settingsRow","title":"学习统计设置","icon":"tune","viewId":"preferences","allowedViews":["preferences"],"group":"extensions"}
   ],

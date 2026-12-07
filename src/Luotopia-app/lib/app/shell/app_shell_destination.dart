@@ -13,11 +13,6 @@ enum AppShellDestination {
     icon: AppIcons.listOutlined,
     selectedIcon: AppIcons.listFilled,
   ),
-  forum(
-    route: AppRoutePaths.forum,
-    icon: AppIcons.forumOutlined,
-    selectedIcon: AppIcons.forumFilled,
-  ),
   ai(
     route: AppRoutePaths.ai,
     icon: AppIcons.aiOutlined,

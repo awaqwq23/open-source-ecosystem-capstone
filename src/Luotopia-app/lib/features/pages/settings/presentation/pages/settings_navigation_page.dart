@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:luotopia/features/plugins/application/plugin_manager.dart';
-import 'package:luotopia/features/plugins/domain/plugin_manifest.dart';
+import 'package:luotopia/app/shell/app_shell_destination.dart';
 import 'package:luotopia/core/localization/locale_extensions.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
 import 'package:luotopia/features/pages/settings/presentation/viewmodels/settings_view_model.dart';
@@ -16,9 +15,6 @@ class SettingsNavigationPage extends ConsumerWidget {
     final state = ref.watch(settingsViewModelProvider);
     final viewModel = ref.read(settingsViewModelProvider.notifier);
     final l10n = context.l10n;
-    final entries = ref
-        .watch(pluginManagerProvider)
-        .entries(ContributionSlot.navigation);
     final isZh = Localizations.localeOf(
       context,
     ).languageCode.toLowerCase().startsWith('zh');
@@ -33,7 +29,9 @@ class SettingsNavigationPage extends ConsumerWidget {
           children: [
             SettingsFlatTile(
               title: isZh ? '导航栏显示文字' : 'Show navigation labels',
-              subtitle: isZh ? '关闭后仅显示图标' : 'When off, only icons are shown.',
+              subtitle: isZh
+                  ? '关闭后仅显示图标（默认）'
+                  : 'When off, only icons are shown (default).',
               leading: const Icon(Icons.subtitles_outlined),
               trailing: Switch(
                 value: state.navigationSettings.showLabels,
@@ -50,12 +48,11 @@ class SettingsNavigationPage extends ConsumerWidget {
               leading: const Icon(Icons.home_outlined),
               trailing: _DefaultTabDropdown(
                 value:
-                    entries.any(
-                      (c) => c.route == state.navigationSettings.defaultTab,
+                    AppShellDestination.values.any(
+                      (d) => d.route == state.navigationSettings.defaultTab,
                     )
                     ? state.navigationSettings.defaultTab
                     : '/',
-                entries: entries,
                 onChanged: (value) => viewModel.saveNavigationSettings(
                   state.navigationSettings.copyWith(defaultTab: value),
                 ),
@@ -69,14 +66,9 @@ class SettingsNavigationPage extends ConsumerWidget {
 }
 
 class _DefaultTabDropdown extends StatelessWidget {
-  const _DefaultTabDropdown({
-    required this.value,
-    required this.entries,
-    required this.onChanged,
-  });
+  const _DefaultTabDropdown({required this.value, required this.onChanged});
 
   final String value;
-  final List<PluginContribution> entries;
   final ValueChanged<String> onChanged;
 
   @override
@@ -90,10 +82,10 @@ class _DefaultTabDropdown extends StatelessWidget {
           }
         },
         items: [
-          for (final destination in entries)
+          for (final destination in AppShellDestination.values)
             DropdownMenuItem(
               value: destination.route,
-              child: Text(destination.title),
+              child: Text(destination.label(context)),
             ),
         ],
       ),

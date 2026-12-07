@@ -123,6 +123,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ],
               ),
             ),
+            const SizedBox(height: _settingsSectionSpacing),
+            _SettingsLinkCard(
+              children: [
+                _SettingsLinkTile(
+                  title: '插件广场',
+                  subtitle: '发现、安装与管理插件',
+                  icon: Icons.widgets_outlined,
+                  onTap: () => context.openSecondary('/market'),
+                ),
+              ],
+            ),
             for (var index = 0; index < sections.length; index++) ...[
               if (sections[index].singleOrNull?.pluginId ==
                   'luotopia.notification')

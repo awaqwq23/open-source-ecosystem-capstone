@@ -347,15 +347,15 @@ void main() {
   test('malicious backup cannot change a core title or icon', () async {
     final backup = source.exportBackup();
     (backup['layout'] as Map)['presentation'] = {
-      'luotopia.home/tab': {'title': 'forged', 'icon': 'code'},
+      'luotopia.settings/general': {'title': 'forged', 'icon': 'code'},
     };
-    final before = source.contribution('luotopia.home/tab');
+    final before = source.contribution('luotopia.settings/general');
     try {
       await source.restoreBackup(backup);
     } on PluginException {
       /* rejecting the whole backup is also safe */
     }
-    final after = source.contribution('luotopia.home/tab');
+    final after = source.contribution('luotopia.settings/general');
     expect(after.title, before.title);
     expect(after.icon, before.icon);
   });
@@ -432,12 +432,12 @@ void main() {
     },
   );
   test(
-    'restore defaults restores every builtin except AI and hides installed external entries',
+    'restore defaults restores every builtin and hides installed external entries',
     () async {
       await populated();
-      await source.uninstall('luotopia.forum');
+      await source.uninstall('luotopia.notification');
       await source.setEnabled('luotopia.timetable', false);
-      await source.setContributionVisible('luotopia.ai/tab', true);
+      await source.setContributionVisible('luotopia.placeholder-1/row', true);
       await source.restoreDefaultLayout();
       final defaults = PluginManager();
       addTearDown(defaults.dispose);

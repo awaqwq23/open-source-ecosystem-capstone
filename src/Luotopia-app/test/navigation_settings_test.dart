@@ -8,36 +8,33 @@ import 'package:luotopia/features/pages/settings/domain/models/navigation_settin
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test(
-    'visible navigation count persists and old preferences default to five',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final container = ProviderContainer(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      );
-      addTearDown(container.dispose);
-      expect(
-        (await AppBootstrapLoader.load(prefs)).navigationSettings.visibleCount,
-        5,
-      );
-      await container
-          .read(settingsRepositoryProvider)
-          .saveNavigationSettings(
-            const NavigationSettings.defaults().copyWith(visibleCount: 8),
-          );
-      expect(
-        (await AppBootstrapLoader.load(prefs)).navigationSettings.visibleCount,
-        8,
-      );
-      await prefs.setString(
-        AppBootstrapStorageKeys.navigationSettings,
-        '{"visibleCount":100}',
-      );
-      expect(
-        (await AppBootstrapLoader.load(prefs)).navigationSettings.visibleCount,
-        8,
-      );
-    },
-  );
+  test('navigation labels and default tab persist', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
+    final defaults = (await AppBootstrapLoader.load(prefs)).navigationSettings;
+    expect(defaults.showLabels, isFalse);
+    expect(defaults.defaultTab, '/');
+    await container
+        .read(settingsRepositoryProvider)
+        .saveNavigationSettings(
+          const NavigationSettings.defaults().copyWith(
+            showLabels: true,
+            defaultTab: '/list',
+          ),
+        );
+    final saved = (await AppBootstrapLoader.load(prefs)).navigationSettings;
+    expect(saved.showLabels, isTrue);
+    expect(saved.defaultTab, '/list');
+    await prefs.setString(
+      AppBootstrapStorageKeys.navigationSettings,
+      '{broken',
+    );
+    final fallback = (await AppBootstrapLoader.load(prefs)).navigationSettings;
+    expect(fallback.showLabels, isFalse);
+    expect(fallback.defaultTab, '/');
+  });
 }

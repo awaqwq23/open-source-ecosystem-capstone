@@ -2,7 +2,6 @@ abstract final class AppRoutePaths {
   // Primary (tab)
   static const home = '/';
   static const list = '/list';
-  static const forum = '/forum';
   static const ai = '/ai';
   static const aiSessions = '/ai/sessions';
   static const campus = '/campus';

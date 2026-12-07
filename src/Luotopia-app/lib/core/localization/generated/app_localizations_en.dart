@@ -18,9 +18,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navList => 'Schedule';
 
   @override
-  String get navForum => 'Forum';
-
-  @override
   String get navAi => 'AI';
 
   @override
@@ -42,9 +39,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get listDescription =>
       'Task, schedule, memo and tag-based lists will be organized here.';
-
-  @override
-  String get forumTitle => 'Luojia Shelter';
 
   @override
   String get campusTitle => 'Campus';

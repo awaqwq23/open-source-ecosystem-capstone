@@ -38,14 +38,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('luotopia.settings')), findsOneWidget);
-    expect(find.byKey(const ValueKey('luotopia.campus-info')), findsNothing);
+    expect(find.byKey(const ValueKey('luotopia.settings')), findsNothing);
+    expect(find.byKey(const ValueKey('luotopia.campus-info')), findsOneWidget);
     expect(find.byIcon(Icons.arrow_upward), findsNothing);
     expect(find.byIcon(Icons.arrow_downward), findsNothing);
-    await tester.tap(find.widgetWithText(ChoiceChip, '校园卡片'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('luotopia.campus-info')), findsOneWidget);
-    expect(find.byKey(const ValueKey('luotopia.settings')), findsNothing);
     await tester.tap(find.widgetWithText(ChoiceChip, '设置行'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('luotopia.settings')), findsOneWidget);

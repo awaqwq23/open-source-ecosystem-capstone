@@ -32,16 +32,12 @@ class _WhuAuth extends WhuAuthNotifier {
 }
 
 void main() {
-  test('market replaces the management settings row', () {
+  test('market is not a plugin settings row', () {
     final manager = PluginManager();
     addTearDown(manager.dispose);
     expect(
       manager.entries(ContributionSlot.settingsRow).map((c) => c.id),
       isNot(contains('plugins')),
-    );
-    expect(
-      manager.entries(ContributionSlot.navigation).map((c) => c.route),
-      contains('/market'),
     );
   });
 
@@ -87,6 +83,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('插件管理'), findsNothing);
+        expect(find.text('插件广场'), findsOneWidget);
         expect(find.textContaining('核心功能 · 受保护'), findsWidgets);
         expect(find.textContaining('系统插件 · 可选'), findsWidgets);
         for (var index = 1; index <= 5; index++) {

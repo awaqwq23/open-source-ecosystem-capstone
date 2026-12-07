@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:luotopia/core/theme/app_icons.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
-/// 一级 Tab 页面标准 AppBar（ForumPage, CampusPage, ListPage, SettingsPage, AiPage）
+/// 一级 Tab 页面标准 AppBar（CampusPage, ListPage, SettingsPage, AiPage）
 ///
 /// 固定高度 56px，统一内边距，视觉参数一致。
 /// 毛玻璃效果由 shadcn theme 中的 surfaceBlur / surfaceOpacity 提供。

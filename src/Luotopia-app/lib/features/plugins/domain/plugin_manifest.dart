@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'plugin_error.dart';
 
-enum ContributionSlot { navigation, campusCard, settingsRow }
+enum ContributionSlot { campusCard, settingsRow }
 
 enum PluginSource { core, system, external }
 

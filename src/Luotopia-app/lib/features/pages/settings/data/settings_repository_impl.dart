@@ -110,8 +110,6 @@ class RiverpodSettingsRepository implements SettingsRepository {
       AppBootstrapStorageKeys.navigationSettings,
       jsonEncode({
         'showLabels': settings.showLabels,
-        'visibleCount': settings.visibleCount,
-        'middleTabMode': settings.middleTabMode.name,
         'defaultTab': settings.defaultTab,
       }),
     );

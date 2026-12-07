@@ -24,7 +24,7 @@ class PluginManagementPage extends ConsumerStatefulWidget {
 
 class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
   bool _busy = false;
-  ContributionSlot _slot = ContributionSlot.navigation;
+  ContributionSlot _slot = ContributionSlot.campusCard;
   Map<String, int?> _memory = {};
   Map<String, int?> _lastMemory = {};
   Timer? _memoryTimer;
@@ -582,7 +582,6 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
 }
 
 String _slotName(ContributionSlot slot) => switch (slot) {
-  ContributionSlot.navigation => '导航栏',
   ContributionSlot.campusCard => '校园卡片',
   ContributionSlot.settingsRow => '设置行',
 };

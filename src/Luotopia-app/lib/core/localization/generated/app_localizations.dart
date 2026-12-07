@@ -116,12 +116,6 @@ abstract class AppLocalizations {
   /// **'Schedule'**
   String get navList;
 
-  /// No description provided for @navForum.
-  ///
-  /// In en, this message translates to:
-  /// **'Forum'**
-  String get navForum;
-
   /// No description provided for @navAi.
   ///
   /// In en, this message translates to:
@@ -163,12 +157,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Task, schedule, memo and tag-based lists will be organized here.'**
   String get listDescription;
-
-  /// No description provided for @forumTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Luojia Shelter'**
-  String get forumTitle;
 
   /// No description provided for @campusTitle.
   ///
