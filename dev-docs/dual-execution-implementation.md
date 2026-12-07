@@ -19,10 +19,12 @@
    - 后续只做缺陷修复与既有能力维护。
 
 2. **线 B（OpenClaw 动态授权执行）**
-   - OpenClaw 工作时，App 把**当前武大教务系统的唯一最高会话 token** 动态提供给 Gateway；
+   - **接入方式采用 channel 插件模式（与飞书、QQ bot 同构）**：Luotopia Server 作为 OpenClaw 的一个 channel，App 与 Server 通信，Server 与 Gateway 的 `luotopia` channel 插件收发消息；App 不需要直连 Gateway，也不需要每设备配对；
+   - OpenClaw 工作时，App 把**当前武大教务系统的唯一最高会话 token** 动态提供给 Server，Gateway 工具按需取用；
    - Gateway 侧工具使用该 token **直接按工具指示爬取武大教务/智慧珞珈、操作应用**，不要求服务端预先封装每个校园业务；
    - token 只存在于工具执行路径中：**不进入模型上下文、不写日志、不落盘持久化**；
-   - 默认只读，写操作必须审批，支付类能力不提供。
+   - 默认只读，写操作必须审批，支付类能力不提供；
+   - “一次配对永久有效”：channel 凭证配置一次；用户首次授权时建立 `sender ↔ Luotopia 用户` 映射，之后长期有效，直到用户解绑。
 
 两条线共享同一 Luotopia 账户体系（第 7 章），但线 B 不修改线 A 的任何本地执行逻辑。
 
@@ -66,13 +68,15 @@
 
 ### 2.2 线 B：OpenClaw 侧现状与缺口
 
-- 已具备：Gateway WebSocket 协议 v4、设备配对、会话、工具事件（见 `openclaw-delegation-implementation.md` 5.1/6.x/10.x）；
-- 已具备：工具注入的 MCP 通道与工具策略；
+- 已具备：OpenClaw 的 channel 插件机制（飞书、QQ 等 bot 的接入形态）与工具插件机制（`api.registerTool`）；
+- 已具备：工具策略、审批、工具事件（见 `openclaw-delegation-implementation.md` 5.1/5.4/6.6）；
+- 选择：线 B 采用 channel 插件模式，App 不直连 Gateway，不再依赖设备配对与 deviceToken；
 - 缺口：
   1. App 的 WHU 会话无法被 Gateway 使用；
   2. 没有“当前用户最新 WHU 会话”的托管与下发机制；
-  3. Gateway 侧没有可直接使用的、带用户会话的 HTTP/浏览器工具；
-  4. 没有面向模型的操作指示（skill/提示词）。
+  3. 没有 `luotopia` channel 插件与消息通道；
+  4. Gateway 侧没有可直接使用的、带用户会话的 HTTP/浏览器工具；
+  5. 没有面向模型的操作指示（skill/提示词）。
 
 ### 2.3 关键事实
 
@@ -88,33 +92,40 @@
 ### 3.1 组件图
 
 ```text
-┌──────────────────────────────────────────────────────────────┐
-│ Luotopia App                                                 │
-│  线 A（不变）：QuickJS 插件、插件数据、校园页面、whu_auth     │
-│  线 B 新增：OpenClaw 授权开关 + 当前 WHU 会话上报/撤销        │
-└───────────────┬──────────────────────────────┬───────────────┘
-                │ 线 A：直连 WHU / 既有 API      │ 线 B：加密上报 token（仅授权时）
-                ▼                              ▼
-      ┌──────────────────┐          ┌──────────────────────────┐
-      │ WHU 教务/珞珈/场馆│          │ Luotopia Server           │
-      │ （线 A 照旧访问） │          │  token vault（单值、加密）│
-      └──────────────────┘          │  绑定元数据（user↔WHU）   │
-                                    │  审计                     │
-                                    └────────────┬─────────────┘
-                                                 │ 内部取用（服务凭证）
-                                                 ▼
-                                    ┌──────────────────────────┐
-                                    │ OpenClaw Gateway          │
-                                    │  工具：whu_http / browser │
-                                    │  注入用户会话，白名单     │
-                                    │  按工具指示爬取/操作      │
-                                    └────────────┬─────────────┘
-                                                 │ 携带用户会话访问
-                                                 ▼
-                                    ┌──────────────────────────┐
-                                    │ WHU 教务/珞珈/场馆        │
-                                    └──────────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│ Luotopia App                                                     │
+│  线 A（不变）：QuickJS 插件、插件数据、校园页面、whu_auth         │
+│  线 B 新增：OpenClaw 聊天/授权页、当前 WHU 会话上报/撤销          │
+└──────────────┬───────────────────────────────┬───────────────────┘
+               │ 线 A：直连 WHU / 既有 API       │ 线 B：消息 + 加密 token（HTTP/WS）
+               ▼                               ▼
+     ┌──────────────────┐           ┌─────────────────────────────┐
+     │ WHU 教务/珞珈/场馆│           │ Luotopia Server              │
+     │ （线 A 照旧访问） │           │  openclaw/channel：消息路由  │
+     └──────────────────┘           │  token vault（单值、加密）   │
+                                    │  sender ↔ user 映射（一次）  │
+                                    │  审计 / 审批状态             │
+                                    └──────────────┬──────────────┘
+                                                   │ channel 协议（WS/SSE + HTTP）
+                                                   ▼
+                                    ┌─────────────────────────────┐
+                                    │ OpenClaw Gateway             │
+                                    │  luotopia channel 插件       │
+                                    │   └ 收消息 → agent 会话      │
+                                    │   └ agent 回复 → Server      │
+                                    │  luotopia tools 插件         │
+                                    │   └ whu_http（注入会话）      │
+                                    │   └ whu_browser（可选）       │
+                                    │   └ luotopia_api（可选）      │
+                                    └──────────────┬──────────────┘
+                                                   │ 携带用户会话访问
+                                                   ▼
+                                    ┌─────────────────────────────┐
+                                    │ WHU 教务/珞珈/场馆            │
+                                    └─────────────────────────────┘
 ```
+
+> 与飞书/QQ bot 的对应关系：`luotopia` channel ≈ `feishu`/`qq` channel；Luotopia Server ≈ 飞书开放平台/QQ 机器人平台；App ≈ 飞书/QQ 客户端；`whu_http` ≈ 飞书插件里的文档/表格工具。区别在于会话 token 来自 App 上报，而不是平台自带身份。
 
 ### 3.2 两条线的隔离
 
@@ -143,7 +154,9 @@
 | D7 | 授权入口 | App 内独立开关“允许 OpenClaw 使用我的武大会话”，默认关闭 | 不默认开启；不在安装时静默授权 |
 | D8 | 日志 | token 不进日志、不进模型上下文、不进工具结果 | 工具结果只返回业务数据 |
 | D9 | 账户 | Luotopia 账户唯一；WHU 为绑定项（第 7 章） | 双账户体系会让 token 归属与审计失去主体 |
-| D10 | 与 openclaw 文档关系 | WS 协议、配对、会话、审批沿用；其 7.x 服务端封装路线由本文档替代 | 避免两套校园访问实现同时维护 |
+| D10 | 与 openclaw 文档关系 | 接入改为 **channel 插件模式（飞书/QQ bot 同构）**；其 WS 协议、审批、工具事件沿用；7.x 服务端封装路线由本文档替代 | 避免两套校园访问实现同时维护；channel 模式无需 App 直连 Gateway |
+| D11 | Server ↔ Gateway 协议 | 自有 channel 协议：`GET /openclaw/channel/stream`（WS/SSE 收消息）+ `POST /openclaw/channel/messages`（回回复）+ channel token 认证 | 不复用飞书/QQ 的协议；两者协议绑定各自平台；这里只需要消息收发语义 |
+| D12 | 一次配对永久 | Gateway 配置一次 channel token；用户首次授权建立 `sender(luotopia:<user_id>) ↔ 会话` 映射，长期有效，解绑即删 | 不做每设备配对；不做每连接审批；token 映射与 WHU 会话解耦 |
 
 ---
 
@@ -252,18 +265,15 @@ App 退出 WHU / 关闭开关 / 解绑
 
 ### 6.4 下发路径
 
-**方案 A（推荐，本方案采用）**
+channel 模式下只有一条路径：
 
 1. App → `POST /openclaw/whu-session`，body 为加密后的会话与元数据（device_id、expires_at、scopes），使用 Luotopia JWT 认证；
-2. Gateway → `GET /internal/openclaw/whu-session?user_id=...`，使用服务间凭证（预共享密钥/mTLS），返回解密后的会话与 scope，仅限内部网络；
-3. 工具使用后不缓存超过 60 秒；撤销后最长 60 秒内失效。
+2. Gateway 的 `luotopia` 插件工具在执行时 → `GET /internal/openclaw/whu-session?user_id=...`，使用服务间凭证（预共享密钥/mTLS），返回解密后的会话与 scope，仅限内部网络；
+3. 工具不把会话写入 Agent 上下文、日志或工具结果；撤销后最长 60 秒内失效。
 
-**方案 B（备选，不推荐）**
+不采用 App 直连 Gateway 推送 token 的形态：它需要扩展 WS 协议，且审计与撤销分散在两端。
 
-- App 通过 OpenClaw WS 自定义事件直接把会话推给 Gateway；
-- 需要扩展协议并自定义插件，审计与撤销分散，暂不采用。
-
-### 6.5 Gateway 侧工具
+### 6.5 工具设计：`whu_http` 等
 
 **`whu_http`（必需）**
 
@@ -360,6 +370,433 @@ App 退出 WHU / 关闭开关 / 解绑
 
 ---
 
+### 6.11 接入形态：channel 插件（飞书/QQ bot 模式）
+
+两种可选形态：
+
+| | 直连 WS（openclaw-delegation 旧方案） | **channel 插件（本方案）** |
+| --- | --- | --- |
+| 连接方 | App 直连 Gateway WebSocket | Gateway 的 `luotopia` channel 插件连 Luotopia Server |
+| 认证 | 设备配对、deviceToken | channel token（配置一次）+ 用户 JWT（App ↔ Server） |
+| App 改造量 | 大：WS 客户端、协议 v4、重连、事件 | 小：普通 HTTP/WS 客户端 |
+| 审计/审批 | 分散在 App 与 Gateway | 集中在 Server，符合飞书/QQ 的 bot 形态 |
+| 多端 | 每台设备分别配对 | 所有设备共用一个账户，天然多端 |
+| 消息历史 | App 自建 | Server 保存会话（可作为线 B 历史） |
+
+结论：**采用 channel 插件模式**。直连 WS 仅保留为开发调试选项，不进入交付路径。
+
+与飞书/QQ 的对应：
+
+- 飞书：飞书开放平台（消息 API + 事件订阅）↔ `feishu` channel 插件 ↔ OpenClaw agent；
+- QQ：QQ 机器人平台 ↔ `qq` channel 插件 ↔ OpenClaw agent；
+- Luotopia：Luotopia Server（channel 消息 API + 事件流 + token vault）↔ `luotopia` channel 插件 ↔ OpenClaw agent。
+
+### 6.12 Gateway 插件工程结构
+
+新增一个 OpenClaw 插件子项目（TypeScript），与飞书插件同构：
+
+```text
+src/openclaw-plugin/                 # 新增子项目
+├─ package.json
+├─ openclaw.plugin.json             # manifest：channels / tools 契约
+├─ tsconfig.json
+├─ src/
+│  ├─ index.ts                      # 入口：defineBundledChannelEntry + registerFull
+│  ├─ config.ts                     # baseUrl / channelToken / 白名单
+│  ├─ channel/
+│  │  ├─ client.ts                  # 与 Luotopia Server 的 channel 协议（WS/SSE + HTTP）
+│  │  ├─ inbound.ts                 # 收到消息 → 投递给 agent
+│  │  └─ outbound.ts                # agent 回复 → Server
+│  ├─ session.ts                    # sender → user_id；向 Server 取 WHU 会话
+│  └─ tools/
+│     ├─ register.ts                # api.registerTool 工厂
+│     ├─ whu_http.ts
+│     ├─ whu_browser.ts             # 可选
+│     └─ luotopia_api.ts            # 可选
+└─ dist/
+```
+
+`openclaw.plugin.json`（示意，字段以 OpenClaw 插件规范为准）：
+
+```json
+{
+  "id": "luotopia",
+  "name": "Luotopia Channel & Tools",
+  "version": "1.0.0",
+  "contracts": {
+    "channels": ["luotopia"],
+    "tools": ["whu_http", "whu_browser", "luotopia_api"]
+  },
+  "toolMetadata": {
+    "whu_http": {
+      "configSignals": [
+        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+      ],
+      "optional": false,
+      "sideEffecting": true
+    },
+    "whu_browser": {
+      "configSignals": [
+        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+      ],
+      "optional": true,
+      "sideEffecting": true
+    },
+    "luotopia_api": {
+      "configSignals": [
+        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+      ],
+      "optional": true,
+      "sideEffecting": true
+    }
+  }
+}
+```
+
+Gateway 配置（`~/.openclaw/openclaw.json`）：
+
+```json5
+{
+  channels: {
+    luotopia: {
+      enabled: true,
+      baseUrl: "https://api.luotopia.cn",
+      channelToken: "${LUOTOPIA_CHANNEL_TOKEN}",
+      agentId: "main",                 // 可选：绑定到指定 agent
+      dmPolicy: "allowlist"            // 只允许已映射的 Luotopia 用户
+    }
+  },
+  tools: {
+    profile: "messaging",
+    alsoAllow: ["whu_http"],
+    deny: ["whu_browser", "luotopia_api"]
+  }
+}
+```
+
+安装方式（与飞书插件一致）：本地路径安装或打包发布于插件源。
+
+### 6.13 Channel 插件实现（代码骨架）
+
+入口（示意）：
+
+```ts
+// src/index.ts
+import { defineBundledChannelEntry } from "openclaw/plugin-sdk";
+import { readConfig } from "./config";
+import { LuotopiaChannelClient } from "./channel/client";
+import { registerLuotopiaTools } from "./tools/register";
+
+export default defineBundledChannelEntry({
+  id: "luotopia",
+  name: "Luotopia",
+  async registerFull(api) {
+    const config = readConfig(api);
+    if (!config?.enabled) return;
+
+    const client = new LuotopiaChannelClient({
+      baseUrl: config.baseUrl,
+      token: config.channelToken,
+    });
+
+    // 收消息 → 投递给 agent（API 名称以 plugin-sdk 实际为准）
+    client.onMessage(async (msg) => {
+      await api.dispatchInbound({
+        channel: "luotopia",
+        sender: `luotopia:${msg.userId}`,
+        conversation: `luotopia:${msg.conversationId}`,
+        messageId: msg.messageId,
+        text: msg.text,
+        attachments: msg.attachments ?? [],
+        replyTo: msg.replyTo,
+      });
+    });
+
+    // agent 回复 → 回传 Server（流式增量与最终消息）
+    api.onOutbound(async (reply) => {
+      if (reply.channel !== "luotopia") return;
+      await client.sendReply({
+        conversationId: reply.conversation.replace("luotopia:", ""),
+        messageId: reply.messageId,
+        runId: reply.runId,
+        delta: reply.delta,
+        text: reply.text,
+        final: reply.final,
+        toolCards: reply.toolCards,
+      });
+    });
+
+    registerLuotopiaTools(api, config, client);
+  },
+});
+```
+
+Channel 客户端（示意）：
+
+```ts
+// src/channel/client.ts
+export class LuotopiaChannelClient {
+  private socket?: WebSocket;
+
+  constructor(private opts: { baseUrl: string; token: string }) {}
+
+  connect() {
+    this.socket = new WebSocket(
+      `${toWs(this.opts.baseUrl)}/openclaw/channel/stream`,
+      { headers: { Authorization: `Bearer ${this.opts.token}` } },
+    );
+    this.socket.on("message", (raw) => this.handler?.(JSON.parse(raw)));
+    this.socket.on("close", () => this.scheduleReconnect());
+  }
+
+  onMessage(handler: (msg: InboundMessage) => void) {
+    this.handler = handler;
+  }
+
+  async sendReply(reply: OutboundReply) {
+    await fetch(`${this.opts.baseUrl}/openclaw/channel/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${this.opts.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(reply),
+    });
+  }
+}
+```
+
+要点：
+
+- 断线重连采用指数退避（与 Bot 平台长连接一致）；
+- `conversation` 映射到 OpenClaw session：`luotopia:<conversationId>` 作为稳定键（不按数字 offset）；
+- 只处理 `dmPolicy` 允许的 sender；未知 sender 直接拒绝；
+- 插件不保存 WHU token，只在工具执行时按需向 Server 取。
+
+### 6.14 工具插件实现（代码骨架）
+
+与飞书的 `registerTool(factory, {name, workspaceAccess})` 同构：工厂在每次调用时拿上下文，检查配置与 sender，返回工具对象或 `null`。
+
+```ts
+// src/tools/register.ts
+import { Type } from "typebox";
+import { registerWhuHttp } from "./whu_http";
+import { registerLuotopiaApi } from "./luotopia_api";
+
+export function registerLuotopiaTools(api, config, channel) {
+  registerWhuHttp(api, config, channel);
+  if (config.enableLuotopiaApi) registerLuotopiaApi(api, config);
+  // whu_browser 默认不注册，按需开启
+}
+```
+
+```ts
+// src/tools/whu_http.ts
+import { Type } from "typebox";
+import { fetchWhuSession } from "../session";
+import { assertAllowedHost } from "../config";
+
+export function registerWhuHttp(api, config, channel) {
+  api.registerTool(
+    (ctx) => {
+      const sender = ctx.requester?.sender ?? ctx.sender;
+      if (!sender?.startsWith("luotopia:")) return null;   // 只服务 Luotopia 用户
+      return {
+        name: "whu_http",
+        label: "WHU HTTP",
+        description:
+          "以当前用户的武大 CAS 会话访问白名单内的武大系统接口。默认只读 GET；写操作需要审批。",
+        parameters: Type.Object({
+          method: Type.Union([Type.Literal("GET"), Type.Literal("POST")]),
+          url: Type.String(),
+          headers: Type.Optional(Type.Record(Type.String(), Type.String())),
+          body: Type.Optional(Type.String()),
+          purpose: Type.String(),
+        }),
+        resultContentSource: "network",
+        async execute(_toolCallId, params) {
+          const userId = sender.slice("luotopia:".length);
+          const cookies = await fetchWhuSession(config, userId);   // 服务端内部接口
+          if (!cookies) {
+            return { isError: true, content: "需要先在 Luotopia App 内登录武大并授权 OpenClaw。" };
+          }
+          assertAllowedHost(params.url, config);                    // 白名单 + 私网拒绝
+          const res = await fetch(params.url, {
+            method: params.method,
+            headers: {
+              ...cookiesToHeaders(cookies),
+              ...(params.headers ?? {}),
+            },
+            body: params.method === "GET" ? undefined : params.body,
+            signal: AbortSignal.timeout(15_000),
+          });
+          const text = await readLimited(res, 1024 * 1024);
+          return { content: text, isError: !res.ok };
+        },
+      };
+    },
+    { name: "whu_http", workspaceAccess: "read" },
+  );
+}
+```
+
+```ts
+// src/session.ts
+export async function fetchWhuSession(config, userId: string) {
+  const res = await fetch(
+    `${config.baseUrl}/internal/openclaw/whu-session?user_id=${encodeURIComponent(userId)}`,
+    { headers: { "X-Service-Token": config.serviceToken } },
+  );
+  if (res.status === 404 || res.status === 401) return null;
+  const body = await res.json();
+  return body.cookies;
+}
+```
+
+要点：
+
+- 工具名、描述、schema 决定模型能否正确调用（与飞书工具一致：描述写给模型看）；
+- `sideEffecting: true`（manifest）使 OpenClaw 把工具视为可写工具，配合审批；
+- 工具实现只在 Gateway 进程内，不把 cookie 放进返回值；
+- `workspaceAccess` 与工具策略（`tools.allow`）配合，默认只放开 `whu_http`；
+- 写操作（POST）在工具内部检查 `params.method !== "GET"` 时要求审批上下文；具体审批 API 以 OpenClaw plugin-sdk 为准（`operator.approvals` 事件与 `approval.resolve`）。
+
+### 6.15 App 端代码改动
+
+新增目录（不碰线 A）：
+
+```text
+lib/features/openclaw/
+├─ data/
+│  ├─ openclaw_api.dart             # HTTP 客户端（聊天、授权、会话上报）
+│  └─ whu_session_reporter.dart     # 读取 whu_auth 会话 → 加密 → 上报
+├─ domain/
+│  └─ openclaw_authorization.dart   # 授权状态模型
+├─ application/
+│  └─ openclaw_controller.dart      # 状态机：未授权/已授权/过期/撤销
+└─ presentation/
+   ├─ openclaw_authorization_page.dart
+   └─ openclaw_chat_page.dart       # 可选：App 内聊天（走 Server）
+```
+
+改动点：
+
+1. `features/whu_auth/`：**只新增只读方法**，例如 `WhuAuthGateway.currentSessionSnapshot()`，返回当前 CAS cookie 集合；不改登录流程、存储位置、失效逻辑；
+2. `settings_ai_page.dart`（或 AI 设置）：新增“OpenClaw”分组：
+   - 授权开关（默认关闭）；
+   - 状态：已授权/未授权/会话过期；
+   - “立即重新上报”“撤销授权”；
+   - 说明文案：用途、范围、期限、可随时撤销；
+3. `whu_session_reporter.dart`：
+   - 读取 `currentSessionSnapshot()`；
+   - 使用服务端公钥或会话密钥加密（具体加密方案在 N0 定：AES-GCM + 服务端公钥封装）；
+   - `POST /openclaw/whu-session`，携带 device_id、scopes、expires_at；
+   - 监听 `whu_auth` 状态变化，登录/刷新后自动重新上报；
+   - 关闭授权/退出登录时 `DELETE`；
+4. 聊天页（可选，N3 之后）：
+   - 会话列表、消息流、工具卡片，走 Server 的 `/openclaw/conversations/*`；
+   - 不在 App 内执行任何 agent/工具逻辑。
+
+不变量：上述改动不得修改 `plugin_engine.dart`、`plugin_manager.dart`、`state.json`、校园页面、`whu_auth` 的登录与存储逻辑。
+
+### 6.16 服务端 channel 模块
+
+```text
+src/Luotopia-server/internal/modules/openclaw/
+├─ channel/
+│  ├─ transport/http.go        # 用户面 + channel 面路由
+│  ├─ app/service.go           # 消息路由、sender 映射、回执
+│  └─ domain/types.go
+├─ token_vault/
+│  ├─ app/service.go
+│  └─ infra/gorm_repository.go
+├─ session/
+│  └─ internal.go              # /internal/openclaw/whu-session
+└─ market/                     # 无（线 A 插件市场不动）
+```
+
+数据表（在 6.2 基础上补充）：
+
+```sql
+CREATE TABLE openclaw_conversations (
+  id              uuid PRIMARY KEY,
+  user_id         uuid NOT NULL,
+  title           text,
+  session_key     text,                 -- Gateway 侧会话键（channel 插件回填）
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE openclaw_messages (
+  id              uuid PRIMARY KEY,
+  conversation_id uuid NOT NULL,
+  role            text NOT NULL,        -- user / assistant / tool
+  content         jsonb NOT NULL,
+  run_id          text,
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE openclaw_sender_links (
+  user_id         uuid PRIMARY KEY,
+  sender          text NOT NULL UNIQUE, -- luotopia:<user_id>
+  status          text NOT NULL,        -- linked / revoked
+  linked_at       timestamptz NOT NULL DEFAULT now(),
+  revoked_at      timestamptz
+);
+```
+
+API：
+
+| 面 | 方法 | 路径 | 说明 |
+| --- | --- | --- | --- |
+| App | POST | `/openclaw/conversations` | 新建会话 |
+| App | GET | `/openclaw/conversations` | 会话列表 |
+| App | GET | `/openclaw/conversations/{id}/messages` | 历史消息 |
+| App | POST | `/openclaw/conversations/{id}/messages` | 发送消息（入队） |
+| App | GET | `/openclaw/conversations/{id}/stream` | 订阅回复（WS/SSE） |
+| App | POST/DELETE/GET | `/openclaw/whu-session` | 上报/撤销/查看授权 |
+| Channel | GET | `/openclaw/channel/stream` | Gateway 插件订阅消息 |
+| Channel | POST | `/openclaw/channel/messages` | Gateway 插件回传回复/工具卡片 |
+| Internal | GET | `/internal/openclaw/whu-session` | Gateway 工具取 token（服务间凭证） |
+| Internal | POST | `/internal/openclaw/sender-links` | 首次授权建立 sender 映射 |
+
+鉴权：
+
+- App 面：Luotopia JWT（`AuthMiddleware`）；
+- Channel 面：`LUOTOPIA_CHANNEL_TOKEN`（配置一次，长期）；
+- Internal 面：`X-Service-Token`/mTLS，仅内网；
+- sender 映射：`luotopia:<user_id>` 由服务端生成，不允许客户端伪造其他 sender。
+
+消息流：
+
+1. App 发消息 → 写入 `openclaw_messages(role=user)` → 放入该用户 channel 队列（Redis List/Stream；无 Redis 时用 DB + 轮询）；
+2. Gateway channel 插件从 `/openclaw/channel/stream` 收到消息（带 `sender`、`conversationId`）；
+3. 插件投递给 agent；agent 调 `whu_http`；
+4. 工具调 `/internal/openclaw/whu-session` 取 token，访问 WHU；
+5. agent 回复 → 插件 `POST /openclaw/channel/messages`；
+6. Server 写 `openclaw_messages(role=assistant)` 并通过 `/stream` 推给 App。
+
+### 6.17 端到端时序（channel 模式）
+
+```text
+用户              App                Server                  Gateway(luotopia 插件)        WHU
+ |  打开聊天        |                   |                            |                        |
+ |----------------->|  列会话/历史      |                            |                        |
+ |                  |------------------>|                            |                        |
+ |  发送消息        |                   |                            |                        |
+ |----------------->| POST messages     |                            |                        |
+ |                  |------------------>| 写库 + 入队                |                        |
+ |                  |                   |---- stream 推送 ---------->|                        |
+ |                  |                   |                            | 投递给 agent           |
+ |                  |                   |                            | 调用 whu_http          |
+ |                  |                   |<-- 内部取 token -----------|                        |
+ |                  |                   |--- 会话 ------------------>|                        |
+ |                  |                   |                            |--- 携带 Cookie ------>|
+ |                  |                   |                            |<-- 数据 ---------------|
+ |                  |                   |<-- 回复/工具卡片 ----------|                        |
+ |                  |<-- stream 推送 ---|                            |                        |
+ |<-----------------|  渲染消息          |                            |                        |
+```
+
+---
+
 ## 7. 账户与绑定（线 B 的身份基础）
 
 > 本章沿用上一版账户统一设计的核心，但**不再作为服务端化的前置**：线 A 的本地执行与 `whu_auth` 保持不变。本章的作用是让线 B 的 token 有明确的归属主体，并为后续“只留 Luotopia 账户”的产品化提供路径。
@@ -420,14 +857,35 @@ CREATE TABLE linked_account_events (
 - 账户统一（登录 UI 只保留 Luotopia 账户）作为独立步骤 N6 实施，不阻塞线 B；
 - 在 N6 完成前，App 内可同时存在 Luotopia 账户与 WHU 本地登录，但线 B 的 token 必须关联到 Luotopia `user_id`（通过绑定或上报时的 JWT 认证）。
 
-### 7.5 解绑、过期与删除
+### 7.5 sender 映射与一次配对永久
+
+channel 模式下不再有“设备配对”，改为两级绑定：
+
+1. **Gateway ↔ Server（配置一次，长期）**
+   - 在 Gateway 的 `channels.luotopia.channelToken` 填入 Server 生成的长期 channel token；
+   - 整个 Gateway 与 Server 之间只有一个凭证，改配置即换；
+   - 不需要逐设备、逐用户配置。
+
+2. **Luotopia 用户 ↔ Gateway sender（首次授权一次，长期）**
+   - 用户首次在 App 内开启“允许 OpenClaw 使用我的武大会话”时，Server 创建：
+     - `openclaw_sender_links(user_id, sender = "luotopia:<user_id>", status = linked)`；
+     - 会话键 `sessionKey = luotopia:<conversationId>`（由 channel 插件与 Server 对齐）；
+   - 之后该用户的所有消息都带这个 sender，永久有效；
+   - 解绑/关闭授权 → `status = revoked`，channel 拒绝该 sender，vault 删除。
+
+3. **与飞书/QQ 的差异**
+   - 飞书/QQ 的身份由平台提供（open_id/QQ 号）；
+   - Luotopia 的 identity 由自身账户体系提供，因此 sender 由 Server 生成并保证唯一；
+   - “配对”动作因此退化为一次授权确认，而不是设备审批。
+
+### 7.6 解绑、过期与删除
 
 - 解绑：`status = revoked`，清空凭据与 vault；停止线 B 访问；已导入数据（线 A）不受影响；
 - 过期：`status = expired`，工具返回 `LOGIN_REQUIRED`，不自动重试登录；
 - 主账户删除：级联删除绑定、vault、审计关联；
 - 审计：绑定、解绑、重新认证、过期、删除均写 `linked_account_events`。
 
-### 7.6 先例与设计依据
+### 7.7 先例与设计依据
 
 | 参照 | 采用的规则 |
 | --- | --- |
@@ -436,7 +894,7 @@ CREATE TABLE linked_account_events (
 | 超级课程表 / WakeUp 课程表 | 校园产品先例：主账户 + 教务系统绑定导入；验证了场景可行性，但其密码抓取形态不作为目标安全模型 |
 | Connected Accounts UX | 状态徽章、权限说明、解绑二次确认、最后登录方式保护 |
 
-### 7.7 验收
+### 7.8 验收
 
 - 只使用 Luotopia 账户即可登录 App 基础功能（N6 后）；
 - 绑定 WHU 后线 B 工具可用；未绑定/未授权时返回 `LOGIN_REQUIRED`；
@@ -470,25 +928,34 @@ CREATE TABLE linked_account_events (
 
 **回退**：不适用。
 
-### N1 服务端 token vault 与绑定元数据（预计 3–5 天）
+### N1 服务端 token vault、channel 模块与绑定元数据（预计 1 周）
 
-**目标**：线 B 的服务端基础可读写、可撤销、可审计。
+**目标**：线 B 的服务端基础可读写、可撤销、可审计，channel 端点可用。
 
 **服务端**
 
-- 迁移：`openclaw_whu_sessions`、`openclaw_token_events`、`openclaw_tool_calls`、`user_linked_accounts`、`linked_account_events`（按 6.2/7.2，可合并）；
+- 迁移：`openclaw_whu_sessions`、`openclaw_token_events`、`openclaw_tool_calls`、`user_linked_accounts`、`linked_account_events`、`openclaw_conversations`、`openclaw_messages`、`openclaw_sender_links`（按 6.2/6.16/7.2，可合并）；
 - 用户 API：
+  - `POST /openclaw/conversations`、`GET /openclaw/conversations`
+  - `POST /openclaw/conversations/{id}/messages`、`GET /openclaw/conversations/{id}/messages`
+  - `GET /openclaw/conversations/{id}/stream`（WS/SSE）
   - `POST /openclaw/whu-session`（JWT + device_id + 加密会话）
   - `DELETE /openclaw/whu-session`
-  - `GET /openclaw/authorization`（当前授权状态、过期时间）
-- 内部 API：`GET /internal/openclaw/whu-session?user_id=`（服务间凭证）；
+  - `GET /openclaw/authorization`
+- Channel API：
+  - `GET /openclaw/channel/stream`（channel token 认证）
+  - `POST /openclaw/channel/messages`（channel token 认证）
+- 内部 API：
+  - `GET /internal/openclaw/whu-session?user_id=`（服务间凭证）
+  - `POST /internal/openclaw/sender-links`（首次授权建立映射）
 - 加密：AES-GCM，密钥来自环境；单值覆盖；读取时判定过期；
+- 消息队列：Redis Stream/List；无 Redis 时 DB 轮询（开发环境）；
 - 审计写入；
-- 单测：覆盖、过期、撤销、跨用户隔离、服务间鉴权。
+- 单测：覆盖、过期、撤销、跨用户隔离、服务间鉴权、channel token 校验、sender 映射唯一。
 
 **客户端**：无。
 
-**验收**：接口可用；同一用户重复上报只保留最新；撤销后内部接口返回 `LOGIN_REQUIRED`。
+**验收**：接口可用；同一用户重复上报只保留最新；撤销后内部接口返回 `LOGIN_REQUIRED`；channel 端点能收发测试消息。
 
 **回退**：删除路由与表；线 A 不受影响。
 
@@ -508,30 +975,58 @@ CREATE TABLE linked_account_events (
 
 **回退**：隐藏开关（默认关闭），删除上报调用。
 
-### N3 Gateway `whu_http` 只读工具（预计 1 周）
+### N3 Gateway 插件工程与 channel 插件（预计 1–2 周）
 
-**目标**：OpenClaw 可按工具指示读取 WHU 数据。
+**目标**：Luotopia 作为 OpenClaw channel 可收发消息，接入形态与飞书/QQ bot 一致。
 
 **Gateway 侧**
 
-- 实现 `whu_http` 工具（插件或 MCP server 均可，推荐 Gateway 插件以便直接拿内部接口）：
-  - 从 Luotopia 内部接口取当前用户会话；
-  - 域名白名单校验、私网/回环拒绝；
+- 新建 `src/openclaw-plugin/`：`package.json`、`openclaw.plugin.json`、`tsconfig.json`、`src/index.ts`；
+- manifest 声明 `contracts.channels: ["luotopia"]` 与工具契约（工具在 N4 注册）；
+- `channel/client.ts` 连接 Server `/openclaw/channel/stream`（channel token）；
+- 收到消息投递给 agent：`sender = luotopia:<user_id>`，`conversation = luotopia:<conversationId>`；
+- agent 回复经 `channel/outbound.ts` 回传 `/openclaw/channel/messages`；
+- 断线重连（指数退避）、`dmPolicy` allowlist、未知 sender 拒绝；
+- Gateway 配置：`channels.luotopia`（baseUrl、channelToken、agentId）。
+
+**验收**
+
+- Gateway 启动后 channel 在线；
+- App 发消息可到达 agent，回复可回传；
+- 未映射 sender 被拒绝；
+- 断开 Server 后自动重连；
+- 与飞书/QQ channel 同时启用互不干扰。
+
+**回退**：禁用插件或移除配置；线 A 不受影响。
+
+### N4 工具插件 `whu_http` 只读（预计 1 周）
+
+**目标**：agent 能通过工具读取 WHU 数据，token 不离开工具执行路径。
+
+**Gateway 侧**
+
+- `tools/register.ts`：`api.registerTool(factory, {name, workspaceAccess})` 工厂，与飞书 `registerTool` 同构；
+- `tools/whu_http.ts`：
+  - 从 `ctx.requester.sender` 取 `luotopia:<user_id>`；
+  - 调内部接口取当前 WHU 会话；
+  - 域名白名单校验、私网/回环/IP 直连拒绝；
   - 超时 15s、响应 1 MiB 上限；
-  - GET 默认可执行；POST 进入审批（N5）；
+  - GET 默认可执行；POST 进入审批（N6）；
   - 返回业务数据，不含 token；
-- 工具描述与错误码（`LOGIN_REQUIRED`、`HOST_NOT_ALLOWED`、`TIMEOUT`、`UPSTREAM_ERROR`）。
+- 工具策略：`tools.allow` 只放开 `whu_http`，`whu_browser`/`luotopia_api` 默认 deny；
+- 错误码：`LOGIN_REQUIRED`、`HOST_NOT_ALLOWED`、`TIMEOUT`、`UPSTREAM_ERROR`。
 
 **验收**
 
 - 工具能读取课表/成绩/教室等只读接口（以实际可用接口为准）；
 - 非白名单域名被拒绝；
 - 未授权用户返回 `LOGIN_REQUIRED`；
+- token 不出现在工具输入/输出/日志；
 - 审计可见每次调用（host/path/status）。
 
 **回退**：关闭工具注册。
 
-### N4 工具指示与只读场景验收（预计 3–5 天）
+### N5 工具指示与只读场景验收（预计 3–5 天）
 
 **目标**：模型能按指示完成常见校园查询。
 
@@ -548,7 +1043,7 @@ CREATE TABLE linked_account_events (
 
 **回退**：回退指示文档；工具仍可用但需手动构造请求。
 
-### N5 写操作与审批（可选，预计 1 周）
+### N6 写操作与审批（可选，预计 1 周）
 
 **目标**：经审批的写操作可执行（仅限明确允许的范围）。
 
@@ -563,7 +1058,7 @@ CREATE TABLE linked_account_events (
 
 **回退**：关闭写方法，只保留 GET。
 
-### N6 账户统一 UI（可延后，预计 1–2 周）
+### N7 账户统一 UI（可延后，预计 1–2 周）
 
 **目标**：登录入口只保留 Luotopia 账户，WHU 登录降级为绑定入口。
 
@@ -579,7 +1074,7 @@ CREATE TABLE linked_account_events (
 
 **回退**：恢复 WHU 登录入口。
 
-### N7 线 A 回归与收尾（预计 2–3 天）
+### N8 线 A 回归与收尾（预计 2–3 天）
 
 **目标**：确认双线改造对线 A 零影响。
 
@@ -595,16 +1090,19 @@ CREATE TABLE linked_account_events (
 ### 依赖关系
 
 ```text
-N0 → N1 → N2 → N3 → N4 → N5（可选）
-                 └→ N6（可延后）
-N1 → N6（绑定表）
-线 A 回归贯穿每一步；N7 收尾
+N0 → N1 → N2 → N3 → N4 → N5 → N6（可选）
+        └→ N7（可延后）
+N1 → N7（绑定表）
+线 A 回归贯穿每一步；N8 收尾
 ```
 
-- N2/N6 依赖 N1 的表与接口；
-- N3/N4 依赖 N2 的上报链路；
-- N5 依赖 N3 工具与 openclaw 审批能力；
-- N6 与线 A 账户入口相关，可与 N3–N5 并行但需回归。
+- N2/N7 依赖 N1 的表与接口；
+- N3（channel 插件）依赖 N1 的 channel 端点；
+- N4（工具插件）依赖 N3 的插件工程与 N2 的上报链路；
+- N5 依赖 N4 工具可用；
+- N6 依赖 N4 与 Gateway 审批能力；
+- N7 与线 A 账户入口相关，可与 N3–N6 并行但需回归；
+- N8 收尾。
 
 ---
 
@@ -718,7 +1216,7 @@ N1 → N6（绑定表）
 ### 11.2 待决问题
 
 1. “最高 token”精确指代：WHU CAS cookie 集合（默认）还是也包括 Luotopia JWT？
-2. Gateway 工具形态：OpenClaw 插件（推荐）还是 MCP server？
+2. Gateway 工具形态：已选定 OpenClaw 插件（与飞书 `registerTool` 同构）；MCP server 仅作为后续可选补充；
 3. 是否需要 `whu_browser`（无头浏览器）覆盖 JS 页面？
 4. 写操作允许清单（N5）与审批策略；
 5. N6 账户统一 UI 是否本期实施；
@@ -784,6 +1282,57 @@ X-Service-Token: <service-secret>
 }
 ```
 
+**Channel 协议（Server ↔ Gateway 插件）**
+
+订阅（Gateway 插件连接）：
+
+```http
+GET /openclaw/channel/stream
+Authorization: Bearer <channel-token>
+Accept: text/event-stream
+```
+
+用户消息事件（Server → 插件）：
+
+```json
+{
+  "type": "message",
+  "conversationId": "conv_123",
+  "messageId": "msg_456",
+  "userId": "user-uuid",
+  "sender": "luotopia:user-uuid",
+  "text": "帮我看看明天下午有没有空教室",
+  "createdAt": "2026-12-08T10:00:00Z"
+}
+```
+
+回复（插件 → Server）：
+
+```json
+{
+  "type": "reply",
+  "conversationId": "conv_123",
+  "messageId": "msg_457",
+  "runId": "run-789",
+  "final": false,
+  "delta": "正在查询空闲教室……"
+}
+```
+
+工具卡片（插件 → Server）：
+
+```json
+{
+  "type": "tool",
+  "conversationId": "conv_123",
+  "runId": "run-789",
+  "toolCallId": "call-1",
+  "name": "whu_http",
+  "phase": "result",
+  "isError": false
+}
+```
+
 ### 附录 C：工具指示示例
 
 ```text
@@ -810,33 +1359,42 @@ X-Service-Token: <service-secret>
 
 **服务端新增**
 
-- `internal/modules/openclaw/token_vault/`（N1）
-- `internal/modules/account/linked/`（N1，可与 vault 合并）
-- `internal/database/migrations/openclaw/0001_token_vault.sql`
+- `internal/modules/openclaw/`（channel、token_vault、session、linked，见 6.16）
+- `internal/database/migrations/openclaw/0001_openclaw_core.sql`
 - `internal/database/migrations/account/0003_linked_accounts.sql`
 
 **服务端修改**
 
-- `cmd/server/main.go`：注册 vault 与内部接口
-- `internal/platform/config/config.go`：服务密钥、TTL、白名单
+- `cmd/server/main.go`：注册 openclaw 模块（用户面、channel 面、内部面）
+- `internal/platform/config/config.go`：channel token、服务密钥、TTL、白名单
 
 **App 新增**
 
-- `lib/features/openclaw/authorization/`（授权开关、上报、状态）
-- OpenClaw 设置页（AI 设置内新增授权分组）
+- `lib/features/openclaw/data/openclaw_api.dart`
+- `lib/features/openclaw/data/whu_session_reporter.dart`
+- `lib/features/openclaw/domain/openclaw_authorization.dart`
+- `lib/features/openclaw/application/openclaw_controller.dart`
+- `lib/features/openclaw/presentation/openclaw_authorization_page.dart`
+- `lib/features/openclaw/presentation/openclaw_chat_page.dart`（可选）
 
 **App 修改**
 
-- `features/whu_auth/`：暴露当前会话读取接口（只读，不改登录流程）
-- `features/pages/settings/presentation/pages/settings_ai_page.dart`：授权入口
+- `features/whu_auth/`：新增只读 `currentSessionSnapshot()`（不改登录流程）
+- `features/pages/settings/presentation/pages/settings_ai_page.dart`：OpenClaw 授权分组
+- `app/router/app_router.dart`：新增授权页/聊天页路由（可选）
 
-**Gateway**
+**Gateway（新增子项目）**
 
-- `whu_http` 工具插件（或 MCP server）
-- 工具指示/skill 文档
-- 工具策略与审批配置
+- `src/openclaw-plugin/package.json`
+- `src/openclaw-plugin/openclaw.plugin.json`
+- `src/openclaw-plugin/src/index.ts`
+- `src/openclaw-plugin/src/channel/{client,inbound,outbound}.ts`
+- `src/openclaw-plugin/src/session.ts`
+- `src/openclaw-plugin/src/tools/{register,whu_http,whu_browser,luotopia_api}.ts`
+- 工具指示/skill 文档（N5）
+- Gateway 配置：`channels.luotopia`、`tools.allow`
 
-**线 A：无改动**（N6 除外，且仅账户入口）
+**线 A：无改动**（N7 除外，且仅账户入口）
 
 ### 附录 F：实施检查清单
 
@@ -850,6 +1408,8 @@ X-Service-Token: <service-secret>
 
 - [ ] vault 单值覆盖与过期
 - [ ] 内部接口服务间鉴权
+- [ ] channel token 校验
+- [ ] sender 映射唯一
 - [ ] 加密与审计
 - [ ] 跨用户隔离
 
@@ -861,27 +1421,34 @@ X-Service-Token: <service-secret>
 
 **N3**
 
+- [ ] 插件工程可构建、可安装
+- [ ] channel 收发消息
+- [ ] 未映射 sender 拒绝
+- [ ] 断线重连
+
+**N4**
+
 - [ ] 白名单与私网拒绝
 - [ ] GET 只读可用
 - [ ] token 不出现在任何输出
 
-**N4**
+**N5**
 
 - [ ] 课表/成绩/教室场景通过
 - [ ] 工具卡片展示
 
-**N5**
+**N6**
 
 - [ ] 写操作审批
 - [ ] 高风险接口禁用
 
-**N6**
+**N7**
 
 - [ ] Luotopia 账户唯一登录
 - [ ] WHU 绑定入口
 - [ ] 线 A 回归
 
-**N7**
+**N8**
 
 - [ ] 全量线 A 回归
 - [ ] 关闭线 B 后行为一致
