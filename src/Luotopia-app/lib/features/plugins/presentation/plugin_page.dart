@@ -158,6 +158,7 @@ class _PluginPageState extends ConsumerState<PluginPage> {
                   key: ValueKey(
                     '${widget.pluginId}/${widget.contributionId}/${widget.viewId}',
                   ),
+                  pluginId: widget.pluginId,
                   view: _result!.view,
                   onAction: _action,
                 ),

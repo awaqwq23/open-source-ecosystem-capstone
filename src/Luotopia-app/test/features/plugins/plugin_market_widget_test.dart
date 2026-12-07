@@ -44,7 +44,7 @@ void main() {
       );
       await tester.tap(find.text('打开市场'));
       await tester.pumpAndSettle();
-      expect(find.text('学习时长统计'), findsOneWidget);
+      expect(find.text('番茄钟'), findsOneWidget);
       expect(find.textContaining('离线可安装'), findsNWidgets(4));
       expect(find.text('今天吃什么'), findsOneWidget);
       expect(find.text('课表空档'), findsOneWidget);
@@ -53,7 +53,7 @@ void main() {
       await tester.tap(find.text('预览并授权安装').first);
       await tester.pumpAndSettle();
       expect(selected?.manifest.id, 'org.example.study-time');
-      expect(selected?.manifest.version, '1.0.0');
+      expect(selected?.manifest.version, '2.0.0');
       expect(selected?.digest, matches(RegExp(r'^[a-f0-9]{64}$')));
       expect(find.text('打开市场'), findsOneWidget);
     },
@@ -62,7 +62,7 @@ void main() {
     tester,
   ) async {
     final bytes = await rootBundle.load(
-      'assets/market/study-time-1.0.0.luoplugin',
+      'assets/market/pomodoro-2.0.0.luoplugin',
     );
     final package = PluginPackage.decode(
       bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
@@ -70,7 +70,7 @@ void main() {
     final manager = PluginManager();
     await manager.install(
       package,
-      approvedPermissions: {},
+      approvedPermissions: {'storage.self'},
       validate: (_) async {},
     );
     await tester.pumpWidget(
