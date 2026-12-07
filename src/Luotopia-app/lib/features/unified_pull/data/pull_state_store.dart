@@ -38,6 +38,8 @@ class PullStateStore {
   }
 
   int? readWeatherCachedAt() {
+    // The server only knows its own weather version.
+    if (readWeather()?.data?['source'] == 'Open-Meteo') return null;
     return _preferences?.getInt(_weatherCachedAtKey);
   }
 
