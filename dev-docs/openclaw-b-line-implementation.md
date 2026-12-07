@@ -17,7 +17,7 @@
 - 服务端会话与消息存储（`openclaw_conversations/messages`）、SSE 推流；
 - 服务端 channel 面（channel token 鉴权）：Gateway 插件订阅用户消息、回传回复与工具事件；
 - 服务端内部面（service token 鉴权）：薄转发工具调用、兜底工具取会话；
-- 服务端校园工具：`weather_current`、`notifications_list`、`school_timetable_search_courses`、`course_review_subject`、`course_review_list_reviews`、`timetable_current`、`scores_list`、`classroom_search`；
+- 服务端校园工具（20 个只读）：天气、通知、全校课表（学期/检索/班级详情）、课程评价（概览/正文）、教务课表（摘要/导入预览）、成绩（列表/GPA 汇总）、空闲教室（查询/筛选器）、运动场馆（项目/场馆/可约时段/订单/规则/公告/预约限制）；
 - App：`features/openclaw/`（API 客户端、会话上报、授权控制器）、设置页授权分组、OpenClaw 聊天页与会话页、路由；
 - Gateway 插件：`src/openclaw-plugin/`，真实 SDK 契约（`defineChannelPluginEntry` + `createChatChannelPlugin` + `api.registerTool`），channel 收发 + 工具薄转发 + `whu_http` 兜底（默认不注册）。
 
@@ -26,6 +26,7 @@
 - N6 写操作与审批、N7 账户统一 UI；
 - MCP `/mcp` 暴露面（采用文档中的等价选项：内部 API + Gateway 薄转发）；
 - `whu_browser`、`luotopia_api` 兜底工具；
+- 场馆写操作（取消订单/退款/下单）与珞珈 E 卡、自习座位预约（WebView 能力，按设计不提供工具）；
 - per-requester OAuth / 多租户。
 
 对设计文档的修正（依据本机 OpenClaw `2026.11.10` 实测）：
@@ -197,14 +198,28 @@
 | --- | --- | --- | --- |
 | `weather_current` | 无 | weather 模块 | 缓存天气 |
 | `notifications_list` | `offset`,`limit` | notification 模块 | 已发布通知 |
-| `school_timetable_search_courses` | `keyword`,`term_key?`,`limit` | school_timetable 实体表 | 关键词过滤开课记录 |
+| `school_timetable_terms` | 无 | school_timetable 模块 | 学期列表 |
+| `school_timetable_search_courses` | `term_key?`,`keyword?` + 高级筛选（课程名/教师/教学班/开课院系/面向院系/年级/专业/类别/性质/类型/院系或学院）、`limit`、`offset` | school_timetable 实体表（JSONB SQL） | 课程头聚合检索，语义对齐客户端 SQLite 查询，含分页与 `has_more` |
+| `school_timetable_class_detail` | `offering_id`,`term_key?` | school_timetable 实体表 | 教学班 + 课程 + 教师 + 排课 + 面向对象 |
 | `course_review_subject` | `course_id`,`teacher_id` | course_review 模块 | 评价概览 |
 | `course_review_list_reviews` | `course_id`,`teacher_id`,`cursor?`,`limit?` | course_review 模块（含积分权限） | 评价正文 |
 | `timetable_current` | `year?`,`semester?` | WHU CAS → 教务 | 本学期课表（kbList 摘要） |
+| `timetable_import_preview` | `year?`,`semester?`,`include_dates?` | WHU CAS → 教务 | 按 App 导入规则展开：星期/节次/周次/起止时间（可选每周日期，单次上限 500 条） |
 | `scores_list` | `year?`,`semester?` | WHU CAS → 教务 | 成绩列表 |
+| `scores_summary` | `year?`,`semester?` | WHU CAS → 教务 | 按 App 4.0 公式汇总 GPA/学分/加权均分与分学期汇总 |
 | `classroom_search` | `campus`,`week`,`weekday`,`building?` | WHU CAS → 智慧珞珈 | 空闲教室 |
+| `classroom_filters` | 无 | WHU CAS → 智慧珞珈 | 学期信息 + 校区/楼栋筛选数据 |
+| `sports_projects` | 无 | WHU CAS → 场馆（JWT 兑换） | 运动项目列表 |
+| `sports_venues` | `keyword?`,`venue_id?` | 同上 | 场馆检索/详情 |
+| `sports_availability` | `date`,`sports_type_id?`,`venue_id?`,`area_id?` | 同上 | 某日可约场地与时段；`area_id` 查询具体场地区域 |
+| `sports_orders` | `order_no?`,`sports_type_title?`,`status?`,`page?`,`page_size?` | 同上 | 订单列表/详情（只读） |
+| `sports_rules` | 无 | 同上 | 预约规则文本 |
+| `sports_bulletins` | `page?`,`page_size?` | 同上 | 场馆公告 |
+| `sports_blacklist` | 无 | 同上 | 预约限制状态 |
 
 `year/semester` 缺省按当前日期推算：9 月–次年 2 月为 `(Y,1)`，3–8 月为 `(Y-1,2)`。
+`timetable_import_preview` 在全校课表中存在对应学期时附带每周日期（`first_week_monday` 推算）。
+场馆工具复用 App 的 CAS→`/api/Login/Cookies_Wd` JWT 兑换链路，全部只读。
 
 WHU 请求全部由服务端发起：以 vault 中的 CASTGC 建立 cookiejar，
 GET `https://cas.whu.edu.cn/authserver/login?service=<service>` 换取服务票据，
@@ -244,11 +259,18 @@ GET `https://cas.whu.edu.cn/authserver/login?service=<service>` 换取服务票�
   },
   tools: {
     profile: "messaging",
+    // 按需放行 luotopia_* 工具；完整清单（21 个，含 whu_http）见插件 openclaw.plugin.json
     alsoAllow: [
-      "luotopia_timetable_current", "luotopia_scores_list", "luotopia_classroom_search",
+      "luotopia_timetable_current", "luotopia_timetable_import_preview",
+      "luotopia_scores_list", "luotopia_scores_summary",
+      "luotopia_classroom_search", "luotopia_classroom_filters",
       "luotopia_weather_current", "luotopia_notifications_list",
-      "luotopia_school_timetable_search_courses",
-      "luotopia_course_review_subject", "luotopia_course_review_list_reviews"
+      "luotopia_school_timetable_terms", "luotopia_school_timetable_search_courses",
+      "luotopia_school_timetable_class_detail",
+      "luotopia_course_review_subject", "luotopia_course_review_list_reviews",
+      "luotopia_sports_projects", "luotopia_sports_venues", "luotopia_sports_availability",
+      "luotopia_sports_orders", "luotopia_sports_rules", "luotopia_sports_bulletins",
+      "luotopia_sports_blacklist"
     ]
   }
 }

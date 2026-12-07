@@ -289,6 +289,9 @@ channel 模式下只有一条路径：
 | `course_review_subject` / `course_review_list_reviews` | 课程评价 | 已有 course_review 模块 | 是 |
 | `school_timetable_search_courses` | 全校课表 | 已有 school_timetable 模块 | 是 |
 
+> 实施补充（2026-12-08）：实际交付的工具清单比本表更广（含课表导入预览、GPA 汇总、
+> 空闲教室筛选器、学期/教学班详情与场馆只读查询），见 `dev-docs/openclaw-b-line-implementation.md` 第 5 章。
+
 实现要点：
 
 - handler 在服务端内按 `user_id` 取 vault 会话，调用上游、解析、返回结构化 JSON；**WHU 会话不离开服务端**；
