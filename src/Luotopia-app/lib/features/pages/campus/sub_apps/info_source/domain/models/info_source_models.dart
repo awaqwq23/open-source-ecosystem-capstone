@@ -83,6 +83,20 @@ class InfoArticleSummary {
       publishedAt: parseInfoDate(json['published_at']),
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'source_id': sourceId,
+      'source_name': sourceName,
+      'title': title,
+      'link': link,
+      'author': author,
+      'summary': summary,
+      'cover_url': coverUrl,
+      'published_at': publishedAt?.toUtc().toIso8601String(),
+    };
+  }
 }
 
 class InfoArticle {
@@ -155,6 +169,26 @@ class InfoArticlePageResult {
 
   final List<InfoArticleSummary> items;
   final String nextCursor;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'items': items.map((item) => item.toJson()).toList(growable: false),
+      'next_cursor': nextCursor,
+    };
+  }
+
+  factory InfoArticlePageResult.fromJson(Map<String, dynamic> json) {
+    return InfoArticlePageResult(
+      items: (json['items'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (item) =>
+                InfoArticleSummary.fromJson(Map<String, dynamic>.from(item)),
+          )
+          .toList(growable: false),
+      nextCursor: (json['next_cursor'] as String?) ?? '',
+    );
+  }
 }
 
 DateTime? parseInfoDate(Object? value) {
