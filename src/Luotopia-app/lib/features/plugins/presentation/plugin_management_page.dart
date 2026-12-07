@@ -15,7 +15,8 @@ import '../runtime/plugin_session.dart';
 import '../runtime/plugin_engine.dart';
 
 class PluginManagementPage extends ConsumerStatefulWidget {
-  const PluginManagementPage({super.key});
+  const PluginManagementPage({super.key, this.plaza = false});
+  final bool plaza;
   @override
   ConsumerState<PluginManagementPage> createState() =>
       _PluginManagementPageState();
@@ -32,6 +33,7 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.plaza) return;
     _refreshMemory();
     _memoryTimer = Timer.periodic(
       const Duration(seconds: 2),
@@ -337,8 +339,23 @@ class _PluginManagementPageState extends ConsumerState<PluginManagementPage> {
   @override
   Widget build(BuildContext context) {
     final manager = ref.watch(pluginManagerProvider);
+    if (widget.plaza) {
+      return PluginMarketPage(
+        onInstall: _import,
+        onConfigure: _configure,
+        onFile: () => _import(),
+        onUninstall: (p) async {
+          if (await _confirm('卸载插件', Text('将移除 ${p.name} 的入口，保留本机业务数据。')) &&
+              mounted) {
+            await _run(() => manager.uninstall(p.id));
+          }
+        },
+        message: _message,
+        working: _busy,
+      );
+    }
     return ui.Scaffold(
-      headers: [buildSecondaryAppBar(context, title: '插件管理')],
+      headers: [buildSecondaryAppBar(context, title: '高级管理')],
       child: Material(
         type: MaterialType.transparency,
         child: ListView(

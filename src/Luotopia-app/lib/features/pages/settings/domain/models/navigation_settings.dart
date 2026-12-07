@@ -12,7 +12,7 @@ class NavigationSettings {
   });
 
   const NavigationSettings.defaults()
-    : showLabels = false,
+    : showLabels = true,
       middleTabMode = MiddleTabMode.forum,
       defaultTab = '/',
       visibleCount = 5;

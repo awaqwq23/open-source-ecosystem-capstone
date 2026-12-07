@@ -45,12 +45,13 @@ void main() {
       await tester.tap(find.text('打开市场'));
       await tester.pumpAndSettle();
       expect(find.text('番茄钟'), findsOneWidget);
-      expect(find.textContaining('离线可安装'), findsNWidgets(4));
+      expect(find.text('预览并授权安装'), findsNWidgets(6));
       expect(find.text('今天吃什么'), findsOneWidget);
       expect(find.text('课表空档'), findsOneWidget);
       expect(find.text('我的教务课表'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      await tester.tap(find.text('预览并授权安装').first);
+      await tester.ensureVisible(find.text('番茄钟'));
+      await tester.tap(find.text('番茄钟'));
       await tester.pumpAndSettle();
       expect(selected?.manifest.id, 'org.example.study-time');
       expect(selected?.manifest.version, '2.0.0');
@@ -76,15 +77,24 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [pluginManagerProvider.overrideWith((_) => manager)],
-        child: const MaterialApp(home: PluginMarketPage()),
+        child: MaterialApp(home: PluginMarketPage(onInstall: (_) async {})),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('已安装'), findsOneWidget);
-    final button = tester.widget<TextButton>(
-      find.widgetWithText(TextButton, '已安装'),
-    );
-    expect(button.onPressed, isNull);
-    expect(find.text('预览并授权安装'), findsNWidgets(3));
+    expect(find.text('番茄钟'), findsNothing);
+    expect(find.text('预览并授权安装'), findsNWidgets(5));
+    await tester.tap(find.text('已安装'));
+    await tester.pumpAndSettle();
+    expect(find.text('番茄钟'), findsOneWidget);
+    await manager.setEnabled(package.manifest.id, false);
+    await tester.pumpAndSettle();
+    expect(find.text('已停用'), findsOneWidget);
+    await tester.tap(find.text('发现'));
+    await tester.pumpAndSettle();
+    expect(find.text('番茄钟'), findsNothing);
+    await manager.uninstall(package.manifest.id);
+    await tester.pumpAndSettle();
+    expect(find.text('番茄钟'), findsOneWidget);
   });
 }

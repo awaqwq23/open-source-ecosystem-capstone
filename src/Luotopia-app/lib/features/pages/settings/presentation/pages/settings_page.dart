@@ -74,7 +74,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       headers: [
         _SettingsFadingTopBar(
           scrollController: _scrollController,
-          title: l10n.settingsTitle,
+          title: Localizations.localeOf(context).languageCode == 'zh'
+              ? '我的'
+              : 'Profile',
         ),
       ],
       child: SingleChildScrollView(
@@ -216,33 +218,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ),
       'luotopia.placeholder-1' => (
         '可选功能示例 1',
-        '尚未接入功能，可在插件管理中隐藏',
+        '尚未接入功能，可在插件广场中隐藏',
         Icons.rate_review_outlined,
       ),
       'luotopia.placeholder-2' => (
         '可选功能示例 2',
-        '尚未接入功能，可在插件管理中隐藏',
+        '尚未接入功能，可在插件广场中隐藏',
         Icons.school_outlined,
       ),
       'luotopia.placeholder-3' => (
         '可选功能示例 3',
-        '尚未接入功能，可在插件管理中隐藏',
+        '尚未接入功能，可在插件广场中隐藏',
         Icons.auto_awesome_outlined,
       ),
       'luotopia.placeholder-4' => (
         '可选功能示例 4',
-        '尚未接入功能，可在插件管理中隐藏',
+        '尚未接入功能，可在插件广场中隐藏',
         Icons.account_balance_outlined,
       ),
       'luotopia.placeholder-5' => (
         '可选功能示例 5',
-        '尚未接入功能，可在插件管理中隐藏',
+        '尚未接入功能，可在插件广场中隐藏',
         Icons.forum_outlined,
-      ),
-      'luotopia.settings' when entry.id == 'plugins' => (
-        '插件管理',
-        '管理核心功能、系统插件与外部插件',
-        Icons.extension_outlined,
       ),
       _ =>
         entry.pluginId == 'luotopia.settings' && entry.id == 'general'
@@ -302,7 +299,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void _showLinkPending(BuildContext context, String title) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$title 尚未接入功能，可在插件管理中隐藏'),
+        content: Text('$title 尚未接入功能，可在插件广场中隐藏'),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),

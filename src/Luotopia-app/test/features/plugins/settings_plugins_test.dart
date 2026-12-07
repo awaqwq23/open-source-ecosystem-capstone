@@ -32,27 +32,22 @@ class _WhuAuth extends WhuAuthNotifier {
 }
 
 void main() {
-  test(
-    'plugin management entry is protected and survives hiding attempts',
-    () async {
-      final manager = PluginManager();
-      addTearDown(manager.dispose);
-      const key = 'luotopia.settings/plugins';
-      final row = manager.contribution(key);
-      expect(row.protected, isTrue);
-      expect(row.nativeRoute, '/settings/plugins');
-      await expectLater(
-        manager.setContributionVisible(key, false),
-        throwsA(anything),
-      );
-      expect(manager.isVisible(key), isTrue);
-      expect(manager.entries(ContributionSlot.settingsRow).first.key, key);
-    },
-  );
+  test('market replaces the management settings row', () {
+    final manager = PluginManager();
+    addTearDown(manager.dispose);
+    expect(
+      manager.entries(ContributionSlot.settingsRow).map((c) => c.id),
+      isNot(contains('plugins')),
+    );
+    expect(
+      manager.entries(ContributionSlot.navigation).map((c) => c.route),
+      contains('/market'),
+    );
+  });
 
   for (final bundled in [false, true]) {
     testWidgets(
-      'settings opens management and provider routes bundled=$bundled',
+      'profile omits management and keeps provider routes bundled=$bundled',
       (tester) async {
         final manager = PluginManager(
           bundledPackages: bundled ? await loadBundledPlugins() : const [],
@@ -67,10 +62,6 @@ void main() {
             GoRoute(
               path: '/plugin-detail/luotopia.placeholder-1/row/main',
               builder: (_, _) => const Text('独立插件目的页'),
-            ),
-            GoRoute(
-              path: '/settings/plugins',
-              builder: (_, _) => const Text('插件管理目的页'),
             ),
           ],
         );
@@ -95,7 +86,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('插件管理'), findsOneWidget);
+        expect(find.text('插件管理'), findsNothing);
         expect(find.textContaining('核心功能 · 受保护'), findsWidgets);
         expect(find.textContaining('系统插件 · 可选'), findsWidgets);
         for (var index = 1; index <= 5; index++) {
@@ -103,34 +94,6 @@ void main() {
         }
         expect(find.text('Lorem Ipsum'), findsNothing);
         if (bundled) {
-          final source = find.byKey(
-            const ValueKey('settings-row-luotopia.settings/plugins'),
-          );
-          final target = find.byKey(
-            const ValueKey('settings-row-luotopia.settings/general'),
-          );
-          await tester.ensureVisible(source);
-          final drag = await tester.startGesture(tester.getCenter(source));
-          await tester.pump(const Duration(milliseconds: 650));
-          await drag.moveTo(tester.getCenter(target));
-          await tester.pump();
-          await drag.up();
-          await tester.pumpAndSettle();
-          final keys = manager
-              .entries(ContributionSlot.settingsRow)
-              .map((r) => r.key)
-              .toList();
-          expect(
-            keys.indexOf('luotopia.settings/plugins'),
-            greaterThan(keys.indexOf('luotopia.settings/general')),
-          );
-        }
-        await tester.ensureVisible(find.text('插件管理'));
-        await tester.tap(find.text('插件管理'));
-        await tester.pumpAndSettle();
-        expect(find.text('插件管理目的页'), findsOneWidget);
-        if (bundled) {
-          router.pop();
           await manager.setContributionVisible(
             'luotopia.placeholder-1/row',
             true,

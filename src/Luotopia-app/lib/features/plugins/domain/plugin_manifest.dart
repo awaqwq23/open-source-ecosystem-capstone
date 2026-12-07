@@ -97,12 +97,15 @@ class PluginContribution {
   String get key => '$pluginId/$id';
   String get route => nativeRoute ?? '/plugins/$pluginId/$id/$viewId';
   String get detailRoute => '/plugin-detail/$pluginId/$id/$viewId';
-  PluginContribution present(Map<String, dynamic> override) => protected
+  PluginContribution present(
+    Map<String, dynamic> override, {
+    ContributionSlot? displaySlot,
+  }) => protected
       ? this
       : PluginContribution(
           pluginId: pluginId,
           id: id,
-          slot: slot,
+          slot: displaySlot ?? slot,
           title: override['title'] as String? ?? title,
           icon: override['icon'] as String? ?? icon,
           viewId: viewId,
