@@ -187,13 +187,40 @@ func (h *UserHandler) stream(c *gin.Context) {
 	ping := time.NewTicker(15 * time.Second)
 	defer ping.Stop()
 
+	deltaSignal, unsubscribeDelta := h.conv.SubscribeDelta(conversationID)
+	defer unsubscribeDelta()
+
 	lastDelta := ""
+	// pushDelta 把当前累积文本推给客户端；返回 false 表示连接已断开。
+	pushDelta := func() bool {
+		delta := h.conv.PeekDelta(conversationID)
+		if delta == lastDelta {
+			return true
+		}
+		if delta == "" {
+			lastDelta = ""
+			return true
+		}
+		if !writeSSE(c, "delta", gin.H{"text": delta}) {
+			return false
+		}
+		lastDelta = delta
+		return true
+	}
+	if !pushDelta() {
+		return
+	}
+
 	for {
 		select {
 		case <-c.Request.Context().Done():
 			return
 		case <-ping.C:
 			if !writeSSE(c, "ping", gin.H{"at": time.Now().UTC()}) {
+				return
+			}
+		case <-deltaSignal:
+			if !pushDelta() {
 				return
 			}
 		case <-poll.C:
@@ -205,17 +232,6 @@ func (h *UserHandler) stream(c *gin.Context) {
 					}
 					afterSeq = message.Seq
 				}
-			}
-			delta := h.conv.PeekDelta(conversationID)
-			if delta != "" {
-				if delta != lastDelta {
-					if !writeSSE(c, "delta", gin.H{"text": delta}) {
-						return
-					}
-					lastDelta = delta
-				}
-			} else {
-				lastDelta = ""
 			}
 		}
 	}

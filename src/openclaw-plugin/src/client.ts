@@ -22,6 +22,7 @@ export class LuotopiaClient {
   private readonly baseUrl: string;
   private readonly channelToken: string;
   private readonly serviceToken: string;
+  private channelQueue: Promise<void> = Promise.resolve();
 
   constructor(options: LuotopiaClientOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
@@ -124,7 +125,7 @@ export class LuotopiaClient {
     reset?: boolean;
     final?: boolean;
   }): Promise<void> {
-    await this.postChannel({
+    await this.enqueueChannel({
       type: "reply",
       conversationId: params.conversationId,
       runId: params.runId ?? "",
@@ -143,7 +144,7 @@ export class LuotopiaClient {
     phase: "start" | "result";
     isError?: boolean;
   }): Promise<void> {
-    await this.postChannel({
+    await this.enqueueChannel({
       type: "tool",
       conversationId: params.conversationId,
       runId: params.runId ?? "",
@@ -154,6 +155,16 @@ export class LuotopiaClient {
     });
   }
 
+  // agent 事件是并发投递的；按调用顺序串行回传，避免增量乱序拼接。
+  private enqueueChannel(body: Record<string, unknown>): Promise<void> {
+    const next = this.channelQueue.then(
+      () => this.postChannel(body),
+      () => this.postChannel(body),
+    );
+    this.channelQueue = next.catch(() => {});
+    return next;
+  }
+
   private async postChannel(body: Record<string, unknown>): Promise<void> {
     const response = await fetch(this.endpoint("/channel/messages"), {
       method: "POST",
@@ -162,6 +173,7 @@ export class LuotopiaClient {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) {
       throw new Error(`channel messages HTTP ${response.status}`);

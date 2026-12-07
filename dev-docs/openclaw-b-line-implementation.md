@@ -143,7 +143,7 @@
 - `event: delta` — 当前累积文本（客户端整体替换），`data` 为 `{"text": "..."}`（来自内存缓冲，不落库）；
 - `event: ping` — 心跳。
 
-实现为 800ms 轮询 DB + 内存增量缓冲；单实例部署语义足够，重启后缓冲丢失不回放。
+消息仍按 800ms 轮询 DB；`event: delta` 由内存 DeltaHub 订阅后即时推送，不再等待轮询。单实例部署语义足够，重启后缓冲丢失不回放。
 
 ## 3. Channel 面 API（Server ↔ Gateway 插件）
 
@@ -178,7 +178,7 @@
 
 服务端校验 `conversation.user_id` 与 sender 映射（`luotopia:<user_id>`）一致且状态为 `linked`，否则 403。
 `final=true` 时落库 assistant 消息并清空增量缓冲；`reset=true` 清空流式缓冲（对应 Gateway assistant 事件的 `replace` 语义）。
-插件同时订阅 agent 的 `assistant` 事件，把增量 `delta` 与 `replace` 原样转发，App 侧表现为逐字流式输出。
+插件同时订阅 agent 的 `assistant` 事件：增量 `delta` 追加转发；`replace` 事件携带 `text` 全量快照时以 `reset + 全文` 重置缓冲；同一客户端内的回传按调用顺序串行，避免增量乱序。assistant/tool 事件本身不带 `sessionKey`，插件用 `lifecycle` 事件的 `runId → sessionKey` 映射定位会话。最终回复落库后，服务端丢弃该会话的迟到增量。
 
 ## 4. 内部面 API
 
