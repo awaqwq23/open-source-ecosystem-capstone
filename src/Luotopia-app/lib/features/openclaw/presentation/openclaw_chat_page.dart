@@ -229,6 +229,14 @@ class _AssistantBubble extends StatelessWidget {
   final String text;
   final bool streaming;
 
+  void _openInternalLink(BuildContext context, String? href) {
+    if (href == null || !href.startsWith('luotopia://')) {
+      return;
+    }
+    final path = '/${href.substring('luotopia://'.length)}';
+    context.openSecondary(path);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Align(
@@ -238,7 +246,11 @@ class _AssistantBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AppMarkdown(data: text),
+            AppMarkdown(
+              data: text,
+              onTapLink: (linkText, href, title) =>
+                  _openInternalLink(context, href),
+            ),
             if (streaming)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -282,6 +294,10 @@ class _ToolCard extends StatelessWidget {
     'luotopia_sports_rules': '查询场馆预约规则',
     'luotopia_sports_bulletins': '查询场馆公告',
     'luotopia_sports_blacklist': '查询场馆预约限制',
+    'luotopia_sports_cancel_order': '取消场馆订单',
+    'luotopia_sports_apply_refund': '申请场馆订单退款',
+    'luotopia_sports_delete_order': '删除场馆订单记录',
+    'luotopia_app_open': '打开应用页面',
     'whu_http': '访问武大系统',
   };
 
