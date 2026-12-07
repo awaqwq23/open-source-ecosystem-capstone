@@ -19,12 +19,15 @@ void main() {
   ) async {
     await pumpApp(tester, const Size(390, 844));
 
-    expect(find.byType(ui.NavigationBar), findsNWidgets(5));
-    expect(find.text('主页'), findsWidgets);
-    expect(find.text('日程'), findsWidgets);
-    expect(find.text('论坛'), findsWidgets);
+    expect(
+      find.byKey(const ValueKey("compact-navigation-strip")),
+      findsOneWidget,
+    );
+    expect(find.text('课表'), findsWidgets);
+    expect(find.text('插件广场'), findsWidgets);
+    expect(find.text('论坛'), findsNothing);
     expect(find.text('校园'), findsWidgets);
-    expect(find.text('设置'), findsWidgets);
+    expect(find.text('我的'), findsWidgets);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
     expect(find.byIcon(Icons.chevron_right), findsOneWidget);
     expect(find.textContaining('周'), findsWidgets);
@@ -36,11 +39,11 @@ void main() {
     await pumpApp(tester, const Size(1280, 900));
 
     expect(find.byType(ui.NavigationSidebar), findsOneWidget);
-    expect(find.text('主页'), findsWidgets);
-    expect(find.text('日程'), findsWidgets);
-    expect(find.text('论坛'), findsWidgets);
+    expect(find.text('课表'), findsWidgets);
+    expect(find.text('插件广场'), findsWidgets);
+    expect(find.text('论坛'), findsNothing);
     expect(find.text('校园'), findsWidgets);
-    expect(find.text('设置'), findsWidgets);
+    expect(find.text('我的'), findsWidgets);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
     expect(find.textContaining('/'), findsWidgets);
   });

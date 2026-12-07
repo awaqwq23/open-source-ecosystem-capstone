@@ -49,7 +49,9 @@ class PluginManager extends ChangeNotifier {
   ];
 
   static List<String> _defaultHidden(bool ai) => [
-    ai ? 'luotopia.forum/tab' : 'luotopia.ai/tab',
+    'luotopia.forum/tab',
+    'luotopia.ai/tab',
+    'luotopia.list/tab',
     ..._settingsExampleKeys,
   ];
 
@@ -60,6 +62,7 @@ class PluginManager extends ChangeNotifier {
     'removedSystem': <String>[],
     'hidden': _defaultHidden(ai),
     'settingsExamplesVisibilityInitialized': true,
+    'fixedNavigationInitialized': true,
     'external': <String, dynamic>{},
     'presentation': <String, dynamic>{},
     'config': <String, dynamic>{},
@@ -94,6 +97,12 @@ class PluginManager extends ChangeNotifier {
             }.toList(),
           },
         };
+        if (saved['fixedNavigationInitialized'] != true) {
+          _state['hidden'] = {
+            ..._list('hidden'),
+            ..._defaultHidden(false).where((key) => key.endsWith('/tab')),
+          }.toList();
+        }
         _catalog = null;
         try {
           list();
@@ -193,16 +202,59 @@ class PluginManager extends ChangeNotifier {
     }
   }
 
+  static const fixedNavigation = [
+    'luotopia.home',
+    'luotopia.campus',
+    'luotopia.market',
+    'luotopia.settings',
+  ];
+
+  Set<ContributionSlot> placements(PluginContribution c) {
+    final saved = (_map('presentation')[c.key] as Map?)?['placements'] as List?;
+    if (c.protected || saved == null) return {c.slot};
+    return {
+      for (final name in saved) ContributionSlot.values.byName(name as String),
+    };
+  }
+
+  Future<void> setPlacement(
+    String key,
+    ContributionSlot target,
+    bool visible,
+  ) => _mutate((s) {
+    final c = contribution(key);
+    requirePlugin(
+      !c.protected && target != ContributionSlot.settingsRow,
+      '该入口位置固定',
+      'CORE_PLUGIN_LOCKED',
+    );
+    final slots = isVisible(key) ? placements(c) : <ContributionSlot>{};
+    if (visible) {
+      slots.add(target);
+    } else {
+      slots.remove(target);
+    }
+    (s['presentation'] as Map)[key] = {
+      ...(_map('presentation')[key] as Map? ?? {}),
+      'placements': slots.map((s) => s.name).toList(),
+    };
+    final hidden = s['hidden'] as List;
+    hidden.remove(key);
+    if (slots.isEmpty) hidden.add(key);
+    _bump(s, c.pluginId);
+  });
+
   List<PluginContribution> entries(ContributionSlot slot) {
     final hidden = _list('hidden').toSet();
     final overrides = _map('presentation');
     final all = [
       for (final p in list())
         for (final c in p.contributions)
-          if (c.slot == slot &&
+          if (placements(c).contains(slot) &&
               (c.protected || (p.enabled && !hidden.contains(c.key))))
             c.present(
               Map<String, dynamic>.from(overrides[c.key] as Map? ?? {}),
+              displaySlot: slot,
             ),
     ];
     if (slot == ContributionSlot.settingsRow) {
@@ -214,26 +266,6 @@ class PluginManager extends ChangeNotifier {
         all.insert(all.isEmpty ? 0 : 1, notification);
       }
     }
-    if (slot == ContributionSlot.navigation) {
-      // Keep the required default shape: home first, campus and settings last.
-      // A user-saved order still wins below.
-      final first = all.where((c) => c.pluginId == 'luotopia.home').toList();
-      final last = all
-          .where(
-            (c) =>
-                c.pluginId == 'luotopia.campus' ||
-                c.pluginId == 'luotopia.settings',
-          )
-          .toList();
-      final middle = all
-          .where((c) => !first.contains(c) && !last.contains(c))
-          .toList();
-      all
-        ..clear()
-        ..addAll(first)
-        ..addAll(middle)
-        ..addAll(last);
-    }
     final order = List<String>.from(_map('order')[slot.name] as List? ?? []);
     final original = {for (var i = 0; i < all.length; i++) all[i].key: i};
     int rank(PluginContribution c) {
@@ -242,6 +274,13 @@ class PluginManager extends ChangeNotifier {
     }
 
     all.sort((a, b) => rank(a).compareTo(rank(b)));
+    if (slot == ContributionSlot.navigation) {
+      return [
+        for (final id in fixedNavigation)
+          all.singleWhere((c) => c.pluginId == id),
+        ...all.where((c) => !c.protected),
+      ];
+    }
     return all;
   }
 
@@ -381,6 +420,9 @@ class PluginManager extends ChangeNotifier {
     final hidden = s['hidden'] as List;
     hidden.remove(key);
     if (!visible) hidden.add(key);
+    if (visible && placements(c).isEmpty) {
+      (s['presentation'] as Map)[key]?.remove('placements');
+    }
     _bump(s, c.pluginId);
   });
   Future<void> updatePresentation(String key, Map<String, dynamic> patch) =>
@@ -426,6 +468,16 @@ class PluginManager extends ChangeNotifier {
       '排序必须包括所有可见入口',
       'INVALID_INPUT',
     );
+    if (slot == ContributionSlot.navigation) {
+      requirePlugin(
+        listEquals(
+          keys.take(fixedNavigation.length).toList(),
+          current.take(fixedNavigation.length).toList(),
+        ),
+        '四个固定入口不可移动',
+        'CORE_PLUGIN_LOCKED',
+      );
+    }
     (s['order'] as Map)[slot.name] = keys;
   }, expectedRevision: expectedRevision);
   Future<void> restoreDefaultLayout() => _mutate((s) {
@@ -710,7 +762,22 @@ class PluginManager extends ChangeNotifier {
     final presentation = pluginObject(layout['presentation'], 'INVALID_INPUT');
     for (final raw in presentation.values) {
       final p = pluginObject(raw, 'INVALID_INPUT');
-      pluginFields(p, {'title', 'icon', 'color'}, 'INVALID_INPUT');
+      pluginFields(p, {
+        'title',
+        'icon',
+        'color',
+        'placements',
+      }, 'INVALID_INPUT');
+      if (p.containsKey('placements')) {
+        final slots = pluginStrings(p['placements'], 3);
+        requirePlugin(
+          slots.every(
+            (s) => ContributionSlot.values.any((slot) => slot.name == s),
+          ),
+          '入口位置无效',
+          'INVALID_INPUT',
+        );
+      }
       if (p.containsKey('title')) pluginText(p['title'], 64, 'INVALID_INPUT');
       requirePlugin(
         !p.containsKey('icon') || pluginIcons.contains(p['icon']),

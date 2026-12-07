@@ -50,6 +50,65 @@ Matcher error(String code) =>
     isA<PluginException>().having((e) => e.code, 'code', code);
 
 void main() {
+  testWidgets('free time opens a calendar and submits the chosen duration', (
+    tester,
+  ) async {
+    Map<String, dynamic>? submitted;
+    await tester.pumpWidget(
+      ui.ShadcnApp(
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        home: material.SingleChildScrollView(
+          child: PluginViewContent(
+            pluginId: 'org.openwhu.timetable-free-time',
+            view: PluginView.fromJson({
+              'title': '课表空档',
+              'nodes': [
+                {
+                  'type': 'input',
+                  'id': 'day',
+                  'label': '日期',
+                  'value': '2026-12-07',
+                  'maxLength': 10,
+                },
+                {
+                  'type': 'number',
+                  'id': 'minutes',
+                  'label': '时长',
+                  'value': 60,
+                  'min': 1,
+                  'max': 1440,
+                },
+                {
+                  'type': 'button',
+                  'id': 'query',
+                  'actionId': 'query',
+                  'style': 'primary',
+                  'label': '查询空档',
+                },
+              ],
+            }),
+            onAction: (_, input) async {
+              submitted = input;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.textContaining('查询日期'));
+    await tester.pumpAndSettle();
+    expect(find.byType(material.DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('90 分钟'));
+    await tester.tap(find.text('查询空档'));
+    await tester.pumpAndSettle();
+    expect(submitted, {'day': '2026-12-07', 'minutes': 90});
+  });
+
   testWidgets('long select labels fit a 320dp viewport and remain selectable', (
     tester,
   ) async {

@@ -382,7 +382,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'plugins',
-                    builder: (context, state) => const PluginManagementPage(),
+                    redirect: (_, _) => '/market/manage',
                   ),
                   GoRoute(
                     path: 'general',
@@ -446,6 +446,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                           state,
                           const SettingsAiPage(),
                         ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/market',
+                builder: (_, _) => const PluginManagementPage(plaza: true),
+                routes: [
+                  GoRoute(
+                    path: 'manage',
+                    builder: (_, _) => const PluginManagementPage(),
                   ),
                 ],
               ),
