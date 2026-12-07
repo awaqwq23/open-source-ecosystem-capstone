@@ -31,12 +31,7 @@ jobs:
           [[ "$TAG" =~ ^(course-)?v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]
           sha=$(git rev-parse HEAD)
           git merge-base --is-ancestor "$sha" origin/main
-          # An annotated tag can select the exact artifact tested by the team.
-          artifact_id=''
-          if [[ "$(git cat-file -t "$GITHUB_REF")" == tag ]]; then
-            artifact_id=$(git for-each-ref --format='%(contents:trailers:key=Artifact-ID,valueonly)' "$GITHUB_REF")
-          fi
-          python3 .github/scripts/select_apk.py "$sha" "$artifact_id" >> "$GITHUB_OUTPUT"
+          python3 .github/scripts/select_apk.py "$sha" "$GITHUB_REF" >> "$GITHUB_OUTPUT"
 
       - name: Download selected artifact
         env:
@@ -51,10 +46,11 @@ jobs:
         env:
           BUILD_RUN_ID: ${{ steps.candidate.outputs.run_id }}
           ARTIFACT_ID: ${{ steps.candidate.outputs.artifact_id }}
+          TAG_OBJECT: ${{ steps.candidate.outputs.tag_object }}
         run: |
           sha256sum luotopia.apk | cmp - luotopia.apk.sha256
-          git fetch --no-tags origin "$GITHUB_REF"
-          [[ $(git rev-parse 'FETCH_HEAD^{commit}') == "$(git rev-parse HEAD)" ]]
+          remote_tag=$(git ls-remote --exit-code --refs origin "$GITHUB_REF")
+          [[ "$remote_tag" == "$TAG_OBJECT"$'\t'"$GITHUB_REF" ]]
           if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
             if [[ "$draft" == false ]]; then
               gh release download "$TAG" -p luotopia.apk -p luotopia.apk.sha256 -D published

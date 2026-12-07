@@ -14,6 +14,26 @@ def pages(endpoint):
     return json.loads(result.stdout)
 
 
+def git(*args):
+    return subprocess.check_output(["git", *args], text=True).strip()
+
+
+def select_for_tag(sha, tag_ref):
+    # Checkout can replace the local tag with the peeled commit from the push event.
+    release_ref = "refs/luotopia/release-tag"
+    git("fetch", "--no-tags", "origin", f"+{tag_ref}:{release_ref}")
+    if git("rev-parse", f"{release_ref}^{{commit}}") != sha:
+        raise ValueError(f"Remote release tag {tag_ref} does not point to checked-out commit {sha}")
+
+    artifact_id = ""
+    if git("cat-file", "-t", release_ref) == "tag":
+        artifact_id = git(
+            "for-each-ref", "--format=%(contents:trailers:key=Artifact-ID,valueonly)", release_ref
+        )
+    run_id, artifact_id = select(sha, artifact_id)
+    return run_id, artifact_id, git("rev-parse", release_ref)
+
+
 def select(sha, artifact_id):
     if artifact_id and not artifact_id.isdecimal():
         raise ValueError("Artifact-ID must be a single numeric Actions artifact ID")
@@ -43,6 +63,7 @@ def select(sha, artifact_id):
 
 
 if __name__ == "__main__":
-    run_id, artifact_id = select(*sys.argv[1:])
+    run_id, artifact_id, tag_object = select_for_tag(*sys.argv[1:])
     print(f"run_id={run_id}")
     print(f"artifact_id={artifact_id}")
+    print(f"tag_object={tag_object}")
