@@ -18,6 +18,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
   final preferences = await SharedPreferences.getInstance();
+  await preferences.remove('settings.ai');
+  await preferences.remove('ai.sessions');
+  await preferences.remove('ai.activeSessionId');
   final bootstrap = await AppBootstrapLoader.load(preferences);
   final support = await getApplicationSupportDirectory();
   final plugins = PluginManager(
