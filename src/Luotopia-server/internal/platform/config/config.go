@@ -22,8 +22,21 @@ type Config struct {
 	SchoolTimetable SchoolTimetableConfig
 	CourseReview    CourseReviewConfig
 	Info            InfoConfig
+	OpenClaw        OpenClawConfig
 	SMS             SMSConfig
 	Email           EmailConfig
+}
+
+// OpenClawConfig 线 B（OpenClaw 委托）配置；VaultKey 为空时整个模块不启用。
+type OpenClawConfig struct {
+	// VaultKey AES-256-GCM 密钥（base64 标准编码，32 字节）。
+	VaultKey string
+	// ChannelToken Gateway channel 插件的长期凭证。
+	ChannelToken string
+	// ServiceToken 内部接口（薄转发工具、会话读取）的服务间凭证。
+	ServiceToken string
+	// SessionTTL WHU 会话托管有效期上限。
+	SessionTTL time.Duration
 }
 
 type InfoConfig struct {
@@ -155,6 +168,12 @@ func Load() Config {
 			PointsPerReview:  optionalIntEnv("LUOTOPIA_COURSE_REVIEW_POINTS_PER_REVIEW", 100),
 			AccessCostPerDay: optionalIntEnv("LUOTOPIA_COURSE_REVIEW_ACCESS_COST_PER_DAY", 3),
 			MaxRedeemDays:    optionalIntEnv("LUOTOPIA_COURSE_REVIEW_MAX_REDEEM_DAYS", 90),
+		},
+		OpenClaw: OpenClawConfig{
+			VaultKey:     optionalEnv("LUOTOPIA_OPENCLAW_VAULT_KEY", ""),
+			ChannelToken: optionalEnv("LUOTOPIA_OPENCLAW_CHANNEL_TOKEN", ""),
+			ServiceToken: optionalEnv("LUOTOPIA_OPENCLAW_SERVICE_TOKEN", ""),
+			SessionTTL:   optionalDurationEnv("LUOTOPIA_OPENCLAW_SESSION_TTL", 1800),
 		},
 		Info: InfoConfig{
 			CommunityRepoOwner:    optionalEnv("LUOTOPIA_INFO_COMMUNITY_REPO_OWNER", "Enchograph"),

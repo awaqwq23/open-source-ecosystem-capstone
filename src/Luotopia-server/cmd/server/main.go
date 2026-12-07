@@ -22,6 +22,10 @@ import (
 	infoapp "github.com/openwhu/luotopia/server/internal/modules/info/app"
 	infoinfra "github.com/openwhu/luotopia/server/internal/modules/info/infra"
 	infotransport "github.com/openwhu/luotopia/server/internal/modules/info/transport"
+	openclawapp "github.com/openwhu/luotopia/server/internal/modules/openclaw/app"
+	openclawinfra "github.com/openwhu/luotopia/server/internal/modules/openclaw/infra"
+	openclawtransport "github.com/openwhu/luotopia/server/internal/modules/openclaw/transport"
+	openclawwhu "github.com/openwhu/luotopia/server/internal/modules/openclaw/whufetch"
 	hotapp "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/hot_update/app"
 	hotinfra "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/hot_update/infra"
 	hottransport "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/hot_update/transport"
@@ -72,7 +76,8 @@ func main() {
 	registerPull(server, cfg, db, weatherSvc, schoolTimetableSvc)
 	registerAdmin(server, cfg, db, weatherSvc, schoolTimetableSvc)
 	registerSchoolTimetableAPI(server, schoolTimetableSvc)
-	registerCourseReviewAPI(server, cfg, db)
+	courseReviewSvc := registerCourseReviewAPI(server, cfg, db)
+	registerOpenClaw(server, cfg, log, db, weatherSvc, schoolTimetableSvc, courseReviewSvc)
 	registerNotificationAPI(server, cfg, db)
 	registerHotUpdateAPI(server, cfg, db)
 	registerInfo(ctx, server, cfg, log, db)
@@ -210,9 +215,9 @@ func registerSchoolTimetableAPI(server *httpserver.Server, schoolTimetableSvc *s
 	schooltransport.NewHandler(schoolTimetableSvc).RegisterClient(server.ClientAPI())
 }
 
-func registerCourseReviewAPI(server *httpserver.Server, cfg config.Config, db *gorm.DB) {
+func registerCourseReviewAPI(server *httpserver.Server, cfg config.Config, db *gorm.DB) *coursereviewapp.Service {
 	if db == nil {
-		return
+		return nil
 	}
 	repo := coursereviewinfra.NewGormRepository(db)
 	svc := coursereviewapp.NewService(coursereviewapp.ServiceConfig{
@@ -222,6 +227,48 @@ func registerCourseReviewAPI(server *httpserver.Server, cfg config.Config, db *g
 		MaxRedeemDays:    cfg.CourseReview.MaxRedeemDays,
 	})
 	coursereviewtransport.NewHandler(svc, cfg.Auth.AccessTokenSecret).Register(server.ClientAPI())
+	return svc
+}
+
+// registerOpenClaw 注册线 B（OpenClaw 委托）模块：会话托管、channel 面与内部工具面。
+func registerOpenClaw(server *httpserver.Server, cfg config.Config, log *slog.Logger, db *gorm.DB, weatherSvc *weatherapp.Service, schoolTimetableSvc *schoolapp.Service, courseReviewSvc *coursereviewapp.Service) {
+	if db == nil || cfg.OpenClaw.VaultKey == "" {
+		log.Warn("OpenClaw 线 B 未启用：缺少数据库连接或 LUOTOPIA_OPENCLAW_VAULT_KEY")
+		return
+	}
+	cipher, err := openclawinfra.NewCipher(cfg.OpenClaw.VaultKey)
+	if err != nil {
+		log.Error("OpenClaw vault 密钥无效", slog.String("error", err.Error()))
+		return
+	}
+	repo := openclawinfra.NewRepository(db)
+	vault := openclawapp.NewVaultService(repo, cipher, cfg.OpenClaw.SessionTTL, log)
+	conv := openclawapp.NewConversationService(repo, openclawapp.NewDeltaHub())
+	notiSvc := notiapp.NewService(notiinfra.NewGormRepository(db))
+	schoolRepo := schoolinfra.NewGormRepository(db)
+	tools := openclawapp.NewToolRegistry(openclawapp.ToolDeps{
+		Weather:       weatherSvc,
+		Notifications: notiSvc,
+		School:        schoolTimetableSvc,
+		SchoolRepo:    schoolRepo,
+		CourseReview:  courseReviewSvc,
+		WHU:           openclawwhu.NewClient(vault),
+	}, repo, log)
+
+	userGroup := server.ClientAPI().Group("/openclaw", httpserver.AuthMiddleware(cfg.Auth.AccessTokenSecret))
+	openclawtransport.NewUserHandler(vault, conv).Register(userGroup)
+
+	if cfg.OpenClaw.ChannelToken != "" {
+		openclawtransport.NewChannelHandler(conv, repo, cfg.OpenClaw.ChannelToken).Register(server.ClientAPI().Group("/openclaw"))
+	} else {
+		log.Warn("OpenClaw channel 面未启用：缺少 LUOTOPIA_OPENCLAW_CHANNEL_TOKEN")
+	}
+	if cfg.OpenClaw.ServiceToken != "" {
+		openclawtransport.NewInternalHandler(vault, tools, cfg.OpenClaw.ServiceToken).Register(server.InternalAPI())
+	} else {
+		log.Warn("OpenClaw 内部工具面未启用：缺少 LUOTOPIA_OPENCLAW_SERVICE_TOKEN")
+	}
+	log.Info("OpenClaw 线 B 已启用")
 }
 
 func registerNotificationAPI(server *httpserver.Server, cfg config.Config, db *gorm.DB) {
