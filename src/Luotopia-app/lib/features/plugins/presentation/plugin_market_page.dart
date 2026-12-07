@@ -1,8 +1,10 @@
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:luotopia/core/motion/app_motion_widgets.dart';
+import 'package:luotopia/core/motion/app_route_transitions.dart';
 import 'package:luotopia/core/theme/app_icons.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
+import 'plugin_detail_page.dart';
 import 'plugin_icons.dart';
 import '../domain/plugin_manifest.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,11 +41,9 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
   late final PluginMarketService _service;
   List<MarketPlugin> _remote = const [];
   final Map<String, MarketPlugin> _updates = {};
-  final Map<String, PluginPackage> _packages = {};
   String _section = '发现';
   String? _error;
   bool _loading = true;
-  bool _busy = false;
 
   @override
   void initState() {
@@ -132,28 +132,30 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     }
   }
 
-  Future<void> _run(Future<void> Function() task) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await task();
-    } catch (e) {
-      _showMessage(e is PluginException ? e.message : '操作失败，请重试');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _install(MarketPlugin plugin) => _run(() async {
-    final package = _packages[plugin.id] ?? await _service.fetchPackage(plugin);
-    _packages[plugin.id] = package;
-    if (!mounted) return;
+  Future<void> _openDetail({
+    required String pluginId,
+    MarketPlugin? marketPlugin,
+    MarketPlugin? update,
+  }) async {
+    final package = await Navigator.of(context).push<PluginPackage>(
+      AppRouteTransitions.sharedAxisRoute<PluginPackage>(
+        context,
+        PluginDetailPage(
+          pluginId: pluginId,
+          marketPlugin: marketPlugin,
+          update: update,
+          onConfigure: widget.onConfigure,
+          onUninstall: widget.onUninstall,
+        ),
+      ),
+    );
+    if (!mounted || package == null) return;
     if (widget.onInstall == null) {
       Navigator.pop(context, package);
     } else {
       await widget.onInstall!(package);
     }
-  });
+  }
 
   Future<void> _showMoreMenu(BuildContext context) {
     return ui.openSheet<void>(
@@ -192,150 +194,6 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Future<void> _options(String id) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheet) => Consumer(
-        builder: (context, ref, _) {
-          final theme = Theme.of(context);
-          final manager = ref.watch(pluginManagerProvider);
-          final plugin = manager.details(id);
-          final update = _updates[id];
-          final groups = <String, List<PluginContribution>>{};
-          for (final c in plugin.contributions) {
-            if (plugin.script == null && c.nativeRoute == null) continue;
-            groups.putIfAbsent(c.nativeRoute ?? c.viewId, () => []).add(c);
-          }
-          return AppSheetEntrance(
-            child: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      plugin.name,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (plugin.manifest != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        plugin.manifest!.description,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    if (plugin.sourceRef != null) ...[
-                      const SizedBox(height: 8),
-                      SelectableText(
-                        '来源：${plugin.sourceRef!.repo}/${plugin.sourceRef!.path}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('启用插件'),
-                      value: plugin.enabled,
-                      onChanged: (v) => _run(
-                        () => manager.isRemoved(id)
-                            ? manager.restoreBuiltin(id)
-                            : manager.setEnabled(id, v),
-                      ),
-                    ),
-                    for (final group in groups.values) ...[
-                      if (groups.length > 1) Text(group.first.title),
-                      Builder(
-                        builder: (context) {
-                          const slot = ContributionSlot.campusCard;
-                          final active = group
-                              .where(
-                                (c) =>
-                                    manager.isVisible(c.key) &&
-                                    manager.placements(c).contains(slot),
-                              )
-                              .toList();
-                          final target =
-                              group.where((c) => c.slot == slot).firstOrNull ??
-                              group.first;
-                          return SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            secondary: const Icon(Icons.dashboard_outlined),
-                            title: const Text('校园卡片'),
-                            value: active.isNotEmpty,
-                            onChanged: !plugin.enabled
-                                ? null
-                                : (v) => _run(() async {
-                                    if (v) {
-                                      await manager.setPlacement(
-                                        target.key,
-                                        slot,
-                                        true,
-                                      );
-                                    } else {
-                                      for (final c in active) {
-                                        await manager.setPlacement(
-                                          c.key,
-                                          slot,
-                                          false,
-                                        );
-                                      }
-                                    }
-                                  }),
-                          );
-                        },
-                      ),
-                    ],
-                    if (plugin.manifest?.config.isNotEmpty == true &&
-                        widget.onConfigure != null) ...[
-                      const SizedBox(height: 8),
-                      ui.OutlineButton(
-                        onPressed: () {
-                          Navigator.pop(sheet);
-                          widget.onConfigure!(plugin);
-                        },
-                        child: const Text('插件参数'),
-                      ),
-                    ],
-                    if (update != null) ...[
-                      const SizedBox(height: 8),
-                      ui.PrimaryButton(
-                        onPressed: widget.working
-                            ? null
-                            : () {
-                                Navigator.pop(sheet);
-                                _install(update);
-                              },
-                        child: Text('更新到 ${update.version}'),
-                      ),
-                    ],
-                    if (widget.onUninstall != null &&
-                        plugin.source == PluginSource.external) ...[
-                      const SizedBox(height: 8),
-                      ui.DestructiveButton(
-                        onPressed: () {
-                          Navigator.pop(sheet);
-                          widget.onUninstall!(plugin);
-                        },
-                        child: const Text('卸载插件'),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -436,19 +294,17 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
             title: plugin.manifest.name,
             subtitle: 'v${plugin.version} · ${plugin.path}',
             action: same
-                ? '管理插件'
+                ? '已安装'
                 : current == null
-                ? '安装'
+                ? '未安装'
                 : update
-                ? '更新到 ${plugin.version}'
+                ? '有可用更新 ${plugin.version}'
                 : '已安装 ${currentVersion ?? ''}',
             icon: pluginIcon(plugin.manifest.contributions.first.icon),
-            highlight: !same,
-            onTap: _busy || _loading || widget.working
+            highlight: update,
+            onTap: _loading || widget.working
                 ? null
-                : same
-                ? () => _options(plugin.id)
-                : () => _install(plugin),
+                : () => _openDetail(pluginId: plugin.id, marketPlugin: plugin),
           ),
         );
       }
@@ -466,11 +322,11 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
             action: update != null
                 ? '有可用更新 ${update.version}'
                 : p.enabled
-                ? '管理插件'
+                ? '已启用'
                 : '已停用',
             icon: pluginIcon(p.contributions.first.icon),
-            highlight: update != null || p.enabled,
-            onTap: () => _options(p.id),
+            highlight: update != null,
+            onTap: () => _openDetail(pluginId: p.id, update: update),
           ),
         );
       }
@@ -486,10 +342,10 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
           _marketTile(
             title: p.name,
             subtitle: '系统功能',
-            action: p.enabled ? '管理插件' : '已停用',
+            action: p.enabled ? '已启用' : '已停用',
             icon: pluginIcon(p.contributions.first.icon),
-            highlight: p.enabled,
-            onTap: () => _options(p.id),
+            highlight: false,
+            onTap: () => _openDetail(pluginId: p.id),
           ),
         );
       }
@@ -504,9 +360,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
               tooltip: (context) => const Text('刷新仓库'),
               child: ui.IconButton.ghost(
                 icon: const Icon(AppIcons.refresh),
-                onPressed: _busy || _loading
-                    ? null
-                    : () => _refresh(force: true),
+                onPressed: _loading ? null : () => _refresh(force: true),
               ),
             ),
             if (widget.onFile != null)
@@ -548,7 +402,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
               child: Text(
-                '来源：${PluginMarketService.defaultRepository}（直接读取仓库中的插件目录）',
+                '插件目录：${PluginMarketService.defaultRepository}（直接读取仓库中的插件目录）',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -576,7 +430,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                   ),
                   const SizedBox(height: 12),
                   ui.OutlineButton(
-                    onPressed: _busy || _loading ? null : _refresh,
+                    onPressed: _loading ? null : _refresh,
                     child: const Text('重试'),
                   ),
                 ],

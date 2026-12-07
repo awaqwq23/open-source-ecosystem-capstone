@@ -90,12 +90,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('学习统计'), findsOneWidget);
-    expect(find.text('安装'), findsOneWidget);
+    expect(find.text('未安装'), findsOneWidget);
     expect(
       find.textContaining('function-plugins/org.example.study-time'),
       findsOneWidget,
     );
     await tester.tap(find.text('学习统计'));
+    await tester.pumpAndSettle();
+    expect(find.text('安装'), findsOneWidget);
+    await tester.tap(find.text('安装'));
     await tester.pumpAndSettle();
     expect(selected, isNotNull);
     expect(selected!.source!.repo, PluginMarketService.defaultRepository);
