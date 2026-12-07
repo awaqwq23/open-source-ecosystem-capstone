@@ -178,7 +178,7 @@
 
 服务端校验 `conversation.user_id` 与 sender 映射（`luotopia:<user_id>`）一致且状态为 `linked`，否则 403。
 `final=true` 时落库 assistant 消息并清空增量缓冲；`reset=true` 清空流式缓冲（对应 Gateway assistant 事件的 `replace` 语义）。
-插件同时订阅 agent 的 `assistant` 事件：增量 `delta` 追加转发；`replace` 事件携带 `text` 全量快照时以 `reset + 全文` 重置缓冲；同一客户端内的回传按调用顺序串行，避免增量乱序。最终回复落库后，服务端丢弃该会话的迟到增量。
+插件同时订阅 agent 的 `assistant` 事件：增量 `delta` 追加转发；`replace` 事件携带 `text` 全量快照时以 `reset + 全文` 重置缓冲；同一客户端内的回传按调用顺序串行，避免增量乱序。assistant/tool 事件本身不带 `sessionKey`，插件用 `lifecycle` 事件的 `runId → sessionKey` 映射定位会话。最终回复落库后，服务端丢弃该会话的迟到增量。
 
 ## 4. 内部面 API
 

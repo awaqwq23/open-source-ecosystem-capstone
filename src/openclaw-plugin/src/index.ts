@@ -10,20 +10,38 @@ export default defineChannelPluginEntry({
   plugin: luotopiaChannelPlugin,
   registerFull(api) {
     const streamState = new Map<string, { runId: string; itemId: string }>();
+    const runSessions = new Map<string, string>();
     const agentEvents = (api as unknown as {
       agent?: { events?: { registerAgentEventSubscription?: (subscription: unknown) => void } };
     }).agent?.events;
     agentEvents?.registerAgentEventSubscription?.({
       id: "luotopia-tool-events",
       description: "把 agent 工具事件回传为 Luotopia 会话中的工具卡片",
-      streams: ["tool", "assistant"],
+      streams: ["tool", "assistant", "lifecycle"],
       handle: async (event: {
         runId?: string;
         sessionKey?: string;
         stream?: string;
         data?: Record<string, unknown>;
       }) => {
-        const binding = bindingForSession(event?.sessionKey);
+        const runId = event?.runId ?? "";
+        const explicitSessionKey =
+          typeof event?.sessionKey === "string" ? event.sessionKey : "";
+        // assistant/tool 事件不携带 sessionKey，用 lifecycle 事件建立 runId 映射。
+        if (event?.stream === "lifecycle") {
+          if (runId && explicitSessionKey) {
+            if (runSessions.size >= 512 && !runSessions.has(runId)) {
+              const oldest = runSessions.keys().next().value;
+              if (oldest !== undefined) {
+                runSessions.delete(oldest);
+              }
+            }
+            runSessions.set(runId, explicitSessionKey);
+          }
+          return;
+        }
+        const sessionKey = explicitSessionKey || runSessions.get(runId) || "";
+        const binding = bindingForSession(sessionKey);
         if (!binding) {
           return;
         }
@@ -32,8 +50,6 @@ export default defineChannelPluginEntry({
           const rawText = typeof data.text === "string" ? data.text : "";
           const rawDelta = typeof data.delta === "string" ? data.delta : "";
           const itemId = typeof data.itemId === "string" ? data.itemId : "";
-          const runId = event.runId ?? "";
-          const sessionKey = event.sessionKey ?? "";
           const previous = streamState.get(sessionKey);
           const startedNew =
             previous === undefined ||
