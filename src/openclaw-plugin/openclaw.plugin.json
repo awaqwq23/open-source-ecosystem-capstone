@@ -74,75 +74,298 @@
     "tools": [
       "luotopia_weather_current",
       "luotopia_notifications_list",
+      "luotopia_school_timetable_terms",
       "luotopia_school_timetable_search_courses",
+      "luotopia_school_timetable_class_detail",
       "luotopia_course_review_subject",
       "luotopia_course_review_list_reviews",
       "luotopia_timetable_current",
+      "luotopia_timetable_import_preview",
       "luotopia_scores_list",
+      "luotopia_scores_summary",
       "luotopia_classroom_search",
+      "luotopia_classroom_filters",
+      "luotopia_sports_projects",
+      "luotopia_sports_venues",
+      "luotopia_sports_availability",
+      "luotopia_sports_orders",
+      "luotopia_sports_rules",
+      "luotopia_sports_bulletins",
+      "luotopia_sports_blacklist",
       "whu_http"
     ]
   },
   "toolMetadata": {
     "luotopia_weather_current": {
       "configSignals": [
-        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
       ],
       "optional": false,
       "sideEffecting": false
     },
     "luotopia_notifications_list": {
       "configSignals": [
-        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_school_timetable_terms": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
       ],
       "optional": false,
       "sideEffecting": false
     },
     "luotopia_school_timetable_search_courses": {
       "configSignals": [
-        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_school_timetable_class_detail": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
       ],
       "optional": false,
       "sideEffecting": false
     },
     "luotopia_course_review_subject": {
       "configSignals": [
-        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
       ],
       "optional": false,
       "sideEffecting": false
     },
     "luotopia_course_review_list_reviews": {
       "configSignals": [
-        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
       ],
       "optional": true,
       "sideEffecting": false
     },
     "luotopia_timetable_current": {
       "configSignals": [
-        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_timetable_import_preview": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
       ],
       "optional": false,
       "sideEffecting": false
     },
     "luotopia_scores_list": {
       "configSignals": [
-        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_scores_summary": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
       ],
       "optional": false,
       "sideEffecting": false
     },
     "luotopia_classroom_search": {
       "configSignals": [
-        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken"] }
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_classroom_filters": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_projects": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_venues": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_availability": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_orders": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_rules": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_bulletins": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_blacklist": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
       ],
       "optional": false,
       "sideEffecting": false
     },
     "whu_http": {
       "configSignals": [
-        { "rootPath": "channels.luotopia", "required": ["baseUrl", "channelToken", "serviceToken"] }
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken",
+            "serviceToken"
+          ]
+        }
       ],
       "optional": true,
       "sideEffecting": true
