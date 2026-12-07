@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,13 +91,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('学习统计'), findsOneWidget);
-    expect(find.text('未安装'), findsOneWidget);
+    await tester.tap(find.text('学习统计'));
+    await tester.pumpAndSettle();
     expect(
       find.textContaining('function-plugins/org.example.study-time'),
       findsOneWidget,
     );
-    await tester.tap(find.text('学习统计'));
-    await tester.pumpAndSettle();
     expect(find.text('安装'), findsOneWidget);
     await tester.tap(find.text('安装'));
     await tester.pumpAndSettle();
@@ -133,9 +133,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('已安装'));
     await tester.pumpAndSettle();
-    expect(find.text('有可用更新 2.0.0'), findsOneWidget);
     await tester.tap(find.text('学习统计'));
     await tester.pumpAndSettle();
     expect(find.text('更新到 2.0.0'), findsOneWidget);
