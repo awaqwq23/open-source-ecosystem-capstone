@@ -83,6 +83,7 @@ jobs:
         working-directory: .
         run: |
           python3 -B -m unittest discover -s src/plugin/luotopia-plugin-sdk/tests
+          node src/samples/plugins/pomodoro/test.mjs
           node src/samples/plugins/study-time/test.mjs
           node src/samples/plugins/school-timetable/test.mjs
           node src/samples/bundled-plugins/test.mjs
