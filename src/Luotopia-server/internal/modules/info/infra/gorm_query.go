@@ -2,6 +2,7 @@ package infra
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/openwhu/luotopia/server/internal/modules/info/domain"
@@ -122,8 +123,11 @@ WHERE s.enabled = TRUE AND s.visibility = 'public'`
 		args = append(args, string(platform))
 	}
 	if len(sourceIDs) > 0 {
-		sql += ` AND a.source_id IN (?)`
-		args = append(args, sourceIDs)
+		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(sourceIDs)), ",")
+		sql += ` AND a.source_id IN (` + placeholders + `)`
+		for _, sourceID := range sourceIDs {
+			args = append(args, sourceID)
+		}
 	}
 	if !before.IsZero() {
 		sql += ` AND (a.published_at, a.id) < (?, ?)`
