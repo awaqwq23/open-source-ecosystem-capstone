@@ -109,7 +109,7 @@ WHERE a.source_id = ? AND s.enabled = TRUE AND s.visibility = 'public'`
 	return items, nil
 }
 
-func (r *GormRepository) ListTimeline(ctx context.Context, platform domain.Platform, query string, before time.Time, beforeID int64, limit int) ([]domain.ArticleSummary, error) {
+func (r *GormRepository) ListTimeline(ctx context.Context, platform domain.Platform, sourceIDs []string, query string, before time.Time, beforeID int64, limit int) ([]domain.ArticleSummary, error) {
 	sql := `
 SELECT a.id, a.source_id, s.name AS source_name, a.title, a.link, a.author, a.summary,
        a.cover_url, a.published_at
@@ -120,6 +120,10 @@ WHERE s.enabled = TRUE AND s.visibility = 'public'`
 	if platform != "" {
 		sql += ` AND s.platform = ?`
 		args = append(args, string(platform))
+	}
+	if len(sourceIDs) > 0 {
+		sql += ` AND a.source_id IN (?)`
+		args = append(args, sourceIDs)
 	}
 	if !before.IsZero() {
 		sql += ` AND (a.published_at, a.id) < (?, ?)`

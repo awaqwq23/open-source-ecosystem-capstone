@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/models/info_source_models.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
 IconData infoPlatformIcon(String platform) {
@@ -19,6 +20,111 @@ String formatInfoDate(DateTime? value, {bool withTime = true}) {
   final date = '${local.year}-${two(local.month)}-${two(local.day)}';
   if (!withTime) return date;
   return '$date ${two(local.hour)}:${two(local.minute)}';
+}
+
+String formatInfoRelativeTime(DateTime? value) {
+  if (value == null) return '';
+  final local = value.toLocal();
+  final now = DateTime.now();
+  final difference = now.difference(local);
+  if (difference.isNegative) return formatInfoDate(local, withTime: false);
+  if (difference.inMinutes < 1) return '刚刚';
+  if (difference.inMinutes < 60) return '${difference.inMinutes} 分钟前';
+  if (difference.inHours < 24) return '${difference.inHours} 小时前';
+  if (difference.inDays < 7) return '${difference.inDays} 天前';
+  return formatInfoDate(local, withTime: false);
+}
+
+class InfoArticleRow extends StatelessWidget {
+  const InfoArticleRow({
+    required this.article,
+    required this.onTap,
+    this.showSource = true,
+    super.key,
+  });
+
+  final InfoArticleSummary article;
+  final VoidCallback onTap;
+  final bool showSource;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final meta = [
+      if (showSource && article.sourceName.isNotEmpty) article.sourceName,
+      formatInfoRelativeTime(article.publishedAt),
+    ].where((part) => part.isNotEmpty).join(' · ');
+    final cover = article.coverUrl;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (meta.isNotEmpty) ...[
+                    Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 12.5,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+                  Text(
+                    article.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+                  ),
+                  if (article.summary.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      article.summary,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 13,
+                        height: 1.5,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (cover.isNotEmpty) ...[
+              const SizedBox(width: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 84,
+                  height: 84,
+                  child: Image.network(
+                    cover,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class InfoPlatformBadge extends StatelessWidget {

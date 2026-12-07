@@ -23,7 +23,7 @@ type Repository interface {
 	ListFeeds(ctx context.Context) ([]domain.Feed, error)
 	GetFeed(ctx context.Context, id string) (domain.Feed, error)
 	ListFeedArticles(ctx context.Context, sourceID string, query string, before time.Time, beforeID int64, limit int) ([]domain.ArticleSummary, error)
-	ListTimeline(ctx context.Context, platform domain.Platform, query string, before time.Time, beforeID int64, limit int) ([]domain.ArticleSummary, error)
+	ListTimeline(ctx context.Context, platform domain.Platform, sourceIDs []string, query string, before time.Time, beforeID int64, limit int) ([]domain.ArticleSummary, error)
 	GetArticle(ctx context.Context, id int64) (domain.Article, error)
 	ListFeedArticleDetails(ctx context.Context, sourceID string, limit int) ([]domain.Article, error)
 }

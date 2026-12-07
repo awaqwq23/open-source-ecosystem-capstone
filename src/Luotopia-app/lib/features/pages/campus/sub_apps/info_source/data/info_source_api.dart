@@ -42,7 +42,30 @@ class InfoSourceApi {
       path: '$_base/feeds/$feedId/items',
       queryParameters: params,
     ).toString();
-    final json = await _api.get(path);
+    return _parseArticlePage(await _api.get(path));
+  }
+
+  Future<InfoArticlePageResult> listTimeline({
+    Iterable<String> sourceIds = const [],
+    String platform = '',
+    String cursor = '',
+    int limit = 20,
+    String query = '',
+  }) async {
+    final params = <String, String>{'limit': '$limit'};
+    if (cursor.isNotEmpty) params['cursor'] = cursor;
+    if (query.isNotEmpty) params['q'] = query;
+    if (platform.isNotEmpty) params['platform'] = platform;
+    final sources = sourceIds.where((id) => id.isNotEmpty).join(',');
+    if (sources.isNotEmpty) params['sources'] = sources;
+    final path = Uri(
+      path: '$_base/timeline',
+      queryParameters: params,
+    ).toString();
+    return _parseArticlePage(await _api.get(path));
+  }
+
+  InfoArticlePageResult _parseArticlePage(Map<String, dynamic> json) {
     final items = json['items'] as List? ?? const [];
     return InfoArticlePageResult(
       items: items

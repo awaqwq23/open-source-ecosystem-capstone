@@ -11,15 +11,24 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 class InfoMarketPage extends ConsumerWidget {
   const InfoMarketPage({super.key});
 
+  static const _preferredOrder = {
+    'whu_news': 0,
+    'wechat_mp': 1,
+    'rss': 2,
+    'weibo': 3,
+    'xiaohongshu': 4,
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(infoFeedsProvider);
     final disabled = ref.watch(infoSelectionProvider);
+    final theme = Theme.of(context);
     return ui.Scaffold(
       headers: [
         buildSecondaryAppBar(
           context,
-          title: '信息源市场',
+          title: '信息源',
           trailing: [
             ui.IconButton.ghost(
               icon: const Icon(AppIcons.refresh, size: 20),
@@ -50,7 +59,7 @@ class InfoMarketPage extends ConsumerWidget {
                 child: InfoStateCard(
                   icon: Icons.inbox_outlined,
                   title: '暂无信息源',
-                  message: '等待服务端同步 inform-plugins 后即可在这里看到。',
+                  message: '等待服务端同步后即可在这里看到。',
                   actionText: '刷新',
                   onAction: () => ref.invalidate(infoFeedsProvider),
                 ),
@@ -64,12 +73,16 @@ class InfoMarketPage extends ConsumerWidget {
           for (final feed in feeds) {
             groups.putIfAbsent(feed.platformLabel, () => []).add(feed);
           }
-          const preferredOrder = {'武汉大学新闻网': 0, '微信公众号': 1, 'RSS': 2};
           final labels = groups.keys.toList()
             ..sort(
-              (a, b) =>
-                  (preferredOrder[a] ?? 99).compareTo(preferredOrder[b] ?? 99),
+              (a, b) => _order(a, groups[a]!)
+                  .compareTo(_order(b, groups[b]!)),
             );
+          final divider = Divider(
+            height: 1,
+            thickness: 1,
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+          );
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(infoFeedsProvider);
@@ -77,40 +90,57 @@ class InfoMarketPage extends ConsumerWidget {
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                _SelectionSummary(
-                  total: feeds.length,
-                  selected: selectedCount,
-                  onSelectAll: () => ref
-                      .read(infoSelectionProvider.notifier)
-                      .setAll(feeds.map((feed) => feed.id), true),
-                  onClearAll: () => ref
-                      .read(infoSelectionProvider.notifier)
-                      .setAll(feeds.map((feed) => feed.id), false),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '已订阅 $selectedCount / ${feeds.length} 个来源',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    ui.GhostButton(
+                      density: ui.ButtonDensity.compact,
+                      onPressed: () => ref
+                          .read(infoSelectionProvider.notifier)
+                          .setAll(feeds.map((feed) => feed.id), true),
+                      child: const Text('全选'),
+                    ),
+                    ui.GhostButton(
+                      density: ui.ButtonDensity.compact,
+                      onPressed: () => ref
+                          .read(infoSelectionProvider.notifier)
+                          .setAll(feeds.map((feed) => feed.id), false),
+                      child: const Text('清空'),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
                 for (final label in labels) ...[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                    padding: const EdgeInsets.fromLTRB(0, 20, 0, 4),
                     child: Text(
                       '$label · ${groups[label]!.length}',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
-                  for (final feed in groups[label]!)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _SourceToggleCard(
-                        feed: feed,
-                        selected: !disabled.contains(feed.id),
-                        onChanged: (enabled) => ref
-                            .read(infoSelectionProvider.notifier)
-                            .setEnabled(feed.id, enabled),
-                      ),
+                  for (var index = 0; index < groups[label]!.length; index++) ...[
+                    _SourceRow(
+                      feed: groups[label]![index],
+                      selected: !disabled.contains(groups[label]![index].id),
+                      onChanged: (enabled) => ref
+                          .read(infoSelectionProvider.notifier)
+                          .setEnabled(groups[label]![index].id, enabled),
                     ),
+                    if (index != groups[label]!.length - 1) divider,
+                  ],
                 ],
               ],
             ),
@@ -119,72 +149,14 @@ class InfoMarketPage extends ConsumerWidget {
       ),
     );
   }
-}
 
-class _SelectionSummary extends StatelessWidget {
-  const _SelectionSummary({
-    required this.total,
-    required this.selected,
-    required this.onSelectAll,
-    required this.onClearAll,
-  });
-
-  final int total;
-  final int selected;
-  final VoidCallback onSelectAll;
-  final VoidCallback onClearAll;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ui.Card(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '已选 $selected / $total 个信息源',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '勾选要在信息页显示的内容源，新源默认可见。',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Wrap(
-            spacing: 6,
-            children: [
-              ui.OutlineButton(
-                onPressed: onSelectAll,
-                density: ui.ButtonDensity.compact,
-                child: const Text('全选'),
-              ),
-              ui.OutlineButton(
-                onPressed: onClearAll,
-                density: ui.ButtonDensity.compact,
-                child: const Text('全不选'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+  int _order(String label, List<InfoFeed> feeds) {
+    return _preferredOrder[feeds.first.platform] ?? 99;
   }
 }
 
-class _SourceToggleCard extends StatelessWidget {
-  const _SourceToggleCard({
+class _SourceRow extends StatelessWidget {
+  const _SourceRow({
     required this.feed,
     required this.selected,
     required this.onChanged,
@@ -198,85 +170,47 @@ class _SourceToggleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final updated = formatInfoDate(feed.lastUpdatedAt);
-    return ui.CardButton(
-      alignment: Alignment.centerLeft,
-      onPressed: () => onChanged(!selected),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: selected ? 0.12 : 0.06),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              infoPlatformIcon(feed.platform),
-              size: 20,
-              color: selected ? colors.primary : colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  feed.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium,
-                ),
-                if (feed.description.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+    final updated = formatInfoRelativeTime(feed.lastUpdatedAt);
+    final meta = [
+      if (updated.isNotEmpty) '更新于 $updated',
+      feed.itemCount > 0 ? '${feed.itemCount} 篇' : '等待同步',
+    ].join(' · ');
+    return InkWell(
+      onTap: () => onChanged(!selected),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    feed.description,
-                    maxLines: 2,
+                    feed.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    meta,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12.5,
                       color: colors.onSurfaceVariant,
                     ),
                   ),
                 ],
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    InfoPlatformBadge(
-                      platform: feed.platform,
-                      label: feed.platformLabel,
-                    ),
-                    Text(
-                      feed.itemCount > 0 ? '${feed.itemCount} 篇' : '等待同步',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    if (updated.isNotEmpty)
-                      Text(
-                        '更新于 $updated',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 4),
-          IgnorePointer(
-            child: Checkbox(
-              value: selected,
-              onChanged: (_) {},
-              activeColor: colors.primary,
-            ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            ui.Switch(value: selected, onChanged: onChanged),
+          ],
+        ),
       ),
     );
   }

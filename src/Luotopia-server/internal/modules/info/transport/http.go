@@ -67,6 +67,7 @@ func (h Handler) timeline(c *gin.Context) {
 	items, next, err := h.service.ListTimeline(
 		c.Request.Context(),
 		c.Query("platform"),
+		c.Query("sources"),
 		c.Query("q"),
 		c.Query("cursor"),
 		parseLimit(c),

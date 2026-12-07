@@ -87,7 +87,7 @@ func (s *Service) ListFeedArticles(ctx context.Context, sourceID string, query s
 	return items, nextCursor(items, limit), nil
 }
 
-func (s *Service) ListTimeline(ctx context.Context, platform string, query string, cursor string, limit int) ([]domain.ArticleSummary, string, error) {
+func (s *Service) ListTimeline(ctx context.Context, platform string, sources string, query string, cursor string, limit int) ([]domain.ArticleSummary, string, error) {
 	before, beforeID, err := DecodeCursor(cursor)
 	if err != nil {
 		return nil, "", err
@@ -103,15 +103,38 @@ func (s *Service) ListTimeline(ctx context.Context, platform string, query strin
 		platformFilter = domain.PlatformWeibo
 	case string(domain.PlatformXiaohongshu):
 		platformFilter = domain.PlatformXiaohongshu
+	case string(domain.PlatformWHUNews):
+		platformFilter = domain.PlatformWHUNews
 	default:
 		return nil, "", domain.ErrInvalidSourceArgument
 	}
+	sourceIDs := parseSourceIDs(sources)
 	limit = normalizePageSize(limit)
-	items, err := s.repo.ListTimeline(ctx, platformFilter, strings.TrimSpace(query), before, beforeID, limit)
+	items, err := s.repo.ListTimeline(ctx, platformFilter, sourceIDs, strings.TrimSpace(query), before, beforeID, limit)
 	if err != nil {
 		return nil, "", err
 	}
 	return items, nextCursor(items, limit), nil
+}
+
+func parseSourceIDs(raw string) []string {
+	seen := make(map[string]struct{})
+	ids := make([]string, 0, 8)
+	for _, part := range strings.Split(raw, ",") {
+		id := strings.TrimSpace(part)
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+		if len(ids) >= 200 {
+			break
+		}
+	}
+	return ids
 }
 
 func (s *Service) GetArticle(ctx context.Context, id int64) (domain.Article, error) {
