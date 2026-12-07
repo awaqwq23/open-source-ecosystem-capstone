@@ -59,6 +59,11 @@ func (s *Server) AdminWeb() gin.IRouter {
 	return s.engine.Group("/admin")
 }
 
+// InternalAPI 返回服务间接口分组，部署时应仅对内网开放。
+func (s *Server) InternalAPI() gin.IRouter {
+	return s.engine.Group("/internal")
+}
+
 func (s *Server) ListenAndServe(ctx context.Context) error {
 	server := &http.Server{
 		Addr:         s.config.Address,

@@ -6,6 +6,11 @@
 > 适用范围：`src/Luotopia-app`、`src/Luotopia-server`、OpenClaw Gateway 部署配置
 > 关联文档：接入形态、token 下发、channel 插件与分步实施以 `dev-docs/dual-execution-implementation.md` 为准；本文件保留 Gateway 协议细节（工具事件、审批、历史同步）与工具 schema 参考
 
+> 实施修正（2026-12-08）：channel 插件真实入口为 `defineChannelPluginEntry`；工具 `execute` 返回
+> `AgentToolResult`（`content` 为 `[{type:"text",text}]`、`details` 必填），不存在 `isError` 字段；
+> manifest 使用顶层 `channels` + `channelConfigs`。实现见 `src/openclaw-plugin/` 与
+> `dev-docs/openclaw-b-line-implementation.md`。
+
 ---
 
 ## 目录
@@ -410,7 +415,7 @@ OpenClaw 没有“前端注入工具”的标准。工具必须在 Gateway 侧�
         connectionTimeoutMs: 5000,
         supportsParallelToolCalls: true,
         toolFilter: {
-          include: ["campus_*", "review_*", "timetable_*"],
+          include: ["weather_*", "notifications_*", "course_review_*", "school_timetable_*", "scores_*", "classroom_*"],
           exclude: ["admin_*"]
         }
       }
@@ -537,7 +542,7 @@ OpenClaw 没有“前端注入工具”的标准。工具必须在 Gateway 侧�
           Authorization: "Bearer ${LUOTOPIA_MCP_TOKEN}"
         },
         toolFilter: {
-          include: ["campus_*", "review_*", "timetable_*"]
+          include: ["weather_*", "notifications_*", "course_review_*", "school_timetable_*", "scores_*", "classroom_*"]
         }
       }
     }
@@ -1947,7 +1952,7 @@ OpenClaw 侧模型看到的名字：`luotopia__classroom_search`。
 
 - `extensions/feishu/openclaw.plugin.json` 声明 `channels: ["feishu"]`、`contracts.tools`（14 个工具）、`toolMetadata.configSignals`（`appId`/`appSecret`）、`skills`；
 - `index.ts` 用 `defineBundledChannelEntry`，在 `registerFull` 中懒加载并调用 `registerFeishuDocTools` / `ChatTools` / `WikiTools` / `DriveTools` / `PermTools` / `BitableTools`；
-- `src/tool-registration.ts` 用 `api.registerTool(factory, {name, workspaceAccess})`：
+- `src/tool-registration.ts` 用 `api.registerTool(factory, {name, workspaceAccess})`（`workspaceAccess`: boolean | "execute"）：
   - 工厂检查至少一个启用账号且 `channels.feishu.tools.<family>` 为 true，否则返回 `null`；
   - 工具对象带 `resultContentSource: "network"`；
   - `execute` 创建对应账号的 Feishu 客户端，调用 API，异常转工具错误结果；
