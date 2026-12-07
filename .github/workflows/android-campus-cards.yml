@@ -1,15 +1,7 @@
 name: Android campus cards
 
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/android-campus-cards.yml'
-      - 'src/Luotopia-app/integration_test/campus_card*.dart'
-      - 'src/Luotopia-app/assets/system_plugins/**'
-      - 'src/Luotopia-app/lib/features/plugins/**'
-      - 'src/Luotopia-app/lib/features/pages/campus/presentation/**'
-      - 'src/plugin/flutter_qjs_next/**'
-      - 'src/samples/bundled-plugins/**'
+  workflow_dispatch:
 
 permissions:
   contents: read

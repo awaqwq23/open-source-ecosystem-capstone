@@ -1,32 +1,32 @@
 # 独立 SDK 测试记录（2026-11-21）
 
-测试在实现之前编写，未采用源文本grep断言。运行环境为Windows，使用Python 3.12（Codex bundled runtime）与Node v24.22.3。
+测试先于实现创建，未使用源文本grep断言。环境：Windows，Python 3.12（Codex bundled runtime）、Node v24.22.3。
 
-于仓库根目录执行以下命令：
+运行命令（仓库根目录）：
 
 ```text
 python -m unittest discover -s src/plugin/luotopia-plugin-sdk/tests
 node src/samples/plugins/study-time/test.mjs
 ```
 
-RED阶段：首次执行时manifest.json与main.js尚未创建，Python抛出FileNotFoundError，Node抛出ENOENT。补齐样例后再次执行，Python正向包内容测试因pack.py缺失返回2而失败，Node VM脚本行为测试通过，由此确认全拒绝实现无法通过打包成功路径。因Windows下大小写等价的文件名会覆盖同一文件，曾导致该无效fixture报出非预期错误；现已移除该不适用fixture并改测多余子目录，不作为产品缺陷记录。
+RED：首次运行时 manifest.json 和 main.js 尚不存在，Python 报 FileNotFoundError，Node 报 ENOENT。补充样例后再次运行，Python 正向包内容测试因 pack.py 不存在返回 2 而失败，Node VM 脚本行为测试通过，从而确认打包成功路径不会被全拒绝实现蒙混通过。Windows 上大小写等价的文件名会覆盖同一文件，曾导致该无效 fixture 报出非预期错误；已移除该不适用 fixture，改测多余子目录，不将其记录为产品缺陷。
 
-GREEN阶段：完成pack.py后，首轮3个unittest测试方法全部通过，其中invalid_manifest包含11项独立CLI负例，bad_files_and_limits包含4项独立CLI负例；后续新增重复JSON键与禁止覆盖发行物两项验证，最终5个测试方法全部通过，Node VM行为测试亦通过。unittest基于临时真实目录通过subprocess启动实际CLI，并使用zipfile校验产物内容；VM加载实际main.js调用provider，断言其返回值与异常。覆盖范围如下：
+GREEN：实现pack.py后，首轮3个unittest测试方法全部通过，其中invalid_manifest运行11项独立CLI负例，bad_files_and_limits运行4项独立CLI负例；随后补充重复JSON键和禁止覆盖发行物两项验证，最终5个测试方法全部通过。Node VM行为测试通过。unittest使用临时真实目录、subprocess启动实际CLI，并用zipfile读取产物内容；VM载入实际main.js、调用provider并断言返回值及异常。具体覆盖：
 
-- 标准三文件压缩包及解压后的manifest身份校验。
-- 保留或非法ID、未知API、布尔类型schema版本、含前导零的版本号、非法entry、宿主字段、未知权限、越权allowedViews、重复贡献及越界配置默认值。
-- 多余文件或目录、超过2MiB的脚本以及非UTF-8编码的许可文件。
-- 明确拒绝重复JSON键，并确保已有输出包内容不被覆盖。
-- `30,45→75`、0与1440边界值，空项、负数、小数、科学计数法、十六进制、超额、NaN及非字符串输入，超过100项或500字符，未知action或view，以及preferences配置展示。
+- 正常三文件包和解压后的manifest身份。
+- 保留/非法ID、未知API、布尔schema版本、前导零版本、非法entry、宿主字段、未知权限、越权allowedViews、重复贡献、越界配置默认值。
+- 多余文件/目录、超2MiB脚本、非UTF-8许可。
+- 重复JSON键明确拒绝，已有输出包保持原内容。
+- `30,45→75`、0/1440边界、空项/负数/小数/科学计数/十六进制/超额/NaN/非字符串输入、超100项/500字符、未知action/view、preferences配置展示。
 
-本次未执行真机导入、宿主集成、Flutter构建、引擎硬限额或中断测试及设备视觉检查。打包预检不等同于安全认证或发布验收。
+未做真机导入、宿主集成、Flutter构建、引擎硬限额/中断或设备视觉检查。打包预检不等于安全认证或发布验收。
 
-随后将校验规则与宿主 manifest 配置对齐：配置 key 仅限字母开头且仅含字母、数字或下划线，长度上限为48个字符；choice 选项最多100项。为此补充了非法配置 key 与包含101项 choice 的 CLI 实际负例，当前 invalid_manifest 共覆盖13项负例，5个测试方法及 Node 行为测试均全部通过。
+随后与宿主manifest配置校验对齐：配置key仅允许字母开头的字母/数字/下划线，最长48字符；choice最多100项。补充非法配置key和101项choice的实际CLI负例，invalid_manifest现有13项负例，5个测试方法仍全部通过，Node行为测试通过。
 
 ## 完整预检边界与桥接回归补充
 
-接着先行补充 CLI 测试：涉及 metadata、count、icon、color、DNS 顶级域名、UTF16 文本、选项及 1MiB 许可的18项负例在运行时均意外成功，出现18项 RED，而边界合法值测试通过。随后补齐对应的打包校验逻辑，7个测试方法全部转为 GREEN。此外，针对仅含 BOM 或 Unicode 空白的脚本与许可新增两项 CLI 负例，最初得到2项 RED；调整为按 Dart trim 字符集判空后，已将其纳入最终测试集。
+进一步先添加 CLI 测试：metadata/count/icon/color/DNS 顶级域名/UTF16 文本/选项和 1MiB 许可的 18 项负例运行时均意外成功，得到 18 项 RED；边界合法值测试通过。随后实现对应打包校验，7 个测试方法全部 GREEN。另先添加 BOM/Unicode 空白脚本和许可两个 CLI 负例，得到 2 项 RED；改为按 Dart trim 字符集判空后纳入最终测试。
 
-最终执行的验证命令为：`python -B -m unittest discover -s src/plugin/luotopia-plugin-sdk/tests`（涵盖8个测试方法）；`node src/samples/plugins/study-time/test.mjs`；`node src/plugin/luotopia-plugin-sdk/tests/bridge-security.mjs`。
+最终命令：`python -B -m unittest discover -s src/plugin/luotopia-plugin-sdk/tests`（8个测试方法）；`node src/samples/plugins/study-time/test.mjs`；`node src/plugin/luotopia-plugin-sdk/tests/bridge-security.mjs`。
 
-桥接测试直接执行 App 实际提取的 _bridgeSource，并验证以下边界：Object 与 Array 原型的 toJSON 无法向队列注入消息；1000次 storage.get 调用最多生成16个 pending 记录，其余984个 Promise 拒绝均被捕获；消息回复不会重置调用额度；已绑定的 pluginId、contributionId、viewId 及 host 方法不可替换；插件自定义的 toJSON 返回值会作为 INVALID_VIEW 被拒绝。此前在只读漏洞复现中曾实际产生1000条伪造 host 消息，在宿主侧通过 freeze 原型等方式修复后，该回归检查已通过。需注意，该 Node 测试未运行 Dart worker，也不涉及 native 引擎资源释放的验证。
+桥接测试执行App实际提取的_bridgeSource，断言Object/Array原型toJSON不能注入队列；1000个storage.get最多产生16个pending，其余984个Promise拒绝均被捕获；回复不会重置调用额度；绑定的pluginId/contributionId/viewId及host方法不能被替换；插件自定义toJSON结果作为INVALID_VIEW拒绝。此前只读漏洞复现曾实际产生1000条伪造host消息；宿主freeze原型等修复后，这一回归检查通过。该Node测试不执行Dart worker，也不证明native引擎资源释放。
