@@ -121,17 +121,14 @@ function readState(value) {
 }
 
 /** @param {Merchant} merchant */
+/** @param {Merchant} merchant */
 function ratingText(merchant) {
-  return merchant.rating === null
-    ? "暂无评分"
-    : merchant.rating.toFixed(1) + " 分";
+  return merchant.rating === null ? "" : "★ " + merchant.rating.toFixed(1);
 }
 
 /** @param {Merchant} merchant */
 function priceText(merchant) {
-  return merchant.price === null
-    ? "价格未收录"
-    : "人均 ¥" + Math.round(merchant.price);
+  return merchant.price === null ? "" : "¥" + Math.round(merchant.price);
 }
 
 /** @param {Merchant} merchant */
@@ -141,48 +138,204 @@ function sourceText(merchant) {
   return "OpenStreetMap";
 }
 
+/** @param {string[]} parts */
+function joinParts(parts) {
+  return parts.filter((part) => part).join(" · ");
+}
+
+/**
+ * @param {Merchant} merchant
+ * @param {Point|null} user
+ */
+function distanceText(merchant, user) {
+  return user ? "距你 " + formatDistance(distanceMeters(user, merchant)) : "";
+}
+
+/**
+ * @param {Merchant} merchant
+ * @param {Point|null} user
+ */
+function statsText(merchant, user) {
+  return joinParts([
+    ratingText(merchant),
+    priceText(merchant),
+    distanceText(merchant, user),
+  ]);
+}
+
+/**
+ * @param {Merchant} merchant
+ * @param {Point|null} user
+ */
+function merchantSubtitle(merchant, user) {
+  return joinParts([merchant.kind, distanceText(merchant, user)]);
+}
+
 /**
  * @param {Merchant} merchant
  * @param {Point|null} user
  */
 function calloutFor(merchant, user) {
   const lines = [
-    ratingText(merchant) + " · " + priceText(merchant),
-    merchant.area +
-      " · " +
-      merchant.kind +
-      (user ? " · 距你 " + formatDistance(distanceMeters(user, merchant)) : ""),
-  ];
-  const info = merchant.address
-    ? merchant.address
-    : merchant.hours
-      ? "营业：" + merchant.hours
-      : merchant.tags.length
-        ? merchant.tags.slice(0, 3).join(" / ")
-        : "";
-  if (info) lines.push(truncate(info, 120));
+    statsText(merchant, user),
+    merchant.area + " · " + merchant.kind,
+  ].filter((line) => line);
   return {
     markerId: merchant.id,
     title: truncate(merchant.name, 64),
     lines,
-    style: "comic",
-    accent: AREA_COLORS[merchant.area] || "amber",
+    style: "plain",
   };
+}
+
+/** @param {Point|null} user @returns {Merchant[]} */
+function nearbyMerchants(user) {
+  const list = MERCHANTS.slice();
+  if (user) {
+    list.sort(
+      (left, right) => distanceMeters(user, left) - distanceMeters(user, right),
+    );
+  }
+  return list.slice(0, 6);
+}
+
+/**
+ * @param {Merchant} merchant
+ * @param {Point|null} user
+ */
+function merchantItem(merchant, user) {
+  const item = {
+    id: merchant.id,
+    title: truncate(merchant.name, 80),
+    subtitle: merchantSubtitle(merchant, user),
+    meta: joinParts([ratingText(merchant), priceText(merchant)]),
+    tag: merchant.area,
+    keywords: truncate(
+      [merchant.area, merchant.kind, merchant.address]
+        .concat(merchant.tags)
+        .join(" "),
+      512,
+    ),
+    facets: {area: merchant.area, kind: merchant.kind},
+    actionId: "openMerchant",
+  };
+  if (merchant.image) item.image = merchant.image;
+  return item;
 }
 
 /**
  * @param {MealState} state
- * @param {{spotlight?:unknown,focus?:string,callout?:unknown}|null} options
  * @returns {Result}
  */
-function homeResult(state, options) {
-  /** @type {any[]} */
+function homeResult(state) {
+  const chosen = state.lastId ? merchantById(state.lastId) : null;
+  const nodes = [];
+  if (chosen) {
+    const media = {
+      type: "media",
+      id: "result-media",
+      title: truncate(chosen.name, 80),
+      subtitle: joinParts([statsText(chosen, state.user), chosen.kind]),
+    };
+    if (chosen.image) media.image = chosen.image;
+    if (chosen.address) media.caption = truncate(chosen.address, 120);
+    nodes.push({
+      type: "card",
+      id: "result",
+      children: [
+        media,
+        {
+          type: "actions",
+          id: "result-actions",
+          buttons: [
+            {
+              id: "accept",
+              label: "就它了",
+              actionId: "openChosen",
+              style: "primary",
+            },
+            {
+              id: "again",
+              label: "再抽一次",
+              actionId: "draw",
+              style: "secondary",
+            },
+          ],
+        },
+      ],
+    });
+  } else {
+    nodes.push({
+      type: "card",
+      id: "result",
+      children: [
+        {
+          type: "text",
+          id: "result-title",
+          text: "让命运替你决定",
+          style: "title",
+        },
+        {
+          type: "text",
+          id: "result-hint",
+          text: "从附近 " + MERCHANTS.length + " 家店里随机挑一家。",
+          style: "caption",
+        },
+        {
+          type: "button",
+          id: "draw",
+          label: "帮我选",
+          actionId: "draw",
+          style: "primary",
+        },
+      ],
+    });
+  }
+  nodes.push({
+    type: "actions",
+    id: "home-actions",
+    buttons: [
+      {
+        id: "open-list",
+        label: "商家列表",
+        actionId: "openList",
+        style: "secondary",
+      },
+      {
+        id: "open-map",
+        label: "地图",
+        actionId: "openMap",
+        style: "secondary",
+      },
+    ],
+  });
+  nodes.push({
+    type: "catalog",
+    id: "nearby-catalog",
+    caption: "附近商家",
+    search: false,
+    emptyText: "附近还没有收录商家",
+    items: nearbyMerchants(state.user).map((merchant) =>
+      merchantItem(merchant, state.user),
+    ),
+  });
+  nodes.push({
+    type: "text",
+    id: "home-note",
+    text: DATA_NOTE,
+    style: "caption",
+    tone: "muted",
+  });
+  return {state, view: {title: "今天吃什么", nodes}};
+}
+
+/** @param {MealState} state @param {string|null} focusId @returns {Result} */
+function mapResult(state, focusId) {
   const markers = MERCHANTS.map((merchant) => {
     const marker = {
       id: merchant.id,
       position: {lat: merchant.lat, lng: merchant.lng},
       title: truncate(merchant.name, 64),
-      color: AREA_COLORS[merchant.area] || "amber",
       actionId: "openMerchant",
     };
     if (merchant.image) marker.image = merchant.image;
@@ -204,28 +357,38 @@ function homeResult(state, options) {
     zoom: 13.8,
     markers,
   };
-  if (options && options.spotlight) map.spotlight = options.spotlight;
-  if (options && options.focus) map.focus = options.focus;
-  if (options && options.callout) map.callout = options.callout;
+  const target = focusId
+    ? merchantById(focusId)
+    : state.lastId
+      ? merchantById(state.lastId)
+      : null;
+  if (target) {
+    map.focus = target.id;
+    map.callout = calloutFor(target, state.user);
+  }
   return {
     state,
     view: {
-      title: "今天吃什么",
+      title: "地图",
       layout: "fill",
       nodes: [
         map,
         {
-          type: "text",
-          id: "home-note",
-          text: "共 " + MERCHANTS.length + " 家 · " + DATA_NOTE,
-          tone: "muted",
-        },
-        {
           type: "actions",
-          id: "home-actions",
+          id: "map-actions",
           buttons: [
-            {id: "draw", label: "今天吃什么", actionId: "draw", style: "primary"},
-            {id: "open-list", label: "商家列表", actionId: "openList", style: "secondary"},
+            {
+              id: "draw",
+              label: "帮我选",
+              actionId: "drawHere",
+              style: "primary",
+            },
+            {
+              id: "open-list",
+              label: "商家列表",
+              actionId: "openList",
+              style: "secondary",
+            },
           ],
         },
       ],
@@ -236,31 +399,6 @@ function homeResult(state, options) {
 /** @param {Ctx} context @returns {Promise<Result>} */
 async function renderList(context) {
   const user = await readUser(context);
-  const items = MERCHANTS.map((merchant) => {
-    const distance = user ? distanceMeters(user, merchant) : null;
-    const meta =
-      ratingText(merchant) +
-      " · " +
-      priceText(merchant) +
-      (distance === null ? "" : " · 距你 " + formatDistance(distance));
-    const item = {
-      id: merchant.id,
-      title: truncate(merchant.name, 80),
-      subtitle: merchant.kind + " · " + (merchant.address || "地址未收录"),
-      meta,
-      tag: merchant.area,
-      keywords: truncate(
-        [merchant.area, merchant.kind, merchant.address]
-          .concat(merchant.tags)
-          .join(" "),
-        512,
-      ),
-      facets: {area: merchant.area, kind: merchant.kind},
-      actionId: "openMerchant",
-    };
-    if (merchant.image) item.image = merchant.image;
-    return item;
-  });
   return {
     state: null,
     view: {
@@ -273,7 +411,7 @@ async function renderList(context) {
           caption: "共 " + MERCHANTS.length + " 家 · " + DATA_NOTE,
           searchPlaceholder: "搜索餐馆、菜系或地点",
           emptyText: "没有找到匹配的商家",
-          items,
+          items: MERCHANTS.map((merchant) => merchantItem(merchant, user)),
           filters: [
             {
               id: "area",
@@ -298,61 +436,84 @@ async function renderList(context) {
  * @returns {Result}
  */
 function detailResult(merchant, user) {
-  const distance = user ? distanceMeters(user, merchant) : null;
+  /** @type {any} */
+  const marker = {
+    id: merchant.id,
+    position: {lat: merchant.lat, lng: merchant.lng},
+    title: truncate(merchant.name, 64),
+  };
+  if (merchant.image) marker.image = merchant.image;
   /** @type {any} */
   const map = {
     type: "map",
     id: "detail-map",
     center: {lat: merchant.lat, lng: merchant.lng},
     zoom: 16.2,
-    height: 220,
+    height: 160,
     focus: merchant.id,
-    markers: [
-      merchant.image
-        ? {
-            id: merchant.id,
-            position: {lat: merchant.lat, lng: merchant.lng},
-            title: truncate(merchant.name, 64),
-            color: AREA_COLORS[merchant.area] || "amber",
-            image: merchant.image,
-          }
-        : {
-            id: merchant.id,
-            position: {lat: merchant.lat, lng: merchant.lng},
-            title: truncate(merchant.name, 64),
-            color: AREA_COLORS[merchant.area] || "amber",
-          },
-    ],
+    markers: [marker],
     callout: calloutFor(merchant, user),
   };
-  /** @type {any[]} */
   const nodes = [map];
-  const lines = [
-    ratingText(merchant) +
-      " · " +
-      priceText(merchant) +
-      " · " +
-      merchant.area +
-      " · " +
-      merchant.kind +
-      (distance === null ? "" : " · 距你 " + formatDistance(distance)),
-    "地址：" + (merchant.address || "未收录"),
-    "营业时间：" + (merchant.hours || "未收录"),
-    "电话：" + (merchant.phone || "未收录"),
-  ];
-  if (merchant.tags.length) {
-    lines.push("标签：" + merchant.tags.slice(0, 6).join("、"));
-  }
-  lines.push("数据来源：" + sourceText(merchant));
-  lines.forEach((text, index) => {
-    nodes.push({type: "text", id: "detail-info-" + index, text});
+  nodes.push({
+    type: "text",
+    id: "stat",
+    text: joinParts([
+      ratingText(merchant),
+      priceText(merchant),
+      merchant.area,
+      merchant.kind,
+      distanceText(merchant, user),
+    ]),
+    style: "subtitle",
   });
+  if (merchant.address) {
+    nodes.push({type: "text", id: "address", text: merchant.address});
+  }
+  if (merchant.hours) {
+    nodes.push({
+      type: "text",
+      id: "hours",
+      text: "营业时间：" + merchant.hours,
+      style: "caption",
+      tone: "muted",
+    });
+  }
+  if (merchant.phone) {
+    nodes.push({
+      type: "text",
+      id: "phone",
+      text: "电话：" + merchant.phone,
+      style: "caption",
+      tone: "muted",
+    });
+  }
+  if (merchant.tags.length) {
+    nodes.push({
+      type: "text",
+      id: "tags",
+      text: merchant.tags
+        .slice(0, 4)
+        .map((tag) => "#" + tag)
+        .join("  "),
+      style: "caption",
+      tone: "muted",
+    });
+  }
   nodes.push({
     type: "actions",
     id: "detail-actions",
     buttons: [
-      {id: "show-on-map", label: "在地图上查看", actionId: "showOnMap", style: "primary"},
+      {id: "open-map", label: "打开地图", actionId: "openMap", style: "primary"},
+      {id: "another", label: "换一家", actionId: "redraw", style: "secondary"},
     ],
+  });
+  nodes.push({
+    type: "text",
+    id: "source",
+    text: "数据来源：" + sourceText(merchant),
+    style: "caption",
+    tone: "muted",
   });
   return {state: {id: merchant.id}, view: {title: truncate(merchant.name, 64), nodes}};
 }
@@ -369,12 +530,26 @@ function missingDetail() {
           type: "actions",
           id: "missing-actions",
           buttons: [
-            {id: "open-list", label: "返回商家列表", actionId: "openList", style: "primary"},
+            {
+              id: "open-list",
+              label: "返回商家列表",
+              actionId: "openList",
+              style: "primary",
+            },
           ],
         },
       ],
     },
   };
+}
+
+/** @param {string} excludedId @returns {Merchant} */
+function drawMerchant(excludedId) {
+  const pool =
+    MERCHANTS.length > 1 && excludedId
+      ? MERCHANTS.filter((merchant) => merchant.id !== excludedId)
+      : MERCHANTS;
+  return pool[Math.floor(Math.random() * pool.length)] || MERCHANTS[0];
 }
 
 /** @param {ActionRequest} request @param {Ctx} context @returns {Promise<Result>} */
@@ -400,13 +575,27 @@ globalThis.luotopiaPlugin = {
           : {};
       const state = readState(raw);
       const focus =
-        typeof raw.focus === "string" && merchantById(raw.focus) ? raw.focus : null;
+        typeof raw.focus === "string" && merchantById(raw.focus)
+          ? raw.focus
+          : null;
       const user = await readUser(context);
-      const target = focus ? merchantById(focus) : null;
-      const options = target
-        ? {focus: target.id, callout: calloutFor(target, user)}
-        : null;
-      return homeResult({user, lastId: state.lastId}, options);
+      return homeResult({
+        user,
+        lastId: focus || state.lastId,
+      });
+    }
+    if (context.viewId === "map") {
+      const raw =
+        request.state && typeof request.state === "object" && !Array.isArray(request.state)
+          ? /** @type {{focus?:unknown}} */ (request.state)
+          : {};
+      const state = readState(raw);
+      const user = await readUser(context);
+      const focus =
+        typeof raw.focus === "string" && merchantById(raw.focus)
+          ? raw.focus
+          : null;
+      return mapResult({user, lastId: focus || state.lastId}, focus);
     }
     if (context.viewId === "list") return renderList(context);
     if (context.viewId === "detail") return renderDetail(request, context);
@@ -415,38 +604,54 @@ globalThis.luotopiaPlugin = {
   /** @param {ActionRequest} request @param {Ctx} context */
   async onAction(request, context) {
     const action = request.actionId;
+    const state = readState(request.state);
     if (context.viewId === "home") {
       if (action === "draw") {
-        const state = readState(request.state);
-        const pool =
-          MERCHANTS.length > 1 && state.lastId
-            ? MERCHANTS.filter((merchant) => merchant.id !== state.lastId)
-            : MERCHANTS;
-        const chosen = pool[Math.floor(Math.random() * pool.length)] || MERCHANTS[0];
-        return homeResult(
-          {user: state.user, lastId: chosen.id},
-          {
-            spotlight: {
-              candidates: MERCHANTS.map((merchant) => merchant.id),
-              selected: chosen.id,
-              durationMs: 1800,
-            },
-            callout: calloutFor(chosen, state.user),
-          },
-        );
+        const chosen = drawMerchant(state.lastId);
+        return homeResult({user: state.user, lastId: chosen.id});
+      }
+      if (action === "openChosen") {
+        const target = state.lastId ? merchantById(state.lastId) : null;
+        if (!target) throw new Error("INVALID_INPUT");
+        await context.host.openView("detail", {id: target.id});
+        return homeResult(state);
       }
       if (action === "openList") {
-        const state = readState(request.state);
         await context.host.openView("list");
-        return homeResult(state, null);
+        return homeResult(state);
+      }
+      if (action === "openMap") {
+        await context.host.openView(
+          "map",
+          state.lastId ? {focus: state.lastId} : undefined,
+        );
+        return homeResult(state);
       }
       if (action === "openMerchant") {
         const target =
           typeof request.target === "string" ? merchantById(request.target) : null;
         if (!target) throw new Error("INVALID_INPUT");
-        const state = readState(request.state);
         await context.host.openView("detail", {id: target.id});
-        return homeResult(state, null);
+        return homeResult(state);
+      }
+      throw new Error("INVALID_INPUT");
+    }
+    if (context.viewId === "map") {
+      if (action === "drawHere") {
+        const chosen = drawMerchant(state.lastId);
+        await context.host.openView("home", {focus: chosen.id});
+        return mapResult({user: state.user, lastId: chosen.id}, chosen.id);
+      }
+      if (action === "openList") {
+        await context.host.openView("list");
+        return mapResult(state, null);
+      }
+      if (action === "openMerchant") {
+        const target =
+          typeof request.target === "string" ? merchantById(request.target) : null;
+        if (!target) throw new Error("INVALID_INPUT");
+        await context.host.openView("detail", {id: target.id});
+        return mapResult(state, null);
       }
       throw new Error("INVALID_INPUT");
     }
@@ -471,8 +676,13 @@ globalThis.luotopiaPlugin = {
         return missingDetail();
       }
       if (!merchant) throw new Error("INVALID_INPUT");
-      if (action === "showOnMap") {
-        await context.host.openView("home", {focus: merchant.id});
+      if (action === "openMap") {
+        await context.host.openView("map", {focus: merchant.id});
+        return detailResult(merchant, await readUser(context));
+      }
+      if (action === "redraw") {
+        const chosen = drawMerchant(merchant.id);
+        await context.host.openView("home", {focus: chosen.id});
         return detailResult(merchant, await readUser(context));
       }
       throw new Error("INVALID_INPUT");
