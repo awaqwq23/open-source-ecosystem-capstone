@@ -30,8 +30,6 @@ abstract final class AppRoutePaths {
   static const infoMarket = '/info/market';
 
   static const campusStudyMaterials = '/campus/study-materials';
-  static const campusStudyMaterialSearch =
-      '$campusStudyMaterials/search';
 
   static String campusStudyMaterialCourse(String courseId) =>
       '$campusStudyMaterials/course/${Uri.encodeComponent(courseId)}';

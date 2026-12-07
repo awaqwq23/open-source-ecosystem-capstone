@@ -35,7 +35,6 @@ import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/pages/info_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/pages/study_material_course_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/pages/study_material_file_page.dart';
-import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/pages/study_material_search_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/study_materials/presentation/pages/study_materials_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/luojia_ecard/presentation/pages/luojia_ecard_webview_page.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/score/presentation/pages/score_page.dart';
@@ -370,15 +369,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                           const StudyMaterialsPage(),
                         ),
                     routes: [
-                      GoRoute(
-                        path: 'search',
-                        pageBuilder: (context, state) =>
-                            AppRouteTransitions.sharedAxisPage<void>(
-                              context,
-                              state,
-                              const StudyMaterialSearchPage(),
-                            ),
-                      ),
                       GoRoute(
                         path: 'course/:courseId',
                         pageBuilder: (context, state) =>
