@@ -88,6 +88,9 @@ func (f *RSSFetcher) Fetch(ctx context.Context, source domain.Source, cursor str
 	}
 
 	base, _ := url.Parse(feed.Link)
+	if base == nil || base.Host == "" {
+		base, _ = url.Parse(source.ExternalID)
+	}
 	items := make([]domain.Item, 0, len(feed.Items))
 	seen := make(map[string]struct{}, len(feed.Items))
 	for _, entry := range feed.Items {

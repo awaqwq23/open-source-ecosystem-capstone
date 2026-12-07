@@ -84,7 +84,7 @@ SELECT a.id, a.source_id, s.name AS source_name, a.title, a.link, a.author, a.su
        a.cover_url, a.published_at
 FROM info_articles a
 JOIN info_sources s ON s.id = a.source_id
-WHERE a.source_id = ?`
+WHERE a.source_id = ? AND s.enabled = TRUE AND s.visibility = 'public'`
 	args := []any{sourceID}
 	if !before.IsZero() {
 		sql += ` AND (a.published_at, a.id) < (?, ?)`

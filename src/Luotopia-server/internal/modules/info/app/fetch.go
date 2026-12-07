@@ -145,6 +145,9 @@ func (s *Service) importArchive(ctx context.Context, source domain.Source) (stri
 		if !result.HasMore {
 			break
 		}
+		if result.NextCursor == "" {
+			return cursor, fetched, newCount, fmt.Errorf("归档分页缺少游标")
+		}
 	}
 	return cursor, fetched, newCount, nil
 }
