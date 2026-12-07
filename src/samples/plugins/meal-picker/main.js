@@ -215,8 +215,9 @@ function heroImage(merchant) {
 /**
  * @param {Merchant} merchant
  * @param {Point|null} user
+ * @param {boolean} includeFacets
  */
-function merchantItem(merchant, user) {
+function merchantItem(merchant, user, includeFacets = true) {
   const item = {
     id: merchant.id,
     title: truncate(merchant.name, 80),
@@ -229,9 +230,11 @@ function merchantItem(merchant, user) {
         .join(" "),
       512,
     ),
-    facets: {area: merchant.area, kind: merchant.kind},
     actionId: "openMerchant",
   };
+  if (includeFacets) {
+    item.facets = {area: merchant.area, kind: merchant.kind};
+  }
   if (merchant.image) item.image = merchant.image;
   return item;
 }
@@ -330,7 +333,7 @@ function homeResult(state) {
     search: false,
     emptyText: "附近还没有收录商家",
     items: nearbyMerchants(state.user).map((merchant) =>
-      merchantItem(merchant, state.user),
+      merchantItem(merchant, state.user, false),
     ),
   });
   nodes.push({
