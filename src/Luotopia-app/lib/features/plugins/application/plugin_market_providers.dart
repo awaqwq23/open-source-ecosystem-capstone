@@ -66,7 +66,7 @@ class PluginMarketRepoSourcesNotifier extends Notifier<MarketRepoSources> {
     _save(MarketRepoSources(selected: next, custom: state.custom));
   }
 
-  void addCustom(String input) {
+  String addCustom(String input) {
     final repo = normalizeMarketRepoInput(input);
     final custom = [...state.custom];
     if (repo != PluginMarketService.defaultRepository &&
@@ -76,6 +76,7 @@ class PluginMarketRepoSourcesNotifier extends Notifier<MarketRepoSources> {
     _save(
       MarketRepoSources(selected: {...state.selected, repo}, custom: custom),
     );
+    return repo;
   }
 
   void removeCustom(String repo) {

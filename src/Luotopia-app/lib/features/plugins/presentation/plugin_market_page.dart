@@ -65,12 +65,12 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
+    ui.showToast(
+      context: context,
+      builder: (context, overlay) => ui.Alert(title: Text(message)),
+      location: ui.ToastLocation.bottomCenter,
+      entryDuration: const Duration(milliseconds: 160),
+      showDuration: const Duration(seconds: 2),
     );
   }
 

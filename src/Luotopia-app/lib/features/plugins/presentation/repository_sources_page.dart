@@ -20,57 +20,20 @@ class RepositorySourcesPage extends ConsumerStatefulWidget {
 class _RepositorySourcesPageState extends ConsumerState<RepositorySourcesPage> {
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
+    ui.showToast(
+      context: context,
+      builder: (context, overlay) => ui.Alert(title: Text(message)),
+      location: ui.ToastLocation.bottomCenter,
+      entryDuration: const Duration(milliseconds: 160),
+      showDuration: const Duration(seconds: 2),
     );
   }
 
   Future<void> _promptAdd() async {
-    final controller = TextEditingController();
-    var error = '';
     final added = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          void submit() {
-            try {
-              ref
-                  .read(pluginMarketRepoSourcesProvider.notifier)
-                  .addCustom(controller.text);
-              Navigator.of(dialogContext).pop(controller.text.trim());
-            } on PluginException catch (e) {
-              setDialogState(() => error = e.message);
-            }
-          }
-
-          return AlertDialog(
-            title: const Text('添加仓库'),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: 'owner/repo 或 GitHub 仓库地址',
-                hintText: 'https://github.com/owner/repo',
-                errorText: error.isEmpty ? null : error,
-              ),
-              onSubmitted: (_) => submit(),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('取消'),
-              ),
-              TextButton(onPressed: submit, child: const Text('添加')),
-            ],
-          );
-        },
-      ),
+      builder: (_) => const _AddRepoDialog(),
     );
-    controller.dispose();
     if (added != null && mounted) {
       _showMessage('已添加 $added');
     }
@@ -167,6 +130,59 @@ class _RepositorySourcesPageState extends ConsumerState<RepositorySourcesPage> {
               icon: const Icon(Icons.delete_outline),
               onPressed: onRemove,
             ),
+    );
+  }
+}
+
+class _AddRepoDialog extends ConsumerStatefulWidget {
+  const _AddRepoDialog();
+
+  @override
+  ConsumerState<_AddRepoDialog> createState() => _AddRepoDialogState();
+}
+
+class _AddRepoDialogState extends ConsumerState<_AddRepoDialog> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    try {
+      final repo = ref
+          .read(pluginMarketRepoSourcesProvider.notifier)
+          .addCustom(_controller.text);
+      Navigator.of(context).pop(repo);
+    } on PluginException catch (e) {
+      setState(() => _error = e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('添加仓库'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: 'owner/repo 或 GitHub 仓库地址',
+          hintText: 'https://github.com/owner/repo',
+          errorText: _error,
+        ),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        TextButton(onPressed: _submit, child: const Text('添加')),
+      ],
     );
   }
 }
