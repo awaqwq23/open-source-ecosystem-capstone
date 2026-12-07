@@ -4,7 +4,7 @@
 > 日期：2026-12-08
 > 基线：`dev/chy`
 > 适用范围：`src/Luotopia-app`、`src/Luotopia-server`、OpenClaw Gateway 部署配置
-> 关联文档：`dev-docs/openclaw-delegation-implementation.md`（AI 委托的 WS 协议、配对与 MCP 部分继续有效；其 7.x“服务端封装全部校园工具”由本文件第 6 章的 token 直通方案替代）
+> 关联文档：`dev-docs/openclaw-delegation-implementation.md`（AI 委托的 WS 协议、配对与 MCP 部分继续有效；其 7.x“服务端封装全部校园工具”不再按“全部封装”执行，改为本文件第 6 章的“封装优先、token 兜底”方案）
 > 说明：本文件替代先前的“插件功能服务端化”方案；该方案已回退，仅在 git 历史中保留，不作为实施依据。
 
 ---
@@ -61,7 +61,7 @@
 | 插件数据 | `PluginStore`（`state.json`） | 本地权威，1 MiB/插件、64 MiB 总量 |
 | 插件管理/市场 | `plugin_manager.dart`、`plugin_market_service.dart` | 本地状态；市场直读 Git 仓库 |
 | 校园页面 | `features/pages/campus/*` | 成绩、空闲教室、全校课表、课评、场馆等直连 WHU 或既有服务端 API |
-| WHU 登录 | `features/whu_auth/*` | App 本地 CAS 会话（cookie），本地加密存储 |
+| WHU 登录 | `features/whu_auth/*` | App 本地 CAS 会话（cookie），SharedPreferences 明文 JSON（实测确认，未加密） |
 | 备份 | 本地数据库 + `state.json` 快照 | schema 1/2 |
 
 线 A 的约束：以上全部保持原样。本方案**不修改**插件执行位置、插件权限、插件数据格式、校园页面数据流与 WHU 本地登录流程。
@@ -154,7 +154,7 @@
 | D7 | 授权入口 | App 内独立开关“允许 OpenClaw 使用我的武大会话”，默认关闭 | 不默认开启；不在安装时静默授权 |
 | D8 | 日志 | token 不进日志、不进模型上下文、不进工具结果 | 工具结果只返回业务数据 |
 | D9 | 账户 | Luotopia 账户唯一；WHU 为绑定项（第 7 章） | 双账户体系会让 token 归属与审计失去主体 |
-| D10 | 与 openclaw 文档关系 | 接入改为 **channel 插件模式（飞书/QQ bot 同构）**；其 WS 协议、审批、工具事件沿用；7.x 服务端封装路线由本文档替代 | 避免两套校园访问实现同时维护；channel 模式无需 App 直连 Gateway |
+| D10 | 与 openclaw 文档关系 | 接入改为 **channel 插件模式（飞书/QQ bot 同构）**；其 WS 协议、审批、工具事件沿用；7.x 的“全部封装”调整为“封装优先、token 兜底” | 避免两套校园访问实现同时维护；channel 模式无需 App 直连 Gateway |
 | D11 | Server ↔ Gateway 协议 | 自有 channel 协议：`GET /openclaw/channel/stream`（WS/SSE 收消息）+ `POST /openclaw/channel/messages`（回回复）+ channel token 认证 | 不复用飞书/QQ 的协议；两者协议绑定各自平台；这里只需要消息收发语义 |
 | D12 | 一次配对永久 | Gateway 配置一次 channel token；用户首次授权建立 `sender(luotopia:<user_id>) ↔ 会话` 映射，长期有效，解绑即删 | 不做每设备配对；不做每连接审批；token 映射与 WHU 会话解耦 |
 
@@ -289,6 +289,9 @@ channel 模式下只有一条路径：
 | `course_review_subject` / `course_review_list_reviews` | 课程评价 | 已有 course_review 模块 | 是 |
 | `school_timetable_search_courses` | 全校课表 | 已有 school_timetable 模块 | 是 |
 
+> 实施补充（2026-12-08）：实际交付的工具清单比本表更广（含课表导入预览、GPA 汇总、
+> 空闲教室筛选器、学期/教学班详情与场馆只读查询），见 `dev-docs/openclaw-b-line-implementation.md` 第 5 章。
+
 实现要点：
 
 - handler 在服务端内按 `user_id` 取 vault 会话，调用上游、解析、返回结构化 JSON；**WHU 会话不离开服务端**；
@@ -379,6 +382,8 @@ timetable_current：查询当前用户本学期课表。只读。
 - `POST/PUT/PATCH/DELETE`：必须经过 OpenClaw 审批（`operator.approvals`）或工具策略显式放行；
 - 审批卡片展示：方法、域名、路径、参数摘要、`purpose`；
 - 禁止提供：支付、E 卡付款码、下单、选课/退课、评价提交（除非后续显式决策并单独设计）；
+- 实施例外（2026-12-08）：场馆取消/退款/删除订单已实现为受控写工具（双开关 + confirm 二次确认）；
+  E 卡付款码、自习选座、场馆下单支付仍不提供自动化，仅返回 App 内深链由用户完成；
 - 写操作结果写入审计，不写响应正文。
 
 ### 6.8 撤销与失效
@@ -431,6 +436,13 @@ timetable_current：查询当前用户本学期课表。只读。
 - Luotopia：Luotopia Server（channel 消息 API + 事件流 + token vault）↔ `luotopia` channel 插件 ↔ OpenClaw agent。
 
 ### 6.12 Gateway 插件工程结构
+
+> 实施说明（2026-12-08）：本章骨架已于实施中重写为真实 SDK 契约，实际代码见 `src/openclaw-plugin/`，
+> 契约与偏差记录见 `dev-docs/openclaw-b-line-implementation.md`。要点：
+> 外部插件入口使用 `defineChannelPluginEntry`（`openclaw/plugin-sdk/channel-core`），
+> ChannelPlugin 由 `createChatChannelPlugin` + `createChannelPluginBase` 构建，消息投递使用
+> Gateway 注入的 `ctx.channelRuntime.inbound.{ingress.resolveStable,buildContext,dispatch}`；
+> `api.dispatchInbound` / `api.onOutbound` 在 OpenClaw 2026.11.10 中不存在。
 
 新增一个 OpenClaw 插件子项目（TypeScript），与飞书插件同构：
 
@@ -556,52 +568,17 @@ Gateway 配置（`~/.openclaw/openclaw.json`）：
 入口（示意）：
 
 ```ts
-// src/index.ts
-import { defineBundledChannelEntry } from "openclaw/plugin-sdk";
-import { readConfig } from "./config";
-import { LuotopiaChannelClient } from "./channel/client";
-import { registerLuotopiaTools } from "./tools/register";
+// src/index.ts —— 实际实现见 src/openclaw-plugin/src/index.ts
+import { defineChannelPluginEntry } from "openclaw/plugin-sdk/channel-core";
 
-export default defineBundledChannelEntry({
+export default defineChannelPluginEntry({
   id: "luotopia",
   name: "Luotopia",
-  async registerFull(api) {
-    const config = readConfig(api);
-    if (!config?.enabled) return;
-
-    const client = new LuotopiaChannelClient({
-      baseUrl: config.baseUrl,
-      token: config.channelToken,
-    });
-
-    // 收消息 → 投递给 agent（API 名称以 plugin-sdk 实际为准）
-    client.onMessage(async (msg) => {
-      await api.dispatchInbound({
-        channel: "luotopia",
-        sender: `luotopia:${msg.userId}`,
-        conversation: `luotopia:${msg.conversationId}`,
-        messageId: msg.messageId,
-        text: msg.text,
-        attachments: msg.attachments ?? [],
-        replyTo: msg.replyTo,
-      });
-    });
-
-    // agent 回复 → 回传 Server（流式增量与最终消息）
-    api.onOutbound(async (reply) => {
-      if (reply.channel !== "luotopia") return;
-      await client.sendReply({
-        conversationId: reply.conversation.replace("luotopia:", ""),
-        messageId: reply.messageId,
-        runId: reply.runId,
-        delta: reply.delta,
-        text: reply.text,
-        final: reply.final,
-        toolCards: reply.toolCards,
-      });
-    });
-
-    registerLuotopiaTools(api, config, client);
+  description: "Luotopia channel and campus tools.",
+  plugin: luotopiaChannelPlugin, // createChatChannelPlugin 构建的 ChannelPlugin
+  registerFull(api) {
+    // api.registerTool(...) 注册薄转发工具与 whu_http 兜底
+    registerLuotopiaTools(api);
   },
 });
 ```
@@ -652,7 +629,7 @@ export class LuotopiaChannelClient {
 - **MCP（推荐）**：Gateway 配置 `mcp.servers.luotopia` 指向服务端 `/mcp`，封装工具由服务端直接提供，不需要本节代码；
 - **工具插件薄转发**：Gateway 插件把每个封装工具转发到服务端内部 API（本节骨架）。兜底 `whu_http` 也在这里注册，默认关闭。
 
-与飞书的 `registerTool(factory, {name, workspaceAccess})` 同构：工厂在每次调用时拿上下文，检查 sender，返回工具对象或 `null`。
+与飞书的 `registerTool(factory, {name, workspaceAccess})` 同构（`workspaceAccess` 合法值为 boolean | "execute"，不存在 "read"）：工厂在每次调用时拿上下文，检查 sender，返回工具对象或 `null`。
 
 ```ts
 // src/tools/register.ts
@@ -697,7 +674,7 @@ export function registerTimetable(api, config) {
         },
       };
     },
-    { name: "luotopia_timetable_current", workspaceAccess: "read" },
+    { name: "luotopia_timetable_current", workspaceAccess: false },
   );
 }
 ```
@@ -749,7 +726,7 @@ export function registerWhuHttp(api, config, channel) {
         },
       };
     },
-    { name: "whu_http", workspaceAccess: "read" },
+    { name: "whu_http", workspaceAccess: false },
   );
 }
 ```
@@ -1140,6 +1117,7 @@ channel 模式下不再有“设备配对”，改为两级绑定：
 - 暴露面（二选一，共用 handler）：
   - **MCP `/mcp`（推荐）**：工具名 `luotopia__<tool>`；
   - **内部 API + Gateway 薄转发**：`/internal/openclaw/tools/{name}`；
+  - 实施选择：后者（不引入新 Go 依赖，便于限制暴露面）。
 - 兜底 `whu_http`：默认 deny、不注册；仅在未封装页面需要时由管理员开启。
 
 **Gateway 侧（若走薄转发）**

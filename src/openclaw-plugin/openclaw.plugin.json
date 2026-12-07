@@ -1,0 +1,440 @@
+{
+  "id": "luotopia",
+  "name": "Luotopia",
+  "description": "Luotopia 渠道与校园工具：App 经 Luotopia Server 与 OpenClaw 收发消息，校园数据由服务端封装工具提供。",
+  "version": "1.0.0",
+  "activation": {
+    "onStartup": true
+  },
+  "channels": [
+    "luotopia"
+  ],
+  "channelConfigs": {
+    "luotopia": {
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "baseUrl": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://"
+          },
+          "channelToken": {
+            "type": "string",
+            "minLength": 1
+          },
+          "serviceToken": {
+            "type": "string"
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "allowWhuHttp": {
+            "type": "boolean"
+          },
+          "allowWrites": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "baseUrl",
+          "channelToken"
+        ],
+        "additionalProperties": false
+      },
+      "label": "Luotopia",
+      "description": "Luotopia App 与 OpenClaw 之间的消息通道。",
+      "uiHints": {
+        "baseUrl": {
+          "label": "Luotopia Server 地址",
+          "help": "例如 https://api.luotopia.cn"
+        },
+        "channelToken": {
+          "label": "Channel Token",
+          "sensitive": true
+        },
+        "serviceToken": {
+          "label": "Service Token",
+          "sensitive": true
+        },
+        "allowWhuHttp": {
+          "label": "允许 whu_http 兜底工具",
+          "advanced": true
+        },
+        "allowWrites": {
+          "label": "允许场馆写操作工具（取消/退款/删除订单）",
+          "advanced": true
+        }
+      }
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "contracts": {
+    "tools": [
+      "luotopia_weather_current",
+      "luotopia_notifications_list",
+      "luotopia_school_timetable_terms",
+      "luotopia_school_timetable_search_courses",
+      "luotopia_school_timetable_class_detail",
+      "luotopia_course_review_subject",
+      "luotopia_course_review_list_reviews",
+      "luotopia_timetable_current",
+      "luotopia_timetable_import_preview",
+      "luotopia_scores_list",
+      "luotopia_scores_summary",
+      "luotopia_classroom_search",
+      "luotopia_classroom_filters",
+      "luotopia_sports_projects",
+      "luotopia_sports_venues",
+      "luotopia_sports_availability",
+      "luotopia_sports_orders",
+      "luotopia_sports_rules",
+      "luotopia_sports_bulletins",
+      "luotopia_sports_blacklist",
+      "whu_http",
+      "luotopia_app_open",
+      "luotopia_sports_cancel_order",
+      "luotopia_sports_apply_refund",
+      "luotopia_sports_delete_order"
+    ]
+  },
+  "toolMetadata": {
+    "luotopia_weather_current": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_notifications_list": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_school_timetable_terms": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_school_timetable_search_courses": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_school_timetable_class_detail": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_course_review_subject": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_course_review_list_reviews": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": false
+    },
+    "luotopia_timetable_current": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_timetable_import_preview": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_scores_list": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_scores_summary": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_classroom_search": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_classroom_filters": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_projects": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_venues": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_availability": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_orders": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_rules": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_bulletins": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_sports_blacklist": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "whu_http": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken",
+            "serviceToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": true
+    },
+    "luotopia_app_open": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": false
+    },
+    "luotopia_sports_cancel_order": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken",
+            "serviceToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": true
+    },
+    "luotopia_sports_apply_refund": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken",
+            "serviceToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": true
+    },
+    "luotopia_sports_delete_order": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken",
+            "serviceToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": true
+    }
+  }
+}
