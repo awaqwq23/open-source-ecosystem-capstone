@@ -122,11 +122,28 @@ class PluginContribution {
   };
 }
 
+class PluginAiTool {
+  const PluginAiTool({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.inputSchema,
+    this.readOnly = true,
+    this.timeoutMs = 15000,
+  });
+
+  final String id, title, description;
+  final Map<String, dynamic> inputSchema;
+  final bool readOnly;
+  final int timeoutMs;
+}
+
 class PluginManifest {
-  PluginManifest._(this._json, this.contributions, this.config);
+  PluginManifest._(this._json, this.contributions, this.config, this.aiTools);
   final Map<String, dynamic> _json;
   final List<PluginContribution> contributions;
   final List<Map<String, dynamic>> config;
+  final List<PluginAiTool> aiTools;
   String get id => _json['id'] as String;
   String get name => _json['name'] as String;
   String get version => _json['version'] as String;
@@ -160,10 +177,13 @@ class PluginManifest {
       'views',
       'contributions',
       'config',
+      'aiTools',
     });
     requirePlugin(
       m['schemaVersion'] == 1 &&
-          (m['apiVersion'] == 1 || m['apiVersion'] == 2),
+          (m['apiVersion'] == 1 ||
+              m['apiVersion'] == 2 ||
+              m['apiVersion'] == 3),
       '插件接口版本不兼容',
       'UNSUPPORTED_API',
     );
@@ -314,10 +334,72 @@ class PluginManifest {
         }),
       );
     }
+    final rawAiTools = m['aiTools'] ?? const <dynamic>[];
+    requirePlugin(
+      rawAiTools is List && rawAiTools.length <= 16,
+      'AI 工具数量应为 0–16',
+    );
+    if ((rawAiTools as List).isNotEmpty) {
+      requirePlugin(
+        apiVersion >= 3,
+        'AI 工具需要接口版本 3',
+        'UNSUPPORTED_API',
+      );
+    }
+    final aiTools = <PluginAiTool>[];
+    final aiIds = <String>{};
+    for (final raw in rawAiTools) {
+      final tool = pluginObject(raw);
+      pluginFields(tool, {
+        'id',
+        'title',
+        'description',
+        'input',
+        'readOnly',
+        'timeoutMs',
+      });
+      final id = pluginText(tool['id'], 48);
+      requirePlugin(
+        localIdPattern.hasMatch(id) && aiIds.add(id),
+        'AI 工具标识不正确或重复',
+      );
+      final title = pluginText(tool['title'], 64);
+      final description = pluginText(tool['description'], 500);
+      final input = pluginObject(
+        tool['input'] ?? const <String, dynamic>{},
+      );
+      requirePlugin(
+        utf8.encode(jsonEncode(input)).length <= 16 * 1024,
+        'AI 工具参数 schema 过大',
+      );
+      requirePlugin(
+        input.isEmpty || input['type'] == 'object',
+        'AI 工具参数 schema 必须是对象',
+      );
+      final readOnly = tool['readOnly'] ?? true;
+      requirePlugin(readOnly is bool, 'AI 工具 readOnly 不正确');
+      final timeoutMs = tool['timeoutMs'] ?? 15000;
+      requirePlugin(
+        timeoutMs is int && timeoutMs >= 1000 && timeoutMs <= 60000,
+        'AI 工具超时时间不正确',
+      );
+      aiTools.add(
+        PluginAiTool(
+          id: id,
+          title: title,
+          description: description,
+          inputSchema: Map<String, dynamic>.unmodifiable(input),
+          readOnly: readOnly,
+          timeoutMs: timeoutMs,
+        ),
+      );
+    }
+
     return PluginManifest._(
       jsonDecode(jsonEncode(m)) as Map<String, dynamic>,
       List.unmodifiable(contributions),
       List.unmodifiable(configs),
+      List.unmodifiable(aiTools),
     );
   }
 

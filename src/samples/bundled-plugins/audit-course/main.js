@@ -13,13 +13,17 @@ function slots(course) {
   })));
 }
 
-function page(query, day, period, offset, searched, expanded) {
+function search(query, day, period) {
   const keywords = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = searched ? courses.filter(course => {
+  return courses.filter(course => {
     const text = [course.id, course.name, ...course.teachers, ...course.schedule, ...course.notes].join(" ").toLowerCase();
     return keywords.every(word => text.includes(word)) && ((day === "all" && period === "all") || slots(course).some(slot =>
       (day === "all" || slot.day === Number(day)) && (period === "all" || slot.first <= Number(period) && slot.last >= Number(period))));
-  }) : [];
+  });
+}
+
+function page(query, day, period, offset, searched, expanded) {
+  const matches = searched ? search(query, day, period) : [];
   const start = Math.min(offset, Math.max(0, Math.floor((matches.length - 1) / pageSize) * pageSize));
   const nodes = [
     {type: "text", id: "term", text: "2025–2026 学年第 3 学期 · 历史排课快照，供参考，非当前实时课表"},
@@ -45,8 +49,26 @@ function page(query, day, period, offset, searched, expanded) {
 }
 
 globalThis.luotopiaPlugin = {
-  apiVersion: 1,
+  apiVersion: 3,
   render() { return page("", "all", "all", 0, false, false); },
+  aiTool(request) {
+    if (request.name !== "search_courses") throw new Error("INVALID_INPUT");
+    const args = request.arguments || {};
+    const query = typeof args.query === "string" ? args.query.trim().slice(0, 80) : "";
+    const day = args.day === undefined ? "all" : String(args.day);
+    const period = args.period === undefined ? "all" : String(args.period);
+    if (!/^(?:all|[1-7])$/.test(day) || !/^(?:all|[1-9]|1[0-3])$/.test(period)) throw new Error("INVALID_INPUT");
+    const offset = Number.isInteger(args.offset) ? Math.max(0, Math.min(500, args.offset)) : 0;
+    const limit = Number.isInteger(args.limit) ? Math.max(1, Math.min(20, args.limit)) : 12;
+    const matches = search(query, day, period);
+    return {
+      total: matches.length,
+      offset,
+      items: matches.slice(offset, offset + limit).map(course => ({
+        id: course.id, name: course.name, teachers: course.teachers, schedule: course.schedule, notes: course.notes
+      }))
+    };
+  },
   onAction({actionId, input = {}, state}) {
     if (actionId === "details") return page(state.query, state.day, state.period, state.offset, state.searched, !state.expanded);
     if (!["search", "prev", "next"].includes(actionId)) throw new Error("INVALID_INPUT");

@@ -9,6 +9,7 @@ import 'package:luotopia/core/theme/theme_controller.dart';
 import 'package:luotopia/features/luotopia_auth/domain/luotopia_auth_state.dart';
 import 'package:luotopia/features/luotopia_auth/presentation/providers/luotopia_auth_provider.dart';
 import 'package:luotopia/features/notification/presentation/providers/notification_providers.dart';
+import 'package:luotopia/features/openclaw/application/openclaw_app_tool_bridge.dart';
 import 'package:luotopia/features/weather/presentation/providers/weather_providers.dart';
 import 'package:luotopia/features/pages/settings/domain/providers/settings_state_providers.dart';
 import 'package:luotopia/features/components/home_widgets/data/home_widget_sync_service.dart';
@@ -65,6 +66,7 @@ class _AppRuntimeInitializerState extends ConsumerState<AppRuntimeInitializer>
     _initialized = true;
     WidgetsBinding.instance.addObserver(this);
 
+    ref.read(openClawAppToolBridgeProvider);
     final service = ref.read(homeWidgetSyncServiceProvider);
     _homeWidgetSyncService = service;
     await service.initialize();
@@ -230,6 +232,7 @@ class _AppRuntimeInitializerState extends ConsumerState<AppRuntimeInitializer>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(openClawAppToolBridgeProvider);
     return widget.child;
   }
 }

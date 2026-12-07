@@ -56,10 +56,12 @@ class PluginSession {
   Future<PluginResult> open({Object? initialState}) async {
     _check();
     manager.addListener(_changed);
+    final manifest = manager.details(contribution.pluginId).manifest!;
     await engine.start(
       contribution.pluginId,
       manager.details(contribution.pluginId).script!,
-      apiVersion: manager.details(contribution.pluginId).manifest!.apiVersion,
+      apiVersion: manifest.apiVersion,
+      requiresAiTool: manifest.aiTools.isNotEmpty,
     );
     await _invoke('activate', {});
     return render(initialState: initialState);
@@ -287,6 +289,7 @@ class PluginSession {
           package.manifest.id,
           package.script,
           apiVersion: package.manifest.apiVersion,
+          requiresAiTool: package.manifest.aiTools.isNotEmpty,
         );
         final context = {
           'pluginId': package.manifest.id,

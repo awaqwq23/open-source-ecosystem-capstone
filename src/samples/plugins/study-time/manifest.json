@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "org.example.study-time",
   "name": "学习时长统计",
-  "version": "1.0.0",
-  "apiVersion": 1,
+  "version": "1.1.0",
+  "apiVersion": 3,
   "entry": "main.js",
   "description": "统计逗号分隔的学习分钟数",
   "author": "Luotopia SDK 示例",
@@ -13,6 +13,23 @@
   "views": ["main", "preferences"],
   "contributions": [
     {"id":"card","slot":"campusCard","title":"学习统计","icon":"timer","viewId":"main","allowedViews":["main"],"size":"small","color":"sky"}
+  ],
+  "aiTools": [
+    {
+      "id": "summarize",
+      "title": "汇总学习时长",
+      "description": "把逗号分隔的分钟数汇总为总分钟、目标与差值。只读。",
+      "input": {
+        "type": "object",
+        "properties": {
+          "minutes": {"type": "string", "minLength": 1, "maxLength": 500}
+        },
+        "required": ["minutes"],
+        "additionalProperties": false
+      },
+      "readOnly": true,
+      "timeoutMs": 10000
+    }
   ],
   "config": [{"key":"targetMinutes","type":"number","label":"目标分钟数","default":120,"min":1,"max":1440}]
 }

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "apiVersion": 1,
+  "apiVersion": 3,
   "id": "luotopia.grading",
   "name": "课程给分",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "entry": "main.js",
   "description": "按课程查看个人成绩样本量、均值及五档成绩分布，可移除录错记录。",
   "author": "Luotopia contributors",
@@ -27,6 +27,22 @@
       ],
       "size": "small",
       "color": "sky"
+    }
+  ],
+  "aiTools": [
+    {
+      "id": "stats",
+      "title": "个人成绩样本统计",
+      "description": "按课程名汇总本机录入的个人成绩样本量、均值与五档分布。只读，不代表全班或全校。",
+      "input": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "maxLength": 64}
+        },
+        "additionalProperties": false
+      },
+      "readOnly": true,
+      "timeoutMs": 10000
     }
   ],
   "config": []

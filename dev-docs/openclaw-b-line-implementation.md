@@ -4,6 +4,7 @@
 > 日期：2026-12-08
 > 基线：`feat/openclaw`（自 `dev/chy` 拉出）
 > 关联：`dual-execution-implementation.md`（总体方案）、`openclaw-delegation-implementation.md`（协议参考）
+> 模块/插件 AI 原生接口扩展见 `ai-native-interfaces.md`（2026-12-08）。
 
 本文是线 B 的编码契约：接口、协议帧、鉴权、工具清单，以及实施过程中相对设计文档的偏差与理由。代码是最终依据。
 

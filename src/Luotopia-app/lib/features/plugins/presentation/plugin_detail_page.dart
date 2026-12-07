@@ -180,6 +180,16 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
         ),
       if (manifest != null && manifest.networkHosts.isNotEmpty)
         _infoRow('网站', Text(manifest.networkHosts.join('、'), style: textStyle)),
+      if (manifest != null && manifest.aiTools.isNotEmpty)
+        _infoRow(
+          'AI 工具',
+          Text(
+            manifest.aiTools
+                .map((tool) => '${tool.title}${tool.readOnly ? '' : '（写）'}')
+                .join('、'),
+            style: textStyle,
+          ),
+        ),
       if (contributions.isNotEmpty)
         _infoRow(
           '入口',
@@ -256,6 +266,21 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
                           : manager.setEnabled(widget.pluginId, v),
                     ),
                   ),
+                  if (installed.manifest?.aiTools.any((tool) => !tool.readOnly) ??
+                      false)
+                    SwitchListTile(
+                      title: const Text('允许小珞.bot 调用写工具'),
+                      subtitle: const Text('只影响插件声明为写操作的 AI 工具'),
+                      value: manager.aiWritesAllowed(widget.pluginId),
+                      onChanged: installed.enabled
+                          ? (v) => _run(
+                              () => manager.setAiWritesAllowed(
+                                widget.pluginId,
+                                v,
+                              ),
+                            )
+                          : null,
+                    ),
                   ..._campusCardSwitches(installed),
                 ],
               ),

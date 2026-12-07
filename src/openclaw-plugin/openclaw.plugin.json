@@ -79,6 +79,19 @@
   },
   "contracts": {
     "tools": [
+      "luotopia_app_tools",
+      "luotopia_app_call",
+      "luotopia_agenda_list_items",
+      "luotopia_timetable_list",
+      "luotopia_timetable_courses",
+      "luotopia_info_list_feeds",
+      "luotopia_info_list_articles",
+      "luotopia_info_get_article",
+      "luotopia_study_materials_overview",
+      "luotopia_study_materials_courses",
+      "luotopia_study_materials_entries",
+      "luotopia_study_materials_entry",
+      "luotopia_study_materials_search",
       "luotopia_weather_current",
       "luotopia_notifications_list",
       "luotopia_school_timetable_terms",
@@ -107,6 +120,177 @@
     ]
   },
   "toolMetadata": {
+    "luotopia_app_tools": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken",
+            "serviceToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": false
+    },
+    "luotopia_app_call": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken",
+            "serviceToken"
+          ]
+        }
+      ],
+      "optional": true,
+      "sideEffecting": true
+    },
+    "luotopia_agenda_list_items": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_timetable_list": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_timetable_courses": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_info_list_feeds": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_info_list_articles": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_info_get_article": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_study_materials_overview": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_study_materials_courses": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_study_materials_entries": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_study_materials_entry": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
+    "luotopia_study_materials_search": {
+      "configSignals": [
+        {
+          "rootPath": "channels.luotopia",
+          "required": [
+            "baseUrl",
+            "channelToken"
+          ]
+        }
+      ],
+      "optional": false,
+      "sideEffecting": false
+    },
     "luotopia_weather_current": {
       "configSignals": [
         {

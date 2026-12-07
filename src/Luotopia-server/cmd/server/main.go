@@ -80,11 +80,11 @@ func main() {
 	registerAdmin(server, cfg, db, weatherSvc, schoolTimetableSvc)
 	registerSchoolTimetableAPI(server, schoolTimetableSvc)
 	courseReviewSvc := registerCourseReviewAPI(server, cfg, db)
-	registerOpenClaw(server, cfg, log, db, weatherSvc, schoolTimetableSvc, courseReviewSvc)
+	infoSvc := registerInfo(ctx, server, cfg, log, db)
+	studyMaterialsSvc := registerStudyMaterials(ctx, server, cfg, log, db)
+	registerOpenClaw(server, cfg, log, db, weatherSvc, schoolTimetableSvc, courseReviewSvc, infoSvc, studyMaterialsSvc)
 	registerNotificationAPI(server, cfg, db)
 	registerHotUpdateAPI(server, cfg, db)
-	registerInfo(ctx, server, cfg, log, db)
-	registerStudyMaterials(ctx, server, cfg, log, db)
 	registerWeatherRefresh(ctx, cfg, weatherSvc, log)
 
 	// Graceful shutdown
@@ -235,7 +235,7 @@ func registerCourseReviewAPI(server *httpserver.Server, cfg config.Config, db *g
 }
 
 // registerOpenClaw 注册线 B（OpenClaw 委托）模块：会话托管、channel 面与内部工具面。
-func registerOpenClaw(server *httpserver.Server, cfg config.Config, log *slog.Logger, db *gorm.DB, weatherSvc *weatherapp.Service, schoolTimetableSvc *schoolapp.Service, courseReviewSvc *coursereviewapp.Service) {
+func registerOpenClaw(server *httpserver.Server, cfg config.Config, log *slog.Logger, db *gorm.DB, weatherSvc *weatherapp.Service, schoolTimetableSvc *schoolapp.Service, courseReviewSvc *coursereviewapp.Service, infoSvc *infoapp.Service, studyMaterialsSvc *studymaterialsapp.Service) {
 	if db == nil || cfg.OpenClaw.VaultKey == "" {
 		log.Warn("OpenClaw 线 B 未启用：缺少数据库连接或 LUOTOPIA_OPENCLAW_VAULT_KEY")
 		return
@@ -248,17 +248,23 @@ func registerOpenClaw(server *httpserver.Server, cfg config.Config, log *slog.Lo
 	repo := openclawinfra.NewRepository(db)
 	vault := openclawapp.NewVaultService(repo, cipher, cfg.OpenClaw.SessionTTL, log)
 	conv := openclawapp.NewConversationService(repo, openclawapp.NewDeltaHub())
+	appToolHub := openclawapp.NewAppToolHub()
+	appTools := openclawapp.NewAppToolService(repo, appToolHub, log)
 	notiSvc := notiapp.NewService(notiinfra.NewGormRepository(db))
 	tools := openclawapp.NewToolRegistry(openclawapp.ToolDeps{
-		Weather:       weatherSvc,
-		Notifications: notiSvc,
-		School:        schoolTimetableSvc,
-		CourseReview:  courseReviewSvc,
-		WHU:           openclawwhu.NewClient(vault),
+		Weather:        weatherSvc,
+		Notifications:  notiSvc,
+		School:         schoolTimetableSvc,
+		CourseReview:   courseReviewSvc,
+		Info:           infoSvc,
+		StudyMaterials: studyMaterialsSvc,
+		AppTools:       appTools,
+		WHU:            openclawwhu.NewClient(vault),
 	}, repo, log, cfg.OpenClaw.AllowWrites)
 
 	userGroup := server.ClientAPI().Group("/openclaw", httpserver.AuthMiddleware(cfg.Auth.AccessTokenSecret))
 	openclawtransport.NewUserHandler(vault, conv).Register(userGroup)
+	openclawtransport.NewAppToolHandler(appTools, vault, appToolHub).Register(userGroup)
 
 	if cfg.OpenClaw.ChannelToken != "" {
 		openclawtransport.NewChannelHandler(conv, repo, cfg.OpenClaw.ChannelToken).Register(server.ClientAPI().Group("/openclaw"))
@@ -266,7 +272,7 @@ func registerOpenClaw(server *httpserver.Server, cfg config.Config, log *slog.Lo
 		log.Warn("OpenClaw channel 面未启用：缺少 LUOTOPIA_OPENCLAW_CHANNEL_TOKEN")
 	}
 	if cfg.OpenClaw.ServiceToken != "" {
-		openclawtransport.NewInternalHandler(vault, tools, cfg.OpenClaw.ServiceToken).Register(server.InternalAPI())
+		openclawtransport.NewInternalHandler(vault, tools, appTools, cfg.OpenClaw.ServiceToken).Register(server.InternalAPI())
 	} else {
 		log.Warn("OpenClaw 内部工具面未启用：缺少 LUOTOPIA_OPENCLAW_SERVICE_TOKEN")
 	}
@@ -352,10 +358,10 @@ func registerWeatherRefresh(ctx context.Context, cfg config.Config, weatherSvc *
 	log.Info("天气定时刷新已启动", slog.Duration("interval", cfg.Weather.CacheTTL))
 }
 
-func registerInfo(ctx context.Context, server *httpserver.Server, cfg config.Config, log *slog.Logger, db *gorm.DB) {
+func registerInfo(ctx context.Context, server *httpserver.Server, cfg config.Config, log *slog.Logger, db *gorm.DB) *infoapp.Service {
 	if db == nil {
 		log.Warn("信息源模块未启用：缺少数据库连接")
-		return
+		return nil
 	}
 	repo := infoinfra.NewGormRepository(db)
 
@@ -427,22 +433,23 @@ func registerInfo(ctx context.Context, server *httpserver.Server, cfg config.Con
 		slog.Bool("archive", archive != nil),
 		slog.Duration("community_sync_interval", cfg.Info.CommunitySyncInterval),
 	)
+	return service
 }
 
-func registerStudyMaterials(ctx context.Context, server *httpserver.Server, cfg config.Config, log *slog.Logger, db *gorm.DB) {
+func registerStudyMaterials(ctx context.Context, server *httpserver.Server, cfg config.Config, log *slog.Logger, db *gorm.DB) *studymaterialsapp.Service {
 	settings := cfg.StudyMaterials
 	if db == nil || !settings.Enabled {
 		log.Warn("学习资料模块未启用")
-		return
+		return nil
 	}
 	store, err := newObjectStore(cfg.Storage)
 	if err != nil {
 		log.Error("学习资料对象存储配置无效", slog.String("error", err.Error()))
-		return
+		return nil
 	}
 	if store == nil {
 		log.Warn("学习资料模块未启用：缺少对象存储配置")
-		return
+		return nil
 	}
 	repo := studymaterialsinfra.NewGormRepository(db)
 	source := studymaterialsinfra.NewGitHubReleaseSource(
@@ -484,6 +491,7 @@ func registerStudyMaterials(ctx context.Context, server *httpserver.Server, cfg 
 		slog.String("release", settings.ReleaseTag),
 		slog.Duration("sync_interval", settings.SyncInterval),
 	)
+	return service
 }
 
 // syncCheckAdapter adapts syncinfra.GormRepository to pullapp.SyncChecker

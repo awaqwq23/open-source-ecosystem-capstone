@@ -112,10 +112,29 @@ async function handleAction(request, context) {
 }
 
 globalThis.luotopiaPlugin = {
-  apiVersion: 1,
+  apiVersion: 3,
   async render(request, context) {
     try { return page((await context.host.storage.get(storageKey)) || [], false); }
     catch (_) { return page([], false, "读取台账失败，请点击查看已保存记录重试。"); }
+  },
+  async aiTool(request, context) {
+    if (request.name !== "list") throw new Error("INVALID_INPUT");
+    const records = (await context.host.storage.get(storageKey)) || [];
+    const includeReturned = request.arguments.include_returned === true;
+    const items = records
+      .filter(record => includeReturned || !record.returnedAt)
+      .map(record => ({
+        id: record.id,
+        name: record.name,
+        due_date: record.value,
+        status: record.returnedAt ? "已归还" : dueStatus(record.value),
+        returned_at: record.returnedAt || null
+      }));
+    return {
+      items,
+      active_count: records.filter(record => !record.returnedAt).length,
+      history_count: records.filter(record => record.returnedAt).length
+    };
   },
   onAction(request, context) {
     if (request.actionId === "details") {

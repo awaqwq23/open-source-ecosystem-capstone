@@ -22,6 +22,20 @@ export type ConfigField =
   | { key: string; type: 'number'; label: string; default: number; min: number; max: number }
   | { key: string; type: 'boolean'; label: string; default: boolean }
   | { key: string; type: 'choice'; label: string; default: string; options: { value: string; label: string }[] };
+export interface AiToolDeclaration {
+  /** Local ID, /^[a-z][a-z0-9_-]{0,47}$/. */
+  id: string;
+  /** 1..64 UTF-16 code units. */
+  title: string;
+  /** 1..500 UTF-16 code units. */
+  description: string;
+  /** JSON Schema object for the arguments; defaults to an empty object schema. */
+  input?: { [key: string]: Json };
+  /** Defaults to true. Write tools also require the user to opt in on the host. */
+  readOnly?: boolean;
+  /** 1000..60000, defaults to 15000. */
+  timeoutMs?: number;
+}
 export interface PluginManifest {
   schemaVersion: 1;
   id: string;
@@ -29,8 +43,8 @@ export interface PluginManifest {
   name: string;
   /** major.minor.patch without leading zeros, at most 32 characters. */
   version: string;
-  /** 1 keeps the original contract; 2 adds map/catalog/actions, fill layout and location.read. */
-  apiVersion: 1 | 2;
+  /** 1 keeps the original contract; 2 adds map/catalog/actions, fill layout and location.read; 3 adds aiTools. */
+  apiVersion: 1 | 2 | 3;
   entry: 'main.js';
   /** 1..2000 UTF-16 code units; author/license each 1..128. */
   description: string;
@@ -44,6 +58,8 @@ export interface PluginManifest {
   contributions: Contribution[];
   /** At most 32 unique fields. */
   config: ConfigField[];
+  /** apiVersion 3 only. At most 16 AI-native tool declarations. */
+  aiTools?: AiToolDeclaration[];
 }
 export interface LocationFix {
   latitude: number;
@@ -93,11 +109,17 @@ export interface ActionRequest {
   target?: string;
 }
 export interface PluginResult { state: Json; view: PluginView }
+export interface AiToolRequest {
+  name: string;
+  arguments: { [key: string]: Json };
+}
 export interface LuotopiaPlugin {
-  apiVersion: 1 | 2;
+  apiVersion: 1 | 2 | 3;
   activate?(context: PluginContext): void | Promise<void>;
   render(request: RenderRequest, context: PluginContext): PluginResult | Promise<PluginResult>;
   onAction(request: ActionRequest, context: PluginContext): PluginResult | Promise<PluginResult>;
+  /** apiVersion 3 only. Must return a JSON value that becomes the tool result. */
+  aiTool?(request: AiToolRequest, context: PluginContext): Json | Promise<Json>;
   deactivate?(): void | Promise<void>;
 }
 export interface PluginView {

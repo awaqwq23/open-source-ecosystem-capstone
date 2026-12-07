@@ -1,7 +1,7 @@
 // @ts-check
 /** @type {import('../../../plugin/luotopia-plugin-sdk/index').LuotopiaPlugin} */
 globalThis.luotopiaPlugin = {
-  apiVersion: 1,
+  apiVersion: 3,
   render(request, context) {
     if (context.viewId === 'preferences') {
       return { state: null, view: { title: '学习统计设置', nodes: [
@@ -15,17 +15,30 @@ globalThis.luotopiaPlugin = {
   onAction(request, context) {
     if (context.viewId !== 'main' || request.actionId !== 'sum') throw new Error('INVALID_INPUT');
     const raw = request.input.minutes;
-    if (typeof raw !== 'string' || raw.length > 500) {
+    try {
+      const total = parseMinutes(raw);
+      return makeView(raw, '合计 ' + total + ' 分钟；目标 ' + context.config.targetMinutes + ' 分钟');
+    } catch {
       return makeView(typeof raw === 'string' ? raw : '', '每项必须是0到1440的整数，最多100项、500字符。');
     }
-    const parts = raw.split(',').map(value => value.trim());
-    if (parts.length > 100 || !parts.every(value => /^\d{1,4}$/.test(value) && Number(value) <= 1440)) {
-      return makeView(raw, '每项必须是0到1440的整数，最多100项、500字符。');
-    }
-    const total = parts.reduce((sum, value) => sum + Number(value), 0);
-    return makeView(raw, '合计 ' + total + ' 分钟；目标 ' + context.config.targetMinutes + ' 分钟');
+  },
+  aiTool(request, context) {
+    if (request.name !== 'summarize') throw new Error('INVALID_INPUT');
+    const total = parseMinutes(request.arguments.minutes);
+    const target = context.config.targetMinutes;
+    return { total_minutes: total, target_minutes: target, difference: total - target };
   }
 };
+
+/** @param {unknown} raw @returns {number} */
+function parseMinutes(raw) {
+  if (typeof raw !== 'string' || raw.length > 500) throw new Error('INVALID_INPUT');
+  const parts = raw.split(',').map(value => value.trim());
+  if (parts.length > 100 || !parts.every(value => /^\d{1,4}$/.test(value) && Number(value) <= 1440)) {
+    throw new Error('INVALID_INPUT');
+  }
+  return parts.reduce((sum, value) => sum + Number(value), 0);
+}
 
 /** @param {string} value @param {string} message @returns {import('../../../plugin/luotopia-plugin-sdk/index').PluginResult} */
 function makeView(value, message) {

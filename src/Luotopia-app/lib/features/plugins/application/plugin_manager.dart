@@ -49,6 +49,7 @@ class PluginManager extends ChangeNotifier {
     'schema': 1,
     'revision': 0,
     'disabled': <String>[],
+    'aiWrites': <String>[],
     'removedSystem': <String>[],
     'hidden': <String>[],
     'external': <String, dynamic>{},
@@ -312,10 +313,27 @@ class PluginManager extends ChangeNotifier {
     final disabled = s['disabled'] as List;
     disabled.remove(id);
     if (!enabled) disabled.add(id);
+    if (!enabled) (s['aiWrites'] as List).remove(id);
+    _bump(s, id);
+  });
+
+  bool aiWritesAllowed(String id) => _list('aiWrites').contains(id);
+
+  Future<void> setAiWritesAllowed(String id, bool allowed) => _mutate((s) {
+    final manifest = details(id).manifest;
+    requirePlugin(
+      manifest != null && manifest.aiTools.any((tool) => !tool.readOnly),
+      '该插件没有 AI 写工具',
+      'INVALID_INPUT',
+    );
+    final writes = s['aiWrites'] as List;
+    writes.remove(id);
+    if (allowed) writes.add(id);
     _bump(s, id);
   });
   Future<void> uninstall(String id, {bool deleteData = false}) => _mutate((s) {
     final previous = details(id);
+    (s['aiWrites'] as List).remove(id);
     if (details(id).source == PluginSource.external) {
       (s['retainedPackages'] as Map)[id] = {
         'id': id,

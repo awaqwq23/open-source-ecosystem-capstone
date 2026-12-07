@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:luotopia/features/luotopia_auth/data/luotopia_auth_repository.dart';
+import 'package:luotopia/features/openclaw/domain/ai_tool_models.dart';
 import 'package:luotopia/features/openclaw/domain/openclaw_models.dart';
 
 class OpenClawApi {
@@ -157,6 +158,120 @@ class OpenClawApi {
         )
         .timeout(_timeout);
     await _decodeResponse(response);
+  }
+
+  Future<void> putAppToolCatalog(
+    String token,
+    List<AiToolDescriptor> tools,
+  ) async {
+    final response = await _client
+        .put(
+          _uri('/app-tools/catalog'),
+          headers: _headers(token),
+          body: jsonEncode({
+            'tools': [for (final tool in tools) tool.toJson()],
+          }),
+        )
+        .timeout(_timeout);
+    await _decodeResponse(response);
+  }
+
+  Future<void> postAppToolResult(
+    String token, {
+    required String requestId,
+    required bool isError,
+    Object? content,
+    String message = '',
+  }) async {
+    final response = await _client
+        .post(
+          _uri('/app-tools/results'),
+          headers: _headers(token),
+          body: jsonEncode({
+            'request_id': requestId,
+            'is_error': isError,
+            'content': content,
+            'message': message,
+          }),
+        )
+        .timeout(_timeout);
+    await _decodeResponse(response);
+  }
+
+  Stream<OpenClawAppToolEvent> streamAppToolCalls(String token) async* {
+    final request = http.Request('GET', _uri('/app-tools/stream'));
+    request.headers['Authorization'] = 'Bearer $token';
+    request.headers['Accept'] = 'text/event-stream';
+    final response = await _client.send(request);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (response.statusCode == 403) {
+        throw const OpenClawApiException('尚未授权小珞.bot 使用武大会话');
+      }
+      throw const OpenClawApiException('小珞.bot 工具通道连接失败');
+    }
+    var buffer = '';
+    await for (final chunk in response.stream.transform(utf8.decoder)) {
+      buffer += chunk;
+      var boundary = buffer.indexOf('\n\n');
+      while (boundary >= 0) {
+        final block = buffer.substring(0, boundary);
+        buffer = buffer.substring(boundary + 2);
+        final event = _parseAppToolSseBlock(block);
+        if (event != null) {
+          yield event;
+        }
+        boundary = buffer.indexOf('\n\n');
+      }
+    }
+  }
+
+  OpenClawAppToolEvent? _parseAppToolSseBlock(String block) {
+    var event = 'message';
+    final dataLines = <String>[];
+    for (final line in block.split('\n')) {
+      if (line.startsWith('event:')) {
+        event = line.substring('event:'.length).trim();
+      } else if (line.startsWith('data:')) {
+        dataLines.add(line.substring('data:'.length).trim());
+      }
+    }
+    if (dataLines.isEmpty) {
+      return null;
+    }
+    Map<String, dynamic>? decoded;
+    try {
+      final parsed = jsonDecode(dataLines.join('\n'));
+      if (parsed is Map<String, dynamic>) {
+        decoded = parsed;
+      }
+    } on FormatException {
+      return null;
+    }
+    if (decoded == null) {
+      return null;
+    }
+    switch (event) {
+      case 'tool_call':
+        final requestId = decoded['request_id'] as String? ?? '';
+        final tool = decoded['tool'] as String? ?? '';
+        if (requestId.isEmpty || tool.isEmpty) {
+          return null;
+        }
+        final rawArguments = decoded['arguments'];
+        return OpenClawAppToolCall(
+          requestId: requestId,
+          tool: tool,
+          arguments: rawArguments is Map<String, dynamic>
+              ? rawArguments
+              : const {},
+          deadline: DateTime.tryParse(decoded['deadline'] as String? ?? ''),
+        );
+      case 'tool_cancel':
+        final requestId = decoded['request_id'] as String? ?? '';
+        return requestId.isEmpty ? null : OpenClawAppToolCancel(requestId);
+      default:
+        return null;
+    }
   }
 
   Stream<OpenClawStreamEvent> streamConversation(

@@ -83,10 +83,37 @@ async function handleAction(request, context) {
 }
 
 globalThis.luotopiaPlugin = {
-  apiVersion: 1,
+  apiVersion: 3,
   async render(request, context) {
     try { return page((await context.host.storage.get(storageKey)) || [], false); }
     catch (_) { return page([], false, "读取失败，请点击查看已保存记录重试。"); }
+  },
+  async aiTool(request, context) {
+    if (request.name !== "stats") throw new Error("INVALID_INPUT");
+    const records = (await context.host.storage.get(storageKey)) || [];
+    const nameFilter = typeof request.arguments.name === "string" ? request.arguments.name.trim() : "";
+    const totals = new Map();
+    for (const record of records) {
+      const group = totals.get(record.name) || {count: 0, sum: 0, bands: [0, 0, 0, 0, 0]};
+      const score = Number(record.value);
+      group.count += 1;
+      group.sum += score;
+      group.bands[score < 60 ? 0 : score < 70 ? 1 : score < 80 ? 2 : score < 90 ? 3 : 4] += 1;
+      totals.set(record.name, group);
+    }
+    const items = Array.from(totals, ([name, group]) => ({
+      name,
+      samples: group.count,
+      average: Number((group.sum / group.count).toFixed(2)),
+      bands: {
+        under60: group.bands[0],
+        from60: group.bands[1],
+        from70: group.bands[2],
+        from80: group.bands[3],
+        from90: group.bands[4]
+      }
+    })).filter(item => !nameFilter || item.name.includes(nameFilter));
+    return {items, total_records: records.length};
   },
   onAction(request, context) {
     if (request.actionId === "details") {

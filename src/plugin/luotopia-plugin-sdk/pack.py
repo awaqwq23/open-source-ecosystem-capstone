@@ -43,8 +43,8 @@ def text(value, maximum, empty=False):
 def validate_manifest(m):
     require(isinstance(m, dict), 'manifest must be an object')
     fields = {'schemaVersion', 'id', 'name', 'version', 'apiVersion', 'entry', 'description', 'author', 'license', 'permissions', 'networkHosts', 'views', 'contributions', 'config'}
-    require(set(m) == fields, 'missing or unknown manifest field')
-    require(type(m['schemaVersion']) is int and m['schemaVersion'] == 1 and type(m['apiVersion']) is int and m['apiVersion'] in (1, 2), 'unsupported schema/API')
+    require(fields <= set(m) and set(m) <= fields | {'aiTools'}, 'missing or unknown manifest field')
+    require(type(m['schemaVersion']) is int and m['schemaVersion'] == 1 and type(m['apiVersion']) is int and m['apiVersion'] in (1, 2, 3), 'unsupported schema/API')
     identity = m['id']
     require(isinstance(identity, str) and len(identity) <= 96 and re.fullmatch(r'[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+', identity), 'invalid plugin ID')
     require(not identity.startswith('luotopia.'), 'reserved plugin ID')
@@ -103,6 +103,24 @@ def validate_manifest(m):
             require(all(isinstance(o, dict) and set(o) == {'value', 'label'} and all(text(v, 128) for v in o.values()) for o in options), 'invalid choice option')
             values = unique_strings([o['value'] for o in options])
             require(isinstance(default, str) and default in values, 'invalid choice default')
+    ai_tools = m['aiTools'] if 'aiTools' in m else []
+    require(isinstance(ai_tools, list) and len(ai_tools) <= 16, 'aiTools count must be 0..16')
+    require(not ai_tools or m['apiVersion'] >= 3, 'aiTools requires apiVersion 3')
+    ai_ids = set()
+    for tool in ai_tools:
+        require(isinstance(tool, dict), 'aiTool must be object')
+        required = {'id', 'title', 'description'}
+        require(required <= set(tool) and set(tool) <= required | {'input', 'readOnly', 'timeoutMs'}, 'unknown/missing aiTool field')
+        require(isinstance(tool['id'], str) and re.fullmatch(LOCAL_ID, tool['id']) and tool['id'] not in ai_ids, 'invalid/duplicate aiTool ID')
+        ai_ids.add(tool['id'])
+        require(text(tool['title'], 64) and text(tool['description'], 500), 'invalid aiTool metadata')
+        schema = tool.get('input', {})
+        require(isinstance(schema, dict), 'aiTool input must be an object')
+        require(len(json.dumps(schema, ensure_ascii=False).encode('utf-8')) <= 16 * 1024, 'aiTool input schema too large')
+        require(not schema or schema.get('type') == 'object', 'aiTool input schema must be an object schema')
+        require(isinstance(tool.get('readOnly', True), bool), 'aiTool readOnly must be boolean')
+        timeout = tool.get('timeoutMs', 15000)
+        require(type(timeout) is int and 1000 <= timeout <= 60000, 'aiTool timeoutMs must be 1000..60000')
 
 
 def object_pairs(pairs):

@@ -21,6 +21,36 @@ export type ConversationBinding = {
 };
 
 const sessionBindings = new Map<string, ConversationBinding>();
+const toolHintCache = new Map<string, { text: string; at: number }>();
+const TOOL_HINT_TTL_MS = 60_000;
+
+async function appToolHint(client: LuotopiaClient, userId: string): Promise<string> {
+  const cached = toolHintCache.get(userId);
+  const now = Date.now();
+  if (cached && now - cached.at < TOOL_HINT_TTL_MS) {
+    return cached.text;
+  }
+  let text = "";
+  try {
+    const tools = await client.listAppTools(userId);
+    if (tools.length > 0) {
+      const names = tools
+        .slice(0, 40)
+        .map((tool) => (tool.title ? `${tool.name}（${tool.title}）` : tool.name))
+        .join("、");
+      text =
+        `【App 工具】可调用 luotopia_app_tools 查看完整目录与参数 schema，` +
+        `再用 luotopia_app_call 传入 tool 与 arguments 调用。当前可用：${names}`;
+      if (text.length > 600) {
+        text = `${text.slice(0, 597)}...`;
+      }
+    }
+  } catch {
+    text = "";
+  }
+  toolHintCache.set(userId, { text, at: now });
+  return text;
+}
 
 export function bindingForSession(sessionKey?: string): ConversationBinding | undefined {
   if (!sessionKey) {
@@ -188,6 +218,8 @@ async function dispatchInbound(params: {
     >
   )({ cfg, route });
   const timestamp = Date.now();
+  const toolHint = await appToolHint(client, message.userId);
+  const bodyForAgent = toolHint ? `${toolHint}\n\n${message.text}` : message.text;
   const envelope = envelopeBuilder({
     channel: "Luotopia",
     from: message.sender,
@@ -214,7 +246,7 @@ async function dispatchInbound(params: {
     reply: { to: message.sender, originatingTo: message.sender },
     message: {
       body: envelope,
-      bodyForAgent: message.text,
+      bodyForAgent,
       rawBody: message.text,
       commandBody: message.text,
     },

@@ -10,9 +10,13 @@ import (
 	"strings"
 	"time"
 
+	infoapp "github.com/openwhu/luotopia/server/internal/modules/info/app"
+	infodomain "github.com/openwhu/luotopia/server/internal/modules/info/domain"
 	coursereviewapp "github.com/openwhu/luotopia/server/internal/modules/sub_apps/course_review/app"
 	coursereviewdomain "github.com/openwhu/luotopia/server/internal/modules/sub_apps/course_review/domain"
 	schoolapp "github.com/openwhu/luotopia/server/internal/modules/sub_apps/school_timetable/app"
+	studymaterialsapp "github.com/openwhu/luotopia/server/internal/modules/sub_apps/study-materials/app"
+	studymaterialsdomain "github.com/openwhu/luotopia/server/internal/modules/sub_apps/study-materials/domain"
 	notiapp "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/notification/app"
 	notidomain "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/notification/domain"
 	weatherapp "github.com/openwhu/luotopia/server/internal/modules/push-and-pull/weather/app"
@@ -29,13 +33,16 @@ type ToolError struct {
 func (e *ToolError) Error() string { return e.Message }
 
 const (
-	ErrCodeLoginRequired      = "login_required"
-	ErrCodePermissionDenied   = "permission_denied"
-	ErrCodeInvalidArgument    = "invalid_argument"
-	ErrCodeNotFound           = "not_found"
+	ErrCodeLoginRequired       = "login_required"
+	ErrCodePermissionDenied    = "permission_denied"
+	ErrCodeInvalidArgument     = "invalid_argument"
+	ErrCodeNotFound            = "not_found"
 	ErrCodeUpstreamUnavailable = "upstream_unavailable"
-	ErrCodeTimeout            = "timeout"
-	ErrCodeInternal           = "internal_error"
+	ErrCodeTimeout             = "timeout"
+	ErrCodeInternal            = "internal_error"
+	ErrCodeAppOffline          = "app_offline"
+	ErrCodeAppTimeout          = "app_timeout"
+	ErrCodeAppError            = "app_error"
 )
 
 func invalidArgument(message string) *ToolError {
@@ -48,11 +55,14 @@ func internalError(message string) *ToolError {
 
 // ToolDeps 是校园工具依赖的现有模块服务。
 type ToolDeps struct {
-	Weather      *weatherapp.Service
-	Notifications *notiapp.Service
-	School       *schoolapp.Service
-	CourseReview *coursereviewapp.Service
-	WHU          *whufetch.Client
+	Weather        *weatherapp.Service
+	Notifications  *notiapp.Service
+	School         *schoolapp.Service
+	CourseReview   *coursereviewapp.Service
+	Info           *infoapp.Service
+	StudyMaterials *studymaterialsapp.Service
+	AppTools       *AppToolService
+	WHU            *whufetch.Client
 }
 
 type toolHandler func(ctx context.Context, userID string, params map[string]any) (any, *ToolError)
@@ -70,6 +80,17 @@ func NewToolRegistry(deps ToolDeps, repo *infra.Repository, log *slog.Logger, al
 	registry := &ToolRegistry{repo: repo, deps: deps, log: log, allowWrites: allowWrites, handlers: map[string]toolHandler{}}
 	registry.register("weather_current", registry.weatherCurrent)
 	registry.register("notifications_list", registry.notificationsList)
+	registry.register("agenda_list_items", registry.agendaListItems)
+	registry.register("timetable_list", registry.timetableList)
+	registry.register("timetable_courses", registry.timetableCourses)
+	registry.register("info_list_feeds", registry.infoListFeeds)
+	registry.register("info_list_articles", registry.infoListArticles)
+	registry.register("info_get_article", registry.infoGetArticle)
+	registry.register("study_materials_overview", registry.studyMaterialsOverview)
+	registry.register("study_materials_courses", registry.studyMaterialsCourses)
+	registry.register("study_materials_entries", registry.studyMaterialsEntries)
+	registry.register("study_materials_entry", registry.studyMaterialsEntry)
+	registry.register("study_materials_search", registry.studyMaterialsSearch)
 	registry.register("school_timetable_search_courses", registry.schoolTimetableSearch)
 	registry.register("course_review_subject", registry.courseReviewSubject)
 	registry.register("course_review_list_reviews", registry.courseReviewListReviews)
@@ -174,6 +195,296 @@ func (r *ToolRegistry) notificationsList(ctx context.Context, _ string, params m
 		}
 	}
 	return map[string]any{"total": total, "items": result}, nil
+}
+
+func mapInfoError(err error) *ToolError {
+	switch {
+	case errors.Is(err, infodomain.ErrNotFound):
+		return &ToolError{Code: ErrCodeNotFound, Message: "信息源或文章不存在。"}
+	case errors.Is(err, infodomain.ErrInvalidCursor),
+		errors.Is(err, infodomain.ErrInvalidSourceArgument):
+		return invalidArgument("信息源查询参数无效。")
+	default:
+		return internalError("信息源服务异常。")
+	}
+}
+
+func mapStudyMaterialsError(err error) *ToolError {
+	switch {
+	case errors.Is(err, studymaterialsdomain.ErrNotFound):
+		return &ToolError{Code: ErrCodeNotFound, Message: "学习资料不存在。"}
+	case errors.Is(err, studymaterialsapp.ErrInvalidPath):
+		return invalidArgument("学习资料路径无效。")
+	case errors.Is(err, studymaterialsapp.ErrStorageDisabled):
+		return &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "学习资料存储未配置。"}
+	default:
+		return internalError("学习资料服务异常。")
+	}
+}
+
+func (r *ToolRegistry) infoListFeeds(ctx context.Context, _ string, _ map[string]any) (any, *ToolError) {
+	if r.deps.Info == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "信息源模块未启用。"}
+	}
+	feeds, err := r.deps.Info.ListFeeds(ctx)
+	if err != nil {
+		return nil, mapInfoError(err)
+	}
+	return map[string]any{"items": feeds, "count": len(feeds)}, nil
+}
+
+func (r *ToolRegistry) infoListArticles(ctx context.Context, _ string, params map[string]any) (any, *ToolError) {
+	if r.deps.Info == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "信息源模块未启用。"}
+	}
+	feedID := strings.TrimSpace(paramString(params, "feed_id"))
+	platform := strings.TrimSpace(paramString(params, "platform"))
+	query := paramString(params, "q")
+	cursor := paramString(params, "cursor")
+	limit := clamp(paramInt(params, "limit", 20), 1, 50)
+	if feedID != "" {
+		items, next, err := r.deps.Info.ListFeedArticles(ctx, feedID, query, cursor, limit)
+		if err != nil {
+			return nil, mapInfoError(err)
+		}
+		return map[string]any{"feed_id": feedID, "items": items, "next_cursor": next}, nil
+	}
+	items, next, err := r.deps.Info.ListTimeline(ctx, platform, query, cursor, limit)
+	if err != nil {
+		return nil, mapInfoError(err)
+	}
+	return map[string]any{"platform": platform, "items": items, "next_cursor": next}, nil
+}
+
+func (r *ToolRegistry) infoGetArticle(ctx context.Context, _ string, params map[string]any) (any, *ToolError) {
+	if r.deps.Info == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "信息源模块未启用。"}
+	}
+	articleID := int64(paramInt(params, "article_id", 0))
+	if articleID <= 0 {
+		return nil, invalidArgument("缺少 article_id。")
+	}
+	article, err := r.deps.Info.GetArticle(ctx, articleID)
+	if err != nil {
+		return nil, mapInfoError(err)
+	}
+	return article, nil
+}
+
+func (r *ToolRegistry) studyMaterialsOverview(ctx context.Context, _ string, _ map[string]any) (any, *ToolError) {
+	if r.deps.StudyMaterials == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "学习资料模块未启用。"}
+	}
+	overview, err := r.deps.StudyMaterials.Overview(ctx)
+	if err != nil {
+		return nil, mapStudyMaterialsError(err)
+	}
+	return overview, nil
+}
+
+func (r *ToolRegistry) studyMaterialsCourses(ctx context.Context, _ string, params map[string]any) (any, *ToolError) {
+	if r.deps.StudyMaterials == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "学习资料模块未启用。"}
+	}
+	offset := paramInt(params, "offset", 0)
+	if offset < 0 {
+		offset = 0
+	}
+	limit := clamp(paramInt(params, "limit", 20), 1, 50)
+	courses, hasMore, err := r.deps.StudyMaterials.ListCourses(
+		ctx,
+		paramString(params, "category"),
+		paramString(params, "q"),
+		offset,
+		limit,
+	)
+	if err != nil {
+		return nil, mapStudyMaterialsError(err)
+	}
+	return map[string]any{
+		"courses": courses, "count": len(courses), "has_more": hasMore,
+		"offset": offset, "limit": limit,
+	}, nil
+}
+
+func (r *ToolRegistry) studyMaterialsEntries(ctx context.Context, _ string, params map[string]any) (any, *ToolError) {
+	if r.deps.StudyMaterials == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "学习资料模块未启用。"}
+	}
+	courseID := strings.TrimSpace(paramString(params, "course_id"))
+	if courseID == "" {
+		return nil, invalidArgument("缺少 course_id。")
+	}
+	entries, err := r.deps.StudyMaterials.ListEntries(ctx, courseID, paramString(params, "parent"))
+	if err != nil {
+		return nil, mapStudyMaterialsError(err)
+	}
+	return map[string]any{"course_id": courseID, "items": entries, "count": len(entries)}, nil
+}
+
+func (r *ToolRegistry) studyMaterialsEntry(ctx context.Context, _ string, params map[string]any) (any, *ToolError) {
+	if r.deps.StudyMaterials == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "学习资料模块未启用。"}
+	}
+	courseID := strings.TrimSpace(paramString(params, "course_id"))
+	path := strings.TrimSpace(paramString(params, "path"))
+	if courseID == "" || path == "" {
+		return nil, invalidArgument("需要 course_id 与 path。")
+	}
+	entry, err := r.deps.StudyMaterials.GetEntry(ctx, courseID, path)
+	if err != nil {
+		return nil, mapStudyMaterialsError(err)
+	}
+	return entry, nil
+}
+
+func (r *ToolRegistry) studyMaterialsSearch(ctx context.Context, _ string, params map[string]any) (any, *ToolError) {
+	if r.deps.StudyMaterials == nil {
+		return nil, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "学习资料模块未启用。"}
+	}
+	query := strings.TrimSpace(paramString(params, "q"))
+	if query == "" {
+		return nil, invalidArgument("缺少 q。")
+	}
+	result, err := r.deps.StudyMaterials.Search(
+		ctx,
+		query,
+		paramString(params, "category"),
+		clamp(paramInt(params, "limit", 20), 1, 50),
+	)
+	if err != nil {
+		return nil, mapStudyMaterialsError(err)
+	}
+	return result, nil
+}
+
+var campusZone = time.FixedZone("CST", 8*3600)
+
+func (r *ToolRegistry) syncEnabled(ctx context.Context, userID string) (bool, *ToolError) {
+	if r.repo == nil {
+		return false, &ToolError{Code: ErrCodeUpstreamUnavailable, Message: "同步模块未启用。"}
+	}
+	enabled, err := r.repo.SyncEnabled(ctx, userID)
+	if err != nil {
+		return false, internalError("读取同步状态失败。")
+	}
+	return enabled, nil
+}
+
+// appFallback 在服务端没有同步数据时，把同一模块的读取委托给 App 本地工具。
+func (r *ToolRegistry) appFallback(ctx context.Context, userID, tool string, params map[string]any) (any, *ToolError) {
+	if r.deps.AppTools == nil {
+		return nil, &ToolError{
+			Code:    ErrCodePermissionDenied,
+			Message: "该账号未开通跨端同步，且 App 工具桥未启用。",
+		}
+	}
+	return r.deps.AppTools.Invoke(ctx, userID, tool, params)
+}
+
+func (r *ToolRegistry) agendaListItems(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	enabled, toolErr := r.syncEnabled(ctx, userID)
+	if toolErr != nil {
+		return nil, toolErr
+	}
+	if !enabled {
+		return r.appFallback(ctx, userID, "app_agenda_list", params)
+	}
+	from, err := parseAgendaTime(paramString(params, "from"), false)
+	if err != nil {
+		return nil, invalidArgument("from 时间格式应为 RFC3339 或 YYYY-MM-DD。")
+	}
+	to, err := parseAgendaTime(paramString(params, "to"), true)
+	if err != nil {
+		return nil, invalidArgument("to 时间格式应为 RFC3339 或 YYYY-MM-DD。")
+	}
+	itemType := strings.TrimSpace(paramString(params, "type"))
+	if itemType != "" && itemType != "task" && itemType != "schedule" && itemType != "memo" && itemType != "course" {
+		return nil, invalidArgument("type 必须是 task、schedule、memo 或 course。")
+	}
+	completed, hasCompleted := params["completed"].(bool)
+	var completedPtr *bool
+	if hasCompleted {
+		completedPtr = &completed
+	}
+	items, err := r.repo.ListAgendaItems(ctx, userID, infra.AgendaItemQuery{
+		Type:      itemType,
+		From:      from,
+		To:        to,
+		Completed: completedPtr,
+		Limit:     clamp(paramInt(params, "limit", 50), 1, 100),
+	})
+	if err != nil {
+		return nil, internalError("读取清单失败。")
+	}
+	return map[string]any{"items": items, "count": len(items)}, nil
+}
+
+func (r *ToolRegistry) timetableList(ctx context.Context, userID string, _ map[string]any) (any, *ToolError) {
+	enabled, toolErr := r.syncEnabled(ctx, userID)
+	if toolErr != nil {
+		return nil, toolErr
+	}
+	if !enabled {
+		return r.appFallback(ctx, userID, "app_timetable_list", map[string]any{})
+	}
+	items, err := r.repo.ListTimetables(ctx, userID)
+	if err != nil {
+		return nil, internalError("读取课表列表失败。")
+	}
+	return map[string]any{"items": items, "count": len(items)}, nil
+}
+
+func (r *ToolRegistry) timetableCourses(ctx context.Context, userID string, params map[string]any) (any, *ToolError) {
+	enabled, toolErr := r.syncEnabled(ctx, userID)
+	if toolErr != nil {
+		return nil, toolErr
+	}
+	if !enabled {
+		return r.appFallback(ctx, userID, "app_timetable_courses", params)
+	}
+	from, err := parseAgendaTime(paramString(params, "from"), false)
+	if err != nil {
+		return nil, invalidArgument("from 时间格式应为 RFC3339 或 YYYY-MM-DD。")
+	}
+	to, err := parseAgendaTime(paramString(params, "to"), true)
+	if err != nil {
+		return nil, invalidArgument("to 时间格式应为 RFC3339 或 YYYY-MM-DD。")
+	}
+	timetableID := strings.TrimSpace(paramString(params, "timetable_id"))
+	items, err := r.repo.ListCourseItems(ctx, userID, infra.AgendaItemQuery{
+		From:        from,
+		To:          to,
+		TimetableID: timetableID,
+		Limit:       clamp(paramInt(params, "limit", 100), 1, 300),
+	})
+	if err != nil {
+		return nil, internalError("读取课表课程失败。")
+	}
+	return map[string]any{
+		"timetable_id": timetableID,
+		"items":        items,
+		"count":        len(items),
+	}, nil
+}
+
+func parseAgendaTime(raw string, endOfDay bool) (*time.Time, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	if parsed, err := time.Parse(time.RFC3339, raw); err == nil {
+		utc := parsed.UTC()
+		return &utc, nil
+	}
+	if parsed, err := time.ParseInLocation("2006-01-02", raw, campusZone); err == nil {
+		if endOfDay {
+			parsed = parsed.Add(24 * time.Hour)
+		}
+		utc := parsed.UTC()
+		return &utc, nil
+	}
+	return nil, fmt.Errorf("invalid time %q", raw)
 }
 
 func (r *ToolRegistry) latestSchoolTermKey(ctx context.Context) string {
