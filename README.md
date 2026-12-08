@@ -1,41 +1,36 @@
-# Luotopia 课程大作业
+# Luotopia
 
-**开发外部插件**　从[插件开发指南](docs/plugins/DEVELOPMENT.md)开始，跟着示例在 Android 中打开自己的第一张校园卡片。查字段、权限和调用时机，请看 [SPI v1 接口手册](docs/plugins/API-REFERENCE.md)。
+Luotopia 是面向高校学生的校园工具应用，本次课程项目在开源仓库 [Enchograph/Luotopia](https://github.com/Enchograph/Luotopia)（基线提交 `e40a726`）之上构建了完整的插件扩展体系。如需开发外部插件，可查阅[插件开发指南](docs/plugins/DEVELOPMENT.md)与 [SPI v1 接口手册](docs/plugins/API-REFERENCE.md)。
 
 ## 用户、场景与范围
 
-学生在校园页选择需要的工具，例如导入学习统计插件后，输入两段学习时间 30 和 45，可查看合计 75 分钟。安装前，校园页保留原有工具；安装后新增学习统计入口。输入非法时，页面显示校验提示。
+**目标用户与核心流程**：高校学生日常使用课表、校园卡片、设置项与插件广场管理校园工具。以离线学习统计插件为例，学生在插件广场导入 `study-time-1.0.0.luoplugin`，经宿主校验、权限确认与试运行后，校园页随即出现“学习统计”入口；输入 `30,45`，插件计算并显示 `合计 75 分钟；目标 120 分钟`，输入负数或非法字符时直接弹出范围校验提示。
 
-本轮在原 Flutter App 中实现统一插件机制，覆盖导航大模块（navigation）、校园卡片（campusCard）、设置功能行（settingsRow）。内置功能继续复用原生页面和业务服务；Android 可导入独立 JavaScript 插件包，经预览、授权、试运行后生效，无需因导入、启用或停用重新打包宿主。其他平台保留原内置功能和插件管理，外部执行返回 UNSUPPORTED_RUNTIME。
+**基础能力与扩展能力**：
+- **已有起点与基础能力**：继承自 `Enchograph/Luotopia`（`e40a726`），保留课表查询、日程清单、校园论坛、天气展示、账户与数据备份等原生功能。
+- **本次新增扩展能力**：新增统一插件管理体系与插件广场（发现、已安装、系统功能），开放导航栏（`navigation`）、校园卡片（`campusCard`）、设置行（`settingsRow`）三处贡献点，提供独立 SDK 与 Android 端 QuickJS 运行时，并交付餐品选择、番茄钟、校园记账、作业清单、课表空档、学习统计等插件。
+- **本次边界**：非 Android 平台暂不开放外部脚本执行（调用时返回 `UNSUPPORTED_RUNTIME`）；不改动原有账号、教务、AI 与 SQLite 核心业务表结构；备份文件不包含外部插件脚本与执行授权。
 
-本仓库是 [Enchograph/Luotopia](https://github.com/Enchograph/Luotopia) 的课程 fork，基线为 `e40a726`，可通过[课程仓库](https://github.com/awaqwq23/open-source-ecosystem-capstone)访问。实现位置、使用步骤和验收记录见[插件实现与验收说明](docs/plugins/IMPLEMENTATION.md)，已在 Android 35 独立模拟器上验证同一 APK 导入并运行外部插件。
+**仓库与文档入口**：
+- 源码仓库：[awaqwq23/open-source-ecosystem-capstone](https://github.com/awaqwq23/open-source-ecosystem-capstone)（公开完整版 `main` 源码提交 `eca9a3398c3decef768c52bea00856208d64fc20`；课程包采用独立的精简快照与本地标签 `course-group2-app-slim`）。
+- 系统设计文档：[docs/Luotopia.docx](docs/Luotopia.docx)（补充协议与实现记录见 [SPI v1 规范](docs/plugins/SPI-v1.md)与[插件实现与验收说明](docs/plugins/IMPLEMENTATION.md)）。
 
-当前设计见[系统设计文档](docs/Luotopia.docx)和 [SPI](docs/plugins/SPI-v1.md)。历史 CSV 样例保留为旧方案资料。
+## 课程精简包范围
 
-```text
-project/                        仓库根目录
-├─ .git/
-├─ README.md
-├─ LICENSE
-├─ .gitignore
-├─ docs/Luotopia.docx
-├─ src/
-│  ├─ Luotopia-app/             Flutter 客户端、测试与依赖
-│  ├─ Luotopia-data/            课表和校历数据
-│  ├─ Luotopia-docs/            原项目开发文档
-│  ├─ Luotopia-server/          Go 服务端和部署配置
-│  ├─ Luotopia-tools/           课表抓取、转换和打包工具
-│  ├─ Luotopia-website/         Astro 展示站
-│  ├─ main/                    核心源码入口说明
-│  ├─ plugin/                  独立JS SDK、打包工具与QuickJS仓库补丁
-│  ├─ test/                    测试入口与验收说明
-│  └─ samples/                 学习时长插件示例；另保留旧CSV资料
-└─ .github/workflows/           CI 与手动发布
-```
+本课程精简包仅保留 `src/Luotopia-app` 以及 `src/main`、`src/plugin`、`src/samples`、`src/test` 目录；其余五个 Luotopia 模块未包含在精简包内，如需查看或使用，可通过公开 `main` 分支的完整提交 `eca9a3398c3decef768c52bea00856208d64fc20` 获取。
+
+完整模块永久链接：[Luotopia-data](https://github.com/awaqwq23/open-source-ecosystem-capstone/tree/eca9a3398c3decef768c52bea00856208d64fc20/src/Luotopia-data)、[Luotopia-docs](https://github.com/awaqwq23/open-source-ecosystem-capstone/tree/eca9a3398c3decef768c52bea00856208d64fc20/src/Luotopia-docs)、[Luotopia-server](https://github.com/awaqwq23/open-source-ecosystem-capstone/tree/eca9a3398c3decef768c52bea00856208d64fc20/src/Luotopia-server)、[Luotopia-tools](https://github.com/awaqwq23/open-source-ecosystem-capstone/tree/eca9a3398c3decef768c52bea00856208d64fc20/src/Luotopia-tools)、[Luotopia-website](https://github.com/awaqwq23/open-source-ecosystem-capstone/tree/eca9a3398c3decef768c52bea00856208d64fc20/src/Luotopia-website)。
+
+随包提供的 Git 历史仅保留上海时间 2026-11-01 起的记录，此前历史已截断，但公开仓库中的既有提交与 PR 记录保持不变。历史 CI 检查结果均对应完整版源码，不代表本次精简包已通过相同检查。
 
 ## 快速开始
 
-课程环境为 Flutter 3.38.5（Dart 3.10.4）、JDK 17 和 Android SDK。以下命令从仓库根目录开始执行，使用 PowerShell：
+### 环境要求
+- Flutter `3.38.5`（Dart `3.10.4`）、JDK `17`、Android SDK（构建和运行 App）
+- Node.js `18+` 与 Python `3.10+`（运行独立扩展示例、SDK 打包与校验脚本）
+
+### 本地构建与运行（App）
+在仓库根目录（`project/`）打开 PowerShell，切换至 `src/Luotopia-app` 执行：
 
 ```powershell
 Set-Location src/Luotopia-app
@@ -46,57 +41,102 @@ flutter analyze
 flutter build apk --debug
 ```
 
-在干净目录准备 `.env`，其中只填环境地址等公开示例配置。当前课程制品见 [GitHub v1.2.0 Release](https://github.com/awaqwq23/open-source-ecosystem-capstone/releases/tag/v1.2.0)。 [原项目开发说明](docs/UPSTREAM-DEVELOPMENT.md)
+`.env.example` 仅包含公开示例服务地址，不包含任何真实密钥；如需联调服务端，可参考[原项目开发说明](docs/UPSTREAM-DEVELOPMENT.md)。
 
-独立[学习时长示例](src/samples/plugins/study-time/README.md)同时贡献三个入口，输入 30,45 计算 75 分钟，并通过 preferences 展示目标配置。打包命令见 [SDK 说明](src/plugin/luotopia-plugin-sdk/README.md)。旧 [CSV 合成样例](src/samples/timetable-date-export.json) 只保留为历史资料，未接入 App。开发阶段的本地测试 APK、插件包及摘要见[实现与验收说明](docs/plugins/IMPLEMENTATION.md)。
+### 离线复现核心扩展样例（桌面端）
+无需搭建 Android 环境，在仓库根目录（`project/`）直接运行独立扩展示例：
 
-## 首页课表和教务文件
+```powershell
+node 独立扩展示例/test.mjs
+node 独立扩展示例/run.mjs 30,45
+node 独立扩展示例/run.mjs -1
+```
 
-首页按原作息单独显示 12:15–14:05 的午休，第 6 节从 14:05 开始。在首页长按左侧节次，可以编辑点按前后的文字或移除这一行。在「设置 → 通用」可以恢复移除的行。课程格长按显示编辑、删除或复制；在空格长按可新建课程，或把复制的内容粘贴到选中的日期和时段。
+预期结果：
+- `test.mjs` 全部断言通过；
+- `run.mjs 30,45` 输出 `合计 75 分钟；目标 120 分钟`；
+- `run.mjs -1` 输出 `每项必须是0到1440的整数，最多100项、500字符。`。
 
-新建或编辑课程时，先填课程名、老师、地点和备注。需要批量排课时，设置开学日期，再选择周次、星期和节次。开学日期所在周的周一是第一周的起点，相邻节次合为一次上课，跳开的节次分别排课。
-
-通过「课程方格模式设置 → 课程表管理」导入教务 JSON 文件，或点击课程表右侧的导出按钮分享文件。文件沿用武大教务个人课表的 `kbList`，一条记录可包含课程名 `kcmc`、教师 `xm`、地点 `cdmc`、备注 `bz`、周次 `zcd`、星期 `xqj`、节次 `jcs` 及精确起止时间 `kssj`、`jssj`。导出文件附带第一周周一 `weekOneMonday`；导入时可确认日期并保留原课表。文件交换均在本机完成。
+已验证的签名 APK（内部版本 `1.2.0` / 版本码 `34`，复用原件）见 [GitHub Release v1.2.0](https://github.com/awaqwq23/open-source-ecosystem-capstone/releases/tag/v1.2.0)，发行包运行方式与 SHA-256 核对命令见并列发布的 [../release/RELEASE.md](../release/RELEASE.md)。
 
 ## 核心与扩展
 
-主页、校园和设置属于受保护的核心导航，账户、通用设置、备份和插件管理始终可达；清单、论坛、AI 及其他可选扩展可在允许范围内调整。身份与路由由稳定 ID 决定，修改显示名不影响原有功能；隐藏单个入口与停用/卸载整个插件分别处理。
+宿主应用固定保留“课表、校园、插件广场、我的”四个底部核心入口，页面身份和路由由稳定 ID 绑定，修改显示名称、隐藏单个入口与停用/卸载插件互不干扰。系统分层、依赖方向与 SPI 接口细节见[系统设计文档](docs/Luotopia.docx)第 3–5 章。
 
-外部插件包固定包含 manifest.json、main.js、LICENSE.txt 三个文件，通过 SDK 的 Python 标准库工具生成 `.luoplugin`。宿主校验 JSON 界面与权限，并限制脚本执行和资源占用；备份不包含脚本与执行授权，恢复的数据先封存，同 ID 插件重新导入时仍需确认才可复用。SQLite 与插件文件的失败补偿不等于真实断电下的原子提交。[扩展入口](src/plugin/README.md) · [实现与限制](docs/plugins/IMPLEMENTATION.md)
+**独立扩展打包与接入**：
+- 外部插件包（`.luoplugin`）为标准 ZIP 文件，固定包含 `manifest.json`、`main.js` 和 `LICENSE.txt` 三个 UTF-8 文件。
+- 在仓库根目录使用 Python 标准库即可打包，无需 Flutter 环境：
+
+```powershell
+python src/plugin/luotopia-plugin-sdk/pack.py 独立扩展示例 build/study-time-1.0.0.luoplugin
+```
+
+- 在 Android 端进入“插件广场 -> 导入插件文件”选择 `.luoplugin`，确认权限并通过逐入口试运行后，新入口立即出现在声明位置；在“已安装”页可随时停用或卸载，全程**无需重启或重新打包宿主应用**。
+- 备份恢复时，缺失对应插件包的数据会处于封存状态，重新导入同 ID 插件并经用户确认后可恢复使用。
+
+**核心源码零改动核验方法**：
+仅在独立目录维护插件的三个文件并运行 `pack.py` 生成 `.luoplugin`，导入宿主使用后，在仓库根目录执行 `git status` 与 `git diff src/Luotopia-app`，宿主源码树保持零改动。同理，使用公开 SDK 对校园记账插件打包后，其三项载荷与 APK 内置市场插件完全一致，接入过程未修改宿主核心代码。
 
 ## 测试与检查
 
-在 `src/Luotopia-app/` 下运行 `flutter test`、`flutter analyze` 和 `flutter build apk --debug`；在仓库根目录运行工具测试，命令见 [测试说明](src/test/README.md)。测试覆盖声明、管理、包校验、表单和故障处理；单元测试或工具检查不能替代 Android 端的实际导入、资源释放与原页面截图验收。
+### 测试命令与覆盖范围
+在 `src/Luotopia-app/` 目录执行 App 测试与静态检查，在仓库根目录（`project/`）执行 SDK、插件与工具测试（完整列表见[测试入口说明](src/test/README.md)）：
 
-插件机制早期验收记录中，Flutter 全套 83 项测试、全 App 静态分析及 Android 原生运行时 4 项测试通过；实际 UI 验证与 44 对受控视觉比对的范围和限制见 [实现与验收说明](docs/plugins/IMPLEMENTATION.md)。
+```powershell
+# 1. App 端（执行目录：src/Luotopia-app）
+flutter analyze
+flutter test
 
-可通过 [课程 CI 配置](.github/workflows/course-check.yml) 和 [GitHub 运行记录](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/workflows/course-check.yml) 核对对应提交。历史运行记录不代表本轮提交状态；核验远程 CI 与最终制品时，需记录对应的实际提交和日志。
+# 2. 插件与工具端（执行目录：project 根目录）
+python -B -m unittest discover -v -s src/plugin/luotopia-plugin-sdk/tests
+python -B -m unittest discover -v -s src/test
+node 独立扩展示例/test.mjs
+node src/samples/plugins/school-timetable/test.mjs
+node src/samples/bundled-plugins/test.mjs
+node src/plugin/luotopia-plugin-sdk/tests/bridge-security.mjs
+```
 
-PR 与 `main` 分支的自动 CI 仅保留基础检查，不自动构建 APK；签名打包与真机/设备集成测试仅支持手动触发执行；打 tag 发布时直接复用已构建完成的制品，不重复打包。工作流配置见[签名构建](.github/workflows/release-apk.yml)、[设备集成](.github/workflows/android-campus-cards.yml)和[tag 发布](.github/workflows/publish-tagged-apk.yml)。
+| 测试类别 | 验证内容与关键断言 |
+| :--- | :--- |
+| 正常路径 | 插件清单解析、三处贡献点注册与排序、`study-time` 输入 `30,45` 返回 `75` 分钟、v3/v4 备份导入导出、全校课表增量同步与详情查询 |
+| 边界与失败 | 负数/超长/超项输入拦截、ZIP 路径穿越与超限（5 MiB / 10 MiB）拒绝、JSON 重复键拦截、非 443 端口及内网地址屏蔽、单次调用 15 秒超时隔离与原型污染拦截 |
+| 扩展集成 | 5 个随包真实校园插件及借阅卡边界用例、SDK 打包契约校验、`check_plugin_apk.py` 校验 APK 内置资源与对应发布源码一致、Android 设备 QuickJS 运行时集成测试手动入口（`integration_test/plugin_runtime_test.dart`） |
 
-课程当前选用 GitHub v1.2.0 Release APK（[下载页面](https://github.com/awaqwq23/open-source-ecosystem-capstone/releases/tag/v1.2.0)），对应源码提交为 `45c5856`，GitHub Actions 构建运行编号为 `47840754213`，APK 文件 SHA256 校验值为 `24893c8960696e6af72f339663cd3a84f222ad36acb49c7d401e8f599b97ef80`。历史上基于五张校园卡片的验收结论针对的是旧制品，不等于本次仓库清理后源码的验收结果。
+### 故障注入与恢复演示
+可在本地快速演示测试捕获缺陷的过程：
+1. 在临时副本中打开 `独立扩展示例/main.js`，将第 25 行的 `sum + Number(value)` 改为 `sum - Number(value)`；
+2. 在仓库根目录运行 `node 独立扩展示例/test.mjs`，用例因 `30,45` 计算出 `-75` 而断言失败；
+3. 将运算符改回 `+` 后再次运行 `node 独立扩展示例/test.mjs`，测试恢复通过。
+
+### 基础检查与 CI 状态
+- **基础检查**：Flutter 端执行 `flutter analyze` 与 Dart 格式检查；Go 服务端检查须从上述完整版永久链接取得源码后执行；插件端执行 SDK 单元测试与 `bridge-security.mjs` 安全检查。
+- **CI 配置与结果**：流水线位于 [.github/workflows/course-check.yml](.github/workflows/course-check.yml)、[.github/workflows/release-apk.yml](.github/workflows/release-apk.yml) 和 [.github/workflows/publish-tagged-apk.yml](.github/workflows/publish-tagged-apk.yml)；公开完整版的 PR 与 `main` 自动仅运行服务端与应用源码测试（相关 PR 检查见 [GitHub Actions Run 47858177091](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47858177091)），签名构建与 Android 设备验收改为手动触发。
 
 ## 协作与贡献入口
 
-在 GitHub Issues 或 PR 中说明问题与验收条件，并在个人分支提交改动。由另一位组员审查，作者回应或修改后交审查人复核，再由小组确认合并。需保存作者、审查人、所审提交、审查意见及处理结果；平台不可用时将上述信息写入 README。
+日常开发通过 GitHub Issues 登记需求与缺陷，成员从主分支拉取个人分支提交代码并发起 PR，由至少一名其他组员 Review 提出具体意见，作者修改回应并经审查人复核、CI 通过后合并至 `main`。
 
-本项目由第二组完成。下表依据公开 PR、审查意见和 Git 提交整理。
+**代表性 PR 与 Review 记录**：
 
-## 成员贡献与 AI 核验
+- **PR #18（插件 HTTPS TLS/SNI 支持）**：李颜铭与曾楚豪分别在 [Review 1](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6185345910)、[Review 2](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6166408852) 中指出读端处理与资源释放问题，作者于提交 `9ae40c7` 修复并通过复核。
+- **PR #20（核心导航默认顺序）**：曾楚豪在 [Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20#pullrequestreview-6166408268) 中指出排序测试问题，作者修复并通过复核后合并。
 
-| 姓名 | 学号 | 公开账号 | 可核对实质贡献 | 公开审查记录 | 本人 AI 核验记录 |
-| --- | --- | --- | --- | --- | --- |
-|  |  | awaqwq23（Git 提交亦见 awaqwq233） | [#2](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/2) 插件机制；[#15](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/15) 开发指南；[#16](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/16) SPI 示例与预检测试；[#25](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/25) 校园五卡补全 | [#19 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19#pullrequestreview-6185026729) 指出旧版备份兼容问题；[#18 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6185345910) 复核 TLS 并登记后续读端修复 | 尚未提供 |
-|  |  | xiaoxiaolanfeng（PR 发起账号） | [#7](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/7) 图书；[#8](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8) 蹭课；[#9](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/9) 给分；[#10](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/10) 资料；[#11–14](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/11) 返回栈与记账、作业、空档插件 | [#18 请求修改](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6166408852) 指出 TLS 握手取消和超时资源释放问题 | 尚未提供 |
-|  |  | Enchograph | [#18](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18) TLS/SNI；[#19](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19) 内置插件备份；[#20](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20) 核心导航默认顺序 | [#18 回复](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#issuecomment-7398273360) 解释 RawSecureSocket 修复及149 passed / 1 skipped；独立审查他人的公开证据尚未确认 | 尚未提供 |
-|  |  | Mushayuki | [#4](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/4)、[#5](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/5) CI/签名发布；[#17](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/17) 许可；提交 `1a7f51c` 项目版本构建 | [#8 班号归并审查](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8#pullrequestreview-6103531040) 指出 662 条排课记录包含 513 个教学班，并要求将共同授课教师纳入搜索。作者在提交 `b37fbc4` 修复，两项改动通过[后续 CI](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47060468966)。 | 尚未提供 |
+## 成员贡献与AI核验
 
-Review 处理结果：已按评审意见补齐 TLS 取消/超时处理，后续读端关闭修复提交于 `9ae40c7` 并合入 `3d92805`；备份兼容修复提交于 `5f6dc0f` 并合入 `dd0cc10`。核对时 #22、#24 仍显示未合并，但对应修复已通过集成提交合入当前基线，核验时需结合提交记录查看。
+- **陈宏宇**：主责核心系统（路由导航、基础数据、备份兼容、受控网络）。
+- **李颜铭**：主责插件接口与宿主扩展（SPI v1、SDK、三处贡献点、生命周期管理）。
+- **曾楚豪**：主责独立插件与校园市场示例（需求到打包验证的完整链路）。
+- **李锡浩**：主责 CI/CD、测试体系、签名发布与许可证合规管理。
 
-AI 辅助核验的已知记录：本次交付整理使用 AI 比对公开 PR/Actions、Git 提交和 APK 摘要，曾发现同一源码的两份 APK 版本字段不同，历史五卡实测与正式发行物分别登记；当前课程制品采用上文列明的 v1.2.0 Release APK。测试记录保留早期失败和后续通过结果。各成员开发阶段采用或拒绝 AI 建议的个人记录尚未取得，需由本人补充；不据此登记“未使用”。
+| 姓名/学号 | 本人实质改动及Commit/PR | 审查他人的改动及结果 | 关键决策与AI核验 |
+| :--- | :--- | :--- | :--- |
+| 陈宏宇<br>2024302111368 | [#18](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18) TLS/SNI 支持<br>[#19](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19) 内置插件备份<br>[#20](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20) 核心导航默认顺序 | [PR #18 修复与测试复核回复](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#issuecomment-7398273360)。 | 采纳AI建议核对 `plugin_backup_test.dart` 核心断言，依据同源码树 [CI 47683026476](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47683026476) 复核 schema 1/2 导出与校验行为，确认通过。 |
+| 李颜铭<br>2024302111400 | [#2](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/2) 插件机制；[#15](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/15) 开发指南<br>[#16](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/16) SPI 示例与预检<br>[#25](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/25) 校园五卡补全 | [#19 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/19#pullrequestreview-6185026729) 指出旧版备份兼容问题（`5f6dc0f` 修复）<br>[#18 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6185345910) 复核 TLS 并登记读端修复（`9ae40c7` 修复）。 | 采纳AI建议补查 SDK 测试套件；在根目录执行 `python -B -m unittest discover -v -s src/plugin/luotopia-plugin-sdk/tests`，8 项全部通过。 |
+| 曾楚豪<br>2024302111378 | [#7](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/7) 图书、[#8](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8) 蹭课、[#9](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/9) 给分、[#10](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/10) 资料<br>[#12](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/12) 独立校园记账插件 | 在 [#18](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/18#pullrequestreview-6166408852) 与 [#20](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/20#pullrequestreview-6166408268) 中指出资源释放与排序测试问题，作者修复后合并。 | 采纳AI建议核对内置插件覆盖；运行 `node src/samples/bundled-plugins/test.mjs`，10 个内置插件及借阅卡边界用例全部通过。 |
+| 李锡浩<br>2024302111070 | [#4](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/4) 与 [#5](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/5) CI 与签名发布流程<br>[#17](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/17) 许可说明；`1a7f51c` 版本构建 | [#8 Review](https://github.com/awaqwq23/open-source-ecosystem-capstone/pull/8#pullrequestreview-6103531040) 指出教学班归并与共同授课教师搜索范围问题，作者于 `b37fbc4` 修复并通过 [CI 47060468966](https://github.com/awaqwq23/open-source-ecosystem-capstone/actions/runs/47060468966)。 | 采纳AI建议核对签名与标签发布边界；在 `src/test` 执行 `python -B -m unittest -v test_signing_config test_tag_release`，7 项全部通过。 |
 
 ## 许可与已知限制
 
-项目自有代码采用 [MIT License](LICENSE)，允许使用、修改和分发，须保留版权及许可声明。第三方代码、字体、图标和照片沿用各自许可，不因根许可证而改为 MIT。选择依据、范围及 APK 声明见 [许可与第三方声明](docs/LICENSES.md)。
-
-外部执行仅开放Android，已验证Android 35模拟器同一APK导入、三个入口、重启及受控视觉回归；arm64真机和登录校园服务尚未验证。进程内引擎不是系统级沙箱。课程制品来源与摘要见上文发布说明。
+- **许可证与选择理由**：项目自有代码采用 [MIT License](LICENSE)。沿用上游协议有助于保持兼容，且 MIT 条款简洁宽松，便于校园工具二次开发和第三方插件自由分发，只需保留版权与许可声明。
+- **第三方依赖与合规声明**：依赖的开源库、字体、图标及图片遵循各自原有许可，完整清单与 APK 第三方声明见 [docs/LICENSES.md](docs/LICENSES.md)。
+- **已知限制**：外部插件脚本运行目前只支持 Android 平台，桌面端和 iOS 端保留原生页面与插件管理界面；图书借阅等五张校园卡的模拟器界面实测记录对应历史提交 `5043073`。最终版本交付状态见 [../release/RELEASE.md](../release/RELEASE.md)。
