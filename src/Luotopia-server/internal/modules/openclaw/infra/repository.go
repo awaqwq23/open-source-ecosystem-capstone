@@ -284,13 +284,19 @@ func (r *Repository) UpsertToolMessage(ctx context.Context, conversationID, tool
 		Where("conversation_id = ? AND tool_call_id = ? AND tool_call_id <> ''", conversationID, toolCallID).
 		Take(&existing).Error
 	if err == nil {
-		if err := r.db.WithContext(ctx).Model(&messageModel{}).
-			Where("id = ?", existing.ID).
-			Updates(map[string]any{"content": json.RawMessage(content), "run_id": runID}).Error; err != nil {
+		// seq 在模型中标记为只读，GORM 的 map 更新会跳过它，这里直接走原生 UPDATE。
+		if err := r.db.WithContext(ctx).Exec(
+			`UPDATE openclaw_messages
+			 SET content = ?::jsonb, run_id = ?,
+			     seq = nextval(pg_get_serial_sequence('openclaw_messages', 'seq'))
+			 WHERE id = ?`,
+			string(content), runID, existing.ID,
+		).Error; err != nil {
 			return domain.Message{}, err
 		}
-		existing.Content = content
-		existing.RunID = runID
+		if err := r.db.WithContext(ctx).Where("id = ?", existing.ID).Take(&existing).Error; err != nil {
+			return domain.Message{}, err
+		}
 		return toMessage(existing), nil
 	}
 	if err != gorm.ErrRecordNotFound {
