@@ -161,7 +161,9 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
   }
 
   String _displayVersion(PluginSummary plugin) {
-    if (plugin.source == PluginSource.system) return plugin.versionLabel;
+    if (plugin.source == PluginSource.system) {
+      return plugin.versionLabel == '内置' ? '' : plugin.versionLabel;
+    }
     final remote = _latest[plugin.id]?.version;
     final local = plugin.manifest?.version;
     if (remote == null) return local ?? '';
@@ -187,7 +189,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
               ? _PluginStatus.update
               : plugin.enabled
               ? (plugin.source == PluginSource.system
-                    ? _PluginStatus.builtin
+                    ? _PluginStatus.enabled
                     : _PluginStatus.installed)
               : _PluginStatus.disabled),
       onTap: () => _openDetail(pluginId: plugin.id, update: update),
@@ -307,7 +309,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
           _installedRow(
             p,
             status: p.enabled
-                ? _PluginStatus.builtin
+                ? _PluginStatus.enabled
                 : _PluginStatus.disabled,
           ),
         );
@@ -424,7 +426,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
   }
 }
 
-enum _PluginStatus { notInstalled, installed, update, disabled, builtin }
+enum _PluginStatus { notInstalled, installed, update, disabled, enabled }
 
 class _MarketRow extends StatelessWidget {
   const _MarketRow({
@@ -548,8 +550,8 @@ class _StatusChip extends StatelessWidget {
         colors.onSurfaceVariant,
         colors.onSurfaceVariant.withValues(alpha: 0.08),
       ),
-      _PluginStatus.builtin => (
-        '内置',
+      _PluginStatus.enabled => (
+        '已启用',
         colors.primary,
         colors.primary.withValues(alpha: 0.10),
       ),

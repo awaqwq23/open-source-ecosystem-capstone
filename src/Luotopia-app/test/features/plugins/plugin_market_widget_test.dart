@@ -123,10 +123,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('校园天气与通知'), findsOneWidget);
     expect(find.text('课程表'), findsOneWidget);
-    expect(find.text('内置'), findsWidgets);
+    expect(find.text('已启用'), findsWidgets);
+    expect(find.text('内置'), findsNothing);
     await tester.tap(find.text('课程表'));
     await tester.pumpAndSettle();
-    expect(find.text('内置插件'), findsOneWidget);
+    expect(find.text('应用自带'), findsWidgets);
     expect(find.text('周课表、午休行、批量排课与教务导入导出'), findsOneWidget);
   });
 
