@@ -424,6 +424,43 @@ void main() {
     expect(submitted, 'draw');
   });
 
+  testWidgets('photo rows show a fallback avatar when no image is set', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ui.ShadcnApp(
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        home: material.SingleChildScrollView(
+          child: PluginViewContent(
+            view: PluginView.fromJson({
+              'title': '商家',
+              'nodes': [
+                {
+                  'type': 'catalog',
+                  'id': 'list',
+                  'variant': 'photo',
+                  'search': false,
+                  'items': [
+                    {'id': 'a', 'title': '五洲餐厅'},
+                  ],
+                },
+              ],
+            }, apiVersion: 4),
+            onAction: (_, _, _) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('五洲餐厅'), findsOneWidget);
+    expect(find.text('五'), findsOneWidget);
+  });
+
   test('styled views require API 4 and validate new nodes', () {
     final styled = PluginView.fromJson({
       'title': '今日饭签',

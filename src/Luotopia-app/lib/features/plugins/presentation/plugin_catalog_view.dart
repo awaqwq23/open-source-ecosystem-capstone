@@ -277,7 +277,7 @@ class _CatalogRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (image != null) ...[
+            if (image != null || variant == 'photo') ...[
               _CatalogAvatar(
                 item: item,
                 colors: colors,
@@ -452,12 +452,15 @@ class _CatalogAvatar extends StatelessWidget {
         ),
       ),
     );
+    final image = item.image;
+    if (image == null) return fallback;
     return PluginImage(
-      url: item.image!,
+      url: image,
       width: size,
       height: size,
       borderRadius: BorderRadius.circular(radius),
       fallback: fallback,
+      memCacheWidth: size.round(),
     );
   }
 }

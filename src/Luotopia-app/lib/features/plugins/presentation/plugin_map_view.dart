@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -52,6 +53,7 @@ class _PluginMapViewState extends State<PluginMapView>
   void didUpdateWidget(covariant PluginMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (identical(oldWidget.node, widget.node)) return;
+    if (jsonEncode(oldWidget.node) == jsonEncode(widget.node)) return;
     _data = _MapData.parse(widget.node);
     _sequenceToken++;
     _cameraAnimation?.stop(canceled: true);
