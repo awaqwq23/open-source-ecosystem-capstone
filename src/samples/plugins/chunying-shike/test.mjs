@@ -48,7 +48,7 @@ assert.equal(latest.style, 'paper');
 assert.equal(latest.actions, undefined);
 assert.equal(
   r.view.tabs.map((tab) => tab.label).join(','),
-  '社课,存稿',
+  '社课,投稿',
 );
 const catalogs = r.view.nodes.filter((item) => item.type === 'catalog');
 assert.equal(catalogs.reduce((sum, cat) => sum + cat.items.length, 0), 14);
@@ -93,50 +93,39 @@ assert.equal(firstPrev.state.selectedNo, 1, '第一首的上一首保持不动')
 r = await p.onAction({actionId:'backToCatalog',input:{},state:next.state}, ctx('session'));
 assert.ok(node(r.view, 'works'));
 
-// 投稿固定到本期社课 2026.12.12
+// 投稿固定到本期社课 2026.12.12，第二个标签直接进入稿笺
 await p.onAction({actionId:'composeHere',input:{},state:r.state}, ctx('session'));
 assert.equal(JSON.stringify(opened.pop()), JSON.stringify({viewId:'compose',state:{sessionId:'2026-12-12'}}));
 
-// 草稿流程：稿笺顶部展示本期主题与《生查子》格律
-r = await p.render({state:{sessionId:'2026-10-23'}}, ctx('compose'));
-assert.equal(node(r.view, 'penName').value,'小英');
-assert.ok(r.view.nodes.some((item) => item.type === 'card'));
+r = await p.render({state:{sessionId:'2026-12-12'}}, ctx('compose'));
+assert.equal(r.view.title, '投稿');
+assert.equal(
+  r.view.tabs.map((tab) => tab.label).join(','),
+  '社课,投稿',
+);
+assert.equal(node(r.view, 'penName').value, '小英');
 assert.equal(node(r.view, 'session'), undefined, '投稿期次不再提供下拉');
-assert.match(node(r.view, 'sessionFixed').text, /2026\.12\.12/);
 assert.match(node(r.view, 'brief-theme').text, /野生狗奶（永恒）/);
 assert.match(node(r.view, 'brief-genre').text, /生查子/);
 assert.match(node(r.view, 'brief-pattern').text, /中仄仄平平，中仄平平仄（韵）/);
 assert.match(node(r.view, 'brief-note').text, /孙光宪/);
-r = await p.onAction({actionId:'save',input:{session:'2026-10-23',title:'秋夜试笔',penName:'小英',body:'一楼风月一楼秋。'},state:r.state}, ctx('compose'));
-assert.equal(stores['drafts-v1'].length,1);
-assert.equal(stores['drafts-v1'][0].sessionId, '2026-12-12');
-r = await p.render({state:{}}, ctx('drafts'));
 assert.equal(
-  r.view.tabs.map((tab) => tab.viewId).join(','),
-  'home,drafts',
+  r.view.nodes.filter((item) => item.type === 'card').length,
+  0,
+  '投稿页不再使用卡片容器',
 );
-const draftCatalog = node(r.view, 'drafts');
-assert.equal(draftCatalog.items.length,1);
-assert.equal(draftCatalog.selectedId, stores['drafts-v1'][0].id);
-assert.equal(draftCatalog.variant, 'editorial');
-const shareState = r.state;
-const dr = await p.onAction({actionId:'shareDraft',input:{},state:shareState}, ctx('drafts'));
-assert.match(node(dr.view, 'shareText').text, /《秋夜试笔》/);
-assert.match(node(dr.view, 'shareText').text, /2026\.12\.12/);
-const copyButton = allNodes(dr.view).find(
-  (item) => item.type === 'button' && item.id === 'copyShare',
+r = await p.onAction({actionId:'share',input:{title:'秋夜试笔',penName:'小英',body:'一楼风月一楼秋。'},state:r.state}, ctx('compose'));
+assert.match(node(r.view, 'shareText').text, /《秋夜试笔》/);
+assert.match(node(r.view, 'shareText').text, /2026\.12\.12/);
+const copyActions = r.view.nodes.find(
+  (item) => item.type === 'actions' && item.id === 'share-actions',
 );
+const copyButton = copyActions.buttons.find((b) => b.id === 'copyShare');
 assert.ok(copyButton, '投稿文本应提供一键复制');
-assert.match(copyButton.copyText, /《秋夜试笔》/);
-const confirm = await p.onAction({actionId:'remove',input:{},state:shareState}, ctx('drafts'));
-assert.equal(stores['drafts-v1'].length,1, '第一次删除只进入确认');
-const confirmActions = node(confirm.view, 'draft-actions');
-assert.ok(confirmActions.buttons.some((b) => b.actionId === 'removeConfirm'));
-assert.ok(confirmActions.buttons.some((b) => b.actionId === 'cancelRemove'));
-await p.onAction({actionId:'removeConfirm',input:{},state:confirm.state}, ctx('drafts'));
-assert.equal(stores['drafts-v1'].length,0);
+assert.match(copyButton.copyText, /一楼风月一楼秋/);
+assert.equal(stores['drafts-v1'], undefined, '不再写入草稿');
 
 // 未知 action
 let threw=false; try { await p.onAction({actionId:'nope',input:{},state:{}}, ctx('home')); } catch(_) { threw=true; }
 assert.equal(threw,true);
-console.log('ALL OK — 卷首、目录↔单篇、上一首/下一首、稿笺复制与存稿确认流程');
+console.log('ALL OK — 卷首、目录↔单篇、上一首/下一首、投稿稿笺与一键复制流程');
