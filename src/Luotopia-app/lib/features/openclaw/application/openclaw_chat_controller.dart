@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/features/luotopia_auth/domain/luotopia_auth_state.dart';
 import 'package:luotopia/features/luotopia_auth/presentation/providers/luotopia_auth_provider.dart';
 import 'package:luotopia/features/openclaw/application/openclaw_auth_controller.dart';
+import 'package:luotopia/features/openclaw/demo/demo_day_plan.dart';
 import 'package:luotopia/features/openclaw/domain/openclaw_models.dart';
 
 final openClawChatProvider =
@@ -70,11 +71,13 @@ class OpenClawChatState {
 
 class OpenClawChatController extends Notifier<OpenClawChatState> {
   static const _sendTimeout = Duration(minutes: 3);
+  static const _demoDayPlanEnabled = false;
 
   StreamSubscription<OpenClawStreamEvent>? _subscription;
   Timer? _retryTimer;
   Timer? _sendWatchdog;
   var _epoch = 0;
+  var _demoRun = 0;
   var _disposed = false;
 
   @override
@@ -83,6 +86,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
     ref.onDispose(() {
       _disposed = true;
       _epoch++;
+      _demoRun++;
       _subscription?.cancel();
       _retryTimer?.cancel();
       _sendWatchdog?.cancel();
@@ -269,7 +273,14 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
     final token = _token;
     final conversationId = state.activeConversationId;
     final trimmed = text.trim();
-    if (token == null || conversationId == null || trimmed.isEmpty || state.sending) {
+    if (trimmed.isEmpty || state.sending) {
+      return;
+    }
+    if (_demoDayPlanEnabled && matchesDayPlanDemo(trimmed)) {
+      await _playDemoDayPlan();
+      return;
+    }
+    if (token == null || conversationId == null) {
       return;
     }
     _set(state.copyWith(sending: true, clearError: true));
@@ -361,8 +372,139 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
     }
   }
 
+  Future<void> _playDemoDayPlan() async {
+    final run = ++_demoRun;
+    _clearSendWatchdog();
+    _set(state.copyWith(sending: true, clearError: true));
+    var seq = state.messages.isEmpty ? 1 : state.messages.last.seq + 1;
+    var counter = 0;
+    String nextId() => 'demo_${DateTime.now().microsecondsSinceEpoch}_${counter++}';
+
+    _upsertDemoMessage(
+      OpenClawMessage(
+        id: nextId(),
+        seq: seq++,
+        role: OpenClawMessageRole.user,
+        text: '帮我规划今日日程',
+        createdAt: DateTime.now(),
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+
+    for (final step in demoDayPlanSteps) {
+      if (_disposed || run != _demoRun) {
+        return;
+      }
+      switch (step) {
+        case DemoThinkingStep(:final text):
+          final id = nextId();
+          final messageSeq = seq++;
+          final at = DateTime.now();
+          _upsertDemoMessage(
+            OpenClawMessage(
+              id: id,
+              seq: messageSeq,
+              role: OpenClawMessageRole.assistant,
+              kind: 'thinking',
+              createdAt: at,
+            ),
+          );
+          for (var i = 1; i <= text.length; i += 2) {
+            if (_disposed || run != _demoRun) {
+              return;
+            }
+            _upsertDemoMessage(
+              OpenClawMessage(
+                id: id,
+                seq: messageSeq,
+                role: OpenClawMessageRole.assistant,
+                kind: 'thinking',
+                text: text.substring(0, i),
+                createdAt: at,
+              ),
+            );
+            await Future<void>.delayed(const Duration(milliseconds: 16));
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 180));
+        case DemoToolStep(:final name, :final args, :final result):
+          final id = nextId();
+          final messageSeq = seq++;
+          final at = DateTime.now();
+          _upsertDemoMessage(
+            OpenClawMessage(
+              id: id,
+              seq: messageSeq,
+              role: OpenClawMessageRole.tool,
+              toolName: name,
+              toolPhase: 'start',
+              toolArgs: args,
+              createdAt: at,
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 700));
+          if (_disposed || run != _demoRun) {
+            return;
+          }
+          _upsertDemoMessage(
+            OpenClawMessage(
+              id: id,
+              seq: messageSeq,
+              role: OpenClawMessageRole.tool,
+              toolName: name,
+              toolPhase: 'result',
+              toolArgs: args,
+              toolResult: result,
+              createdAt: at,
+            ),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 420));
+        case DemoAssistantStep(:final text):
+          for (var i = 1; i <= text.length; i += 2) {
+            if (_disposed || run != _demoRun) {
+              return;
+            }
+            _set(
+              state.copyWith(
+                streamingText: text.substring(0, i),
+                clearError: true,
+              ),
+            );
+            await Future<void>.delayed(const Duration(milliseconds: 14));
+          }
+          _upsertDemoMessage(
+            OpenClawMessage(
+              id: nextId(),
+              seq: seq++,
+              role: OpenClawMessageRole.assistant,
+              text: text,
+              createdAt: DateTime.now(),
+            ),
+          );
+          _set(state.copyWith(streamingText: ''));
+          await Future<void>.delayed(const Duration(milliseconds: 260));
+      }
+    }
+    if (_disposed || run != _demoRun) {
+      return;
+    }
+    _set(state.copyWith(sending: false, streamingText: '', clearError: true));
+  }
+
+  void _upsertDemoMessage(OpenClawMessage message) {
+    final messages = [...state.messages];
+    final index = messages.indexWhere((it) => it.id == message.id);
+    if (index >= 0) {
+      messages[index] = message;
+    } else {
+      messages.add(message);
+      messages.sort((a, b) => a.seq.compareTo(b.seq));
+    }
+    _set(state.copyWith(messages: messages, clearError: true));
+  }
+
   void _teardown() {
     _epoch++;
+    _demoRun++;
     _subscription?.cancel();
     _subscription = null;
     _retryTimer?.cancel();
