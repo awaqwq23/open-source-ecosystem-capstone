@@ -28,7 +28,7 @@ class InfoTimelinePost extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _PlatformAvatar(platform: platform),
+            _PlatformAvatar(sourceId: article.sourceId, platform: platform),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -253,27 +253,18 @@ class _SummaryText extends StatelessWidget {
 }
 
 class _PlatformAvatar extends StatelessWidget {
-  const _PlatformAvatar({required this.platform});
+  const _PlatformAvatar({required this.sourceId, required this.platform});
 
+  final String sourceId;
   final String platform;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final (icon, tint) = switch (platform) {
-      'wechat_mp' => (Icons.chat_bubble_outline, colors.primary),
-      'xiaohongshu' => (Icons.auto_awesome_outlined, colors.tertiary),
-      'whu_news' => (Icons.newspaper_outlined, colors.secondary),
-      _ => (Icons.rss_feed, colors.primary),
-    };
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: tint.withValues(alpha: 0.12),
-      ),
-      child: Icon(icon, size: 20, color: tint),
+    return InfoSourceAvatar(
+      sourceId: sourceId,
+      platform: platform,
+      size: 40,
+      circle: true,
     );
   }
 }

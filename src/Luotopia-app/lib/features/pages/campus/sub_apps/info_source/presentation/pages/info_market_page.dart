@@ -280,6 +280,12 @@ class _SourceRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
+            InfoSourceAvatar(
+              sourceId: feed.id,
+              platform: feed.platform,
+              size: 40,
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
