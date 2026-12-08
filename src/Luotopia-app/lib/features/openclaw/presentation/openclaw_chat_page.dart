@@ -439,6 +439,9 @@ class _ToolCard extends StatelessWidget {
     'app_plugin_luotopia_grading_stats': '成绩样本统计',
     'app_plugin_luotopia_library_list': '查看借阅台账',
     'app_plugin_org_openwhu_meal_picker_pick': '中午吃什么',
+    'memory_search': '检索记忆',
+    'memory_recall': '检索记忆',
+    'memory_get': '读取记忆',
     'whu_http': '访问武大系统',
   };
 
