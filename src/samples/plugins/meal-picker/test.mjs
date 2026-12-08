@@ -50,7 +50,7 @@ function context(viewId, options = {}) {
 const plugin = boot();
 assert.equal(plugin.apiVersion, 4);
 assert.equal(manifest.apiVersion, 4);
-assert.equal(manifest.version, "3.1.0");
+assert.equal(manifest.version, "3.2.0");
 assert.deepEqual(manifest.permissions, ["location.read", "network.https"]);
 assert.deepEqual(manifest.networkHosts, ["map.baidu.com"]);
 assert.deepEqual(manifest.views, ["home", "list", "map", "detail"]);
@@ -102,7 +102,8 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
   const nearbyMap = node(result.view, "nearby-map");
   assert.equal(nearbyMap.type, "map");
   assert.equal(nearbyMap.height, 180);
-  assert.ok(nearbyMap.markers.length >= 5 && nearbyMap.markers.length <= 7);
+  assert.equal(nearbyMap.markers.length, expectedCount + 1);
+  assert.equal(nearbyMap.markers.filter((marker) => marker.image).length, 0);
   assert.ok(nearbyMap.markers.some((marker) => marker.kind === "user"));
 
   // Drawing never repeats the previous winner; the hero shows the winner.
@@ -125,9 +126,6 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
     const stats = node(drawn.view, "result-stats");
     assert.ok(stats, "the drawn result should show scannable stats");
     assert.ok(stats.items.some((item) => item.label === "距离"));
-    const drawnMap = node(drawn.view, "nearby-map");
-    assert.equal(drawnMap.focus, drawn.state.lastId);
-    assert.equal(drawnMap.callout.markerId, drawn.state.lastId);
     if (previousId) assert.notEqual(drawn.state.lastId, previousId);
     previousId = drawn.state.lastId;
     state = drawn.state;
@@ -171,13 +169,10 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
   assert.equal(map.markers.length, expectedCount + 1);
   assert.equal(map.markers.filter((marker) => marker.kind === "user").length, 1);
   assert.ok(map.markers.some((marker) => marker.id === "current-position"));
-  assert.equal(
-    map.markers.filter((marker) => marker.image).length,
-    imageCount,
-  );
+  assert.equal(map.markers.filter((marker) => marker.image).length, 0);
   assert.ok(
     map.markers.every(
-      (marker) => !marker.image || marker.image.startsWith("https://map.baidu.com/"),
+      (marker) => marker.kind === "user" || marker.color,
     ),
   );
   assert.equal(map.callout, undefined);

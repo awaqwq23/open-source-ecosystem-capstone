@@ -385,20 +385,26 @@ class _PluginViewContentState extends State<PluginViewContent> {
 
     Widget actionRow() => Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+      child: Row(
         children: [
-          for (final raw in actions)
-            _button(
-              context: context,
-              label: (raw as Map<String, dynamic>)['label'] as String,
-              style: raw['style'] as String?,
-              copyText: raw['copyText'] as String?,
-              onPressed: _busy
-                  ? null
-                  : () => _submit(raw['actionId'] as String),
+          for (var index = 0; index < actions.length; index++) ...[
+            if (index > 0) const SizedBox(width: 8),
+            Expanded(
+              child: SizedBox(
+                width: double.infinity,
+                child: _button(
+                  context: context,
+                  label: (actions[index] as Map<String, dynamic>)['label']
+                      as String,
+                  style: actions[index]['style'] as String?,
+                  copyText: actions[index]['copyText'] as String?,
+                  onPressed: _busy
+                      ? null
+                      : () => _submit(actions[index]['actionId'] as String),
+                ),
+              ),
             ),
+          ],
         ],
       ),
     );
@@ -473,7 +479,7 @@ class _PluginViewContentState extends State<PluginViewContent> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              PluginImage(url: image, fallback: fallback, memCacheWidth: 960),
+              PluginImage(url: image, fallback: fallback, memCacheWidth: 640),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -508,7 +514,7 @@ class _PluginViewContentState extends State<PluginViewContent> {
               child: PluginImage(
                 url: image,
                 fallback: fallback,
-                memCacheWidth: 960,
+                memCacheWidth: 640,
               ),
             ),
             Container(
