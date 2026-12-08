@@ -71,6 +71,7 @@ class OpenClawChatState {
 
 class OpenClawChatController extends Notifier<OpenClawChatState> {
   static const _sendTimeout = Duration(minutes: 3);
+  static const _demoDayPlanEnabled = false;
 
   StreamSubscription<OpenClawStreamEvent>? _subscription;
   Timer? _retryTimer;
@@ -275,7 +276,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
     if (trimmed.isEmpty || state.sending) {
       return;
     }
-    if (matchesDayPlanDemo(trimmed)) {
+    if (_demoDayPlanEnabled && matchesDayPlanDemo(trimmed)) {
       await _playDemoDayPlan();
       return;
     }
