@@ -29,6 +29,8 @@ typedef _ChatSnapshot = ({
   String? error,
 });
 
+const _hiddenToolNames = {'exec', 'code', 'shell', 'bash'};
+
 class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
@@ -294,6 +296,9 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
         }
         return _AssistantBubble(text: message.text, streaming: false);
       case OpenClawMessageRole.tool:
+        if (_hiddenToolNames.contains(message.toolName)) {
+          return const SizedBox.shrink();
+        }
         return _ToolCard(message: message);
       case OpenClawMessageRole.unknown:
         return const SizedBox.shrink();
@@ -504,107 +509,194 @@ class _ToolCard extends StatelessWidget {
     'whu_http': '访问武大系统',
   };
 
-  static String? _formatPayload(String raw, {int maxLines = 6, int maxValue = 120}) {
-    final text = raw.trim();
-    if (text.isEmpty) {
+  String _title() {
+    if (message.toolName == 'luotopia_app_call') {
+      final inner = _innerToolName();
+      if (inner != null) {
+        return _labels[inner] ?? '调用 App 工具';
+      }
+    }
+    return _labels[message.toolName] ?? message.toolName;
+  }
+
+  String? _innerToolName() {
+    final raw = message.toolArgs.trim();
+    if (raw.isEmpty) {
       return null;
     }
     try {
-      final decoded = jsonDecode(text);
+      final decoded = jsonDecode(raw);
       if (decoded is Map) {
-        final lines = <String>[];
-        for (final entry in decoded.entries) {
-          final rawValue = entry.value;
-          final value = rawValue is String ? rawValue : jsonEncode(rawValue);
-          final clipped = value.length > maxValue
-              ? '${value.substring(0, maxValue)}…'
-              : value;
-          lines.add('${entry.key}：$clipped');
-          if (lines.length >= maxLines) {
-            break;
-          }
+        final tool = decoded['tool'];
+        if (tool is String && tool.isNotEmpty) {
+          return tool;
         }
-        return lines.isEmpty ? null : lines.join('\n');
-      }
-      if (decoded is List) {
-        return decoded.isEmpty ? null : '共 ${decoded.length} 项';
       }
     } catch (_) {
-      // 非 JSON 文本直接截断展示。
+      // 参数不是 JSON 时按原始工具名展示。
     }
-    return text.length > maxValue * 2
-        ? '${text.substring(0, maxValue * 2)}…'
-        : text;
+    return null;
   }
+
+  Map<String, dynamic>? _arguments() {
+    final raw = message.toolArgs.trim();
+    if (raw.isEmpty) {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) {
+        return null;
+      }
+      final map = decoded.cast<String, dynamic>();
+      if (message.toolName == 'luotopia_app_call') {
+        final inner = map['arguments'];
+        if (inner is Map) {
+          return inner.cast<String, dynamic>();
+        }
+        return null;
+      }
+      return map;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String? _context() {
+    final args = _arguments();
+    if (args == null) {
+      return null;
+    }
+    final title = args['title'];
+    if (title is String && title.trim().isNotEmpty) {
+      final location = args['location'];
+      if (location is String && location.trim().isNotEmpty) {
+        return '${title.trim()} · ${location.trim()}';
+      }
+      return title.trim();
+    }
+    for (final key in const ['query', 'q', 'keyword']) {
+      final value = args[key];
+      if (value is String && value.trim().isNotEmpty) {
+        return '查询「${value.trim()}」';
+      }
+    }
+    final campus = args['campus'];
+    if (campus is String && campus.trim().isNotEmpty) {
+      final weekday = args['weekday'];
+      final suffix = weekday is num ? ' · 周${_weekdayLabel(weekday.toInt())}' : '';
+      return '${campus.trim()}$suffix';
+    }
+    final target = args['target'];
+    if (target is String) {
+      final label = const {
+        'luojia_ecard': '珞珈E卡',
+        'ecard_payment_code': 'E卡付款码',
+        'seat_reservation': '自习座位预约',
+        'sports_reservation': '运动场馆预约',
+      }[target];
+      if (label != null) {
+        return '打开$label';
+      }
+    }
+    for (final key in const ['date', 'platform', 'category']) {
+      final value = args[key];
+      if (value is String && value.trim().isNotEmpty) {
+        return value.trim();
+      }
+    }
+    final orderNo = args['order_no'];
+    if (orderNo is String && orderNo.trim().isNotEmpty) {
+      return '订单 ${orderNo.trim()}';
+    }
+    return null;
+  }
+
+  String _weekdayLabel(int value) => switch (value) {
+    1 => '一',
+    2 => '二',
+    3 => '三',
+    4 => '四',
+    5 => '五',
+    6 => '六',
+    7 => '日',
+    _ => '$value',
+  };
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final done = message.toolPhase == 'result';
-    final title = _labels[message.toolName] ?? message.toolName;
-    final statusText = !done
-        ? '执行中…'
-        : message.toolIsError
-        ? '失败'
-        : '已完成';
     final statusColor = !done
         ? theme.colorScheme.onSurfaceVariant
         : message.toolIsError
         ? theme.colorScheme.error
         : theme.colorScheme.primary;
-    final argsText = _formatPayload(message.toolArgs);
-    final resultText = done
-        ? _formatPayload(message.toolResult, maxLines: 4, maxValue: 90)
-        : null;
+    final subtitle = _context();
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(14),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.28),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(AppIcons.toolCall, size: 18, color: statusColor),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: theme.textTheme.bodyMedium?.copyWith(
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(AppIcons.toolCall, size: 14, color: statusColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _title(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
-              Text(
-                statusText,
-                style: theme.textTheme.bodySmall?.copyWith(color: statusColor),
-              ),
-            ],
-          ),
-          if (argsText != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8, left: 28),
-              child: Text(
-                argsText,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  height: 1.45,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+                if (subtitle != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11.5,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          if (resultText != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8, left: 28),
-              child: Text(
-                '结果：$resultText',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  height: 1.45,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+          ),
+          const SizedBox(width: 8),
+          if (!done)
+            SizedBox(
+              width: 12,
+              height: 12,
+              child: CircularProgressIndicator(
+                strokeWidth: 1.6,
+                color: statusColor,
               ),
+            )
+          else
+            Icon(
+              message.toolIsError ? Icons.error_outline : AppIcons.complete,
+              size: 15,
+              color: statusColor,
             ),
         ],
       ),
