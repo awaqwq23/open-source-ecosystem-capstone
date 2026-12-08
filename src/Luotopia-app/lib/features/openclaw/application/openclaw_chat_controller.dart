@@ -72,10 +72,13 @@ class OpenClawChatState {
 class OpenClawChatController extends Notifier<OpenClawChatState> {
   static const _sendTimeout = Duration(minutes: 3);
   static const _demoDayPlanEnabled = false;
+  static const _streamThrottleInterval = Duration(milliseconds: 60);
 
   StreamSubscription<OpenClawStreamEvent>? _subscription;
   Timer? _retryTimer;
   Timer? _sendWatchdog;
+  Timer? _streamThrottle;
+  String _pendingStreamText = '';
   var _epoch = 0;
   var _demoRun = 0;
   var _disposed = false;
@@ -90,6 +93,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
       _subscription?.cancel();
       _retryTimer?.cancel();
       _sendWatchdog?.cancel();
+      _resetStreamText();
     });
     ref.listen<LuotopiaAuthState>(luotopiaAuthProvider, (previous, next) {
       if (!next.isAuthenticated) {
@@ -201,7 +205,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
               case OpenClawMessageEvent(:final message):
                 _appendMessage(message);
               case OpenClawDeltaEvent(:final text):
-                _set(state.copyWith(streamingText: text, clearError: true));
+                _queueStreamText(text);
             }
           },
           onError: (Object error) {
@@ -239,11 +243,18 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
       messages.add(message);
       messages.sort((a, b) => a.seq.compareTo(b.seq));
     }
-    final completed = message.role == OpenClawMessageRole.assistant;
+    final isThinking =
+        message.role == OpenClawMessageRole.assistant &&
+        message.kind == 'thinking';
+    final completed =
+        message.role == OpenClawMessageRole.assistant && !isThinking;
+    if (completed || isThinking) {
+      _resetStreamText();
+    }
     if (completed) {
       _clearSendWatchdog();
     }
-    final streaming = completed ? '' : state.streamingText;
+    final streaming = completed || isThinking ? '' : state.streamingText;
     _set(
       state.copyWith(
         messages: messages,
@@ -252,6 +263,32 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
         clearError: true,
       ),
     );
+  }
+
+  void _queueStreamText(String text) {
+    _pendingStreamText = text;
+    if (_streamThrottle != null) {
+      return;
+    }
+    _streamThrottle = Timer(_streamThrottleInterval, _flushStreamText);
+  }
+
+  void _flushStreamText() {
+    _streamThrottle = null;
+    if (_disposed) {
+      return;
+    }
+    final text = _pendingStreamText;
+    if (state.streamingText == text) {
+      return;
+    }
+    _set(state.copyWith(streamingText: text, clearError: true));
+  }
+
+  void _resetStreamText() {
+    _streamThrottle?.cancel();
+    _streamThrottle = null;
+    _pendingStreamText = '';
   }
 
   void _startSendWatchdog() {
@@ -510,6 +547,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
     _retryTimer?.cancel();
     _retryTimer = null;
     _clearSendWatchdog();
+    _resetStreamText();
   }
 
   void _set(OpenClawChatState next) {
