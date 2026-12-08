@@ -183,7 +183,8 @@ class PluginManifest {
       m['schemaVersion'] == 1 &&
           (m['apiVersion'] == 1 ||
               m['apiVersion'] == 2 ||
-              m['apiVersion'] == 3),
+              m['apiVersion'] == 3 ||
+              m['apiVersion'] == 4),
       '插件接口版本不兼容',
       'UNSUPPORTED_API',
     );

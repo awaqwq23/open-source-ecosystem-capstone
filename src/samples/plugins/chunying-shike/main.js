@@ -35,6 +35,15 @@ function workByNo(session, no) {
   return null;
 }
 
+/** @param {Session} session @param {number} currentNo @param {number} delta */
+function neighborNo(session, currentNo, delta) {
+  const index = session.works.findIndex((work) => work.no === currentNo);
+  if (index < 0) return 0;
+  const next = index + delta;
+  if (next < 0 || next >= session.works.length) return currentNo;
+  return session.works[next].no;
+}
+
 /** @returns {Session} */
 function latestSession() {
   return SESSIONS[SESSIONS.length - 1];
@@ -104,111 +113,101 @@ function homePage() {
   const nodes = [
     {
       type: "text",
-      id: "stats",
-      style: "caption",
-      tone: "muted",
-      text:
-        SESSIONS.length + " 期 · " + total + " 首 · " + comments + " 条点评",
+      id: "masthead",
+      style: "serifTitle",
+      text: "春英社课",
     },
     {
-      type: "actions",
-      id: "home-actions",
-      buttons: [
+      type: "stats",
+      id: "stats",
+      items: [
+        {label: "期次", value: String(SESSIONS.length)},
+        {label: "作品", value: String(total)},
+        {label: "点评", value: String(comments)},
+      ],
+    },
+    {
+      type: "hero",
+      id: "latest",
+      eyebrow: "最近一期",
+      title: last.label,
+      subtitle: last.note || "社课",
+      caption:
+        last.works.length +
+        " 首作品 · " +
+        commentedCount(last) +
+        " 条点评",
+      style: "paper",
+      actions: [
+        {
+          id: "open-latest",
+          label: "展卷",
+          actionId: "openLatest",
+          style: "primary",
+        },
         {
           id: "compose",
           label: "起草投稿",
           actionId: "compose",
-          style: "primary",
+          style: "secondary",
         },
         {
           id: "drafts",
           label: "我的草稿",
           actionId: "drafts",
-          style: "secondary",
-        },
-      ],
-    },
-    {
-      type: "card",
-      id: "latest",
-      children: [
-        {
-          type: "text",
-          id: "latest-label",
-          style: "caption",
-          tone: "muted",
-          text: "最近一期",
-        },
-        {
-          type: "text",
-          id: "latest-title",
-          style: "title",
-          text: last.label + (last.note ? " · " + last.note : ""),
-        },
-        {
-          type: "text",
-          id: "latest-meta",
-          style: "caption",
-          tone: "muted",
-          text:
-            last.works.length +
-            " 首作品 · " +
-            commentedCount(last) +
-            " 条点评",
-        },
-        {
-          type: "actions",
-          id: "latest-actions",
-          buttons: [
-            {
-              id: "open-latest",
-              label: "进入这一期",
-              actionId: "openLatest",
-              style: "secondary",
-            },
-          ],
+          style: "ghost",
         },
       ],
     },
   ];
   for (const year of sessionYears()) {
+    const sessions = SESSIONS.filter(
+      (session) => session.id.slice(0, 4) === year,
+    )
+      .slice()
+      .reverse();
     nodes.push({
-      type: "text",
+      type: "section",
       id: "year-" + year,
-      style: "subtitle",
-      text: year,
+      title: year,
+      trailing: sessions.length + " 期",
     });
     nodes.push({
       type: "catalog",
       id: "sessions-" + year,
       search: false,
+      variant: "editorial",
       emptyText: "没有收录社课",
-      items: SESSIONS.filter(
-        (session) => session.id.slice(0, 4) === year,
-      )
-        .slice()
-        .reverse()
-        .map((session) => ({
-          id: session.id,
-          title: session.label,
-          subtitle: "",
-          meta:
-            session.works.length +
-            " 首 · " +
-            commentedCount(session) +
-            " 条点评",
-          tag: session.note || "",
-          keywords: trimText(
-            session.works
-              .map((work) => work.title + " " + work.author)
-              .join(" "),
-            512,
-          ),
-          actionId: "openSession",
-        })),
+      items: sessions.map((session) => ({
+        id: session.id,
+        title: session.label,
+        subtitle: "",
+        meta:
+          session.works.length +
+          " 首 · " +
+          commentedCount(session) +
+          " 条点评",
+        tag: session.note || "",
+        keywords: trimText(
+          session.works
+            .map((work) => work.title + " " + work.author)
+            .join(" "),
+          512,
+        ),
+        actionId: "openSession",
+      })),
     });
   }
-  return {state: null, view: {title: "春英诗社社课", nodes}};
+  return {
+    state: null,
+    view: {
+      title: "春英诗社社课",
+      appearance: "paper",
+      entrance: "fade",
+      maxWidth: 560,
+      nodes,
+    },
+  };
 }
 
 /**
@@ -221,80 +220,98 @@ function sessionPage(session, selectedNo) {
   const selected = selectedNo > 0 ? workByNo(session, selectedNo) : null;
   const nodes = [];
   if (selected) {
-    const children = [
-      {
-        type: "text",
-        id: "detailAuthor",
-        style: "caption",
-        tone: "muted",
-        text:
-          (selected.author || "佚名") +
-          " · " +
-          session.label +
-          (session.note ? " · " + session.note : ""),
-      },
-      {
-        type: "text",
-        id: "detailTitle",
-        style: "title",
-        text: selected.title,
-      },
-      {
-        type: "text",
-        id: "detailBody",
-        style: "serif",
-        text: selected.body,
-      },
-    ];
+    const index = session.works.findIndex((work) => work.no === selected.no);
+    nodes.push({
+      type: "text",
+      id: "progress",
+      style: "caption",
+      tone: "muted",
+      align: "center",
+      text: "第 " + (index + 1) + " / " + session.works.length + " 首",
+    });
+    nodes.push({
+      type: "text",
+      id: "detailAuthor",
+      style: "caption",
+      tone: "muted",
+      align: "center",
+      text:
+        (selected.author || "佚名") +
+        " · " +
+        session.label +
+        (session.note ? " · " + session.note : ""),
+    });
+    nodes.push({
+      type: "text",
+      id: "detailTitle",
+      style: "serifTitle",
+      align: "center",
+      text: selected.title,
+    });
+    nodes.push({
+      type: "text",
+      id: "detailBody",
+      style: "serif",
+      selectable: true,
+      text: selected.body,
+    });
     if (selected.comments) {
-      children.push({
-        type: "text",
+      nodes.push({
+        type: "section",
         id: "detailCommentLabel",
-        style: "subtitle",
-        text: "点评",
+        title: "点评",
+        trailing: "批注",
       });
-      children.push({
+      nodes.push({
         type: "text",
         id: "detailComments",
         style: "quote",
         text: selected.comments,
       });
-    } else {
-      children.push({
-        type: "text",
-        id: "detailNoComment",
-        style: "caption",
-        tone: "muted",
-        text: "这一首没有留下点评。",
+    }
+    const buttons = [];
+    if (index > 0) {
+      buttons.push({
+        id: "prev",
+        label: "上一首",
+        actionId: "prevWork",
+        style: "ghost",
       });
     }
-    nodes.push({type: "card", id: "work-detail", children});
-    nodes.push({
-      type: "actions",
-      id: "work-actions",
-      buttons: [
-        {
-          id: "back",
-          label: "返回目录",
-          actionId: "backToCatalog",
-          style: "ghost",
-        },
-        {
-          id: "composeHere",
-          label: "投稿到这一期",
-          actionId: "composeHere",
-          style: "secondary",
-        },
-      ],
+    if (index >= 0 && index < session.works.length - 1) {
+      buttons.push({
+        id: "next",
+        label: "下一首",
+        actionId: "nextWork",
+        style: "ghost",
+      });
+    }
+    buttons.push({
+      id: "back",
+      label: "返回目录",
+      actionId: "backToCatalog",
+      style: "secondary",
     });
+    buttons.push({
+      id: "composeHere",
+      label: "投稿到这一期",
+      actionId: "composeHere",
+      style: "ghost",
+    });
+    nodes.push({type: "actions", id: "work-actions", buttons});
   } else {
+    nodes.push({
+      type: "section",
+      id: "session-head",
+      title: session.label,
+      trailing: session.note || "",
+    });
     nodes.push({
       type: "text",
       id: "meta",
       style: "caption",
       tone: "muted",
       text:
-        (session.note ? session.note + " · " : "") +
         session.works.length +
         " 首作品 · " +
         commentedCount(session) +
@@ -304,6 +321,7 @@ function sessionPage(session, selectedNo) {
       type: "catalog",
       id: "works",
       search: false,
+      variant: "editorial",
       emptyText: "没有收录作品",
       items: session.works.map((work) => ({
         id: String(work.no),
@@ -331,7 +349,13 @@ function sessionPage(session, selectedNo) {
   }
   return {
     state: {sessionId: session.id, selectedNo: selected ? selected.no : 0},
-    view: {title: session.label, nodes},
+    view: {
+      title: session.label,
+      appearance: "paper",
+      entrance: "fade",
+      maxWidth: 560,
+      nodes,
+    },
   };
 }
 
@@ -342,6 +366,12 @@ function sessionPage(session, selectedNo) {
  */
 function composePage(session, draft, extra) {
   const nodes = [
+    {
+      type: "text",
+      id: "masthead",
+      style: "serifTitle",
+      text: "社课稿笺",
+    },
     {
       type: "text",
       id: "hint",
@@ -418,23 +448,29 @@ function composePage(session, draft, extra) {
   });
   if (extra.shareText) {
     nodes.push({
+      type: "section",
+      id: "share-label",
+      title: "投稿文本",
+      trailing: "可一键复制",
+    });
+    nodes.push({
       type: "card",
       id: "share-card",
       children: [
         {
           type: "text",
-          id: "share-label",
-          style: "caption",
-          tone: "muted",
-          text: "投稿文本（长按全选并复制）",
+          id: "shareText",
+          style: "serif",
+          selectable: true,
+          text: extra.shareText,
         },
         {
-          type: "input",
-          id: "shareText",
-          label: "投稿文本",
-          value: extra.shareText,
-          maxLength: 4096,
-          multiline: true,
+          type: "button",
+          id: "copyShare",
+          label: "复制投稿文本",
+          actionId: "copyShare",
+          style: "secondary",
+          copyText: extra.shareText,
         },
       ],
     });
@@ -448,7 +484,13 @@ function composePage(session, draft, extra) {
       draftId: extra.draftId || "",
       shareText: extra.shareText || "",
     },
-    view: {title: "起草投稿", nodes},
+    view: {
+      title: "起草投稿",
+      appearance: "paper",
+      entrance: "fade",
+      maxWidth: 560,
+      nodes,
+    },
   };
 }
 
@@ -512,7 +554,14 @@ async function draftsPage(ctx, selectedId, message, confirmId = "") {
     drafts = [];
     loadError = "读取草稿失败，请稍后重试。";
   }
-  const nodes = [];
+  const nodes = [
+    {
+      type: "text",
+      id: "masthead",
+      style: "serifTitle",
+      text: "存稿",
+    },
+  ];
   if (message) {
     nodes.push({
       type: "text",
@@ -546,7 +595,13 @@ async function draftsPage(ctx, selectedId, message, confirmId = "") {
     });
     return {
       state: {selectedId: "", confirmId: ""},
-      view: {title: "我的草稿", nodes},
+      view: {
+        title: "我的草稿",
+        appearance: "paper",
+        entrance: "fade",
+        maxWidth: 560,
+        nodes,
+      },
     };
   }
   const shareId = selectedId.startsWith("share:") ? selectedId.slice(6) : "";
@@ -557,6 +612,7 @@ async function draftsPage(ctx, selectedId, message, confirmId = "") {
     type: "catalog",
     id: "drafts",
     search: false,
+    variant: "editorial",
     selectedId: selected.id,
     emptyText: "没有草稿",
     items: drafts.map((draft) => {
@@ -621,23 +677,29 @@ async function draftsPage(ctx, selectedId, message, confirmId = "") {
       selected.body,
     );
     nodes.push({
+      type: "section",
+      id: "share-label",
+      title: "投稿文本",
+      trailing: "可一键复制",
+    });
+    nodes.push({
       type: "card",
       id: "share-card",
       children: [
         {
           type: "text",
-          id: "share-label",
-          style: "caption",
-          tone: "muted",
-          text: "投稿文本（长按全选并复制）",
+          id: "shareText",
+          style: "serif",
+          selectable: true,
+          text: shareText,
         },
         {
-          type: "input",
-          id: "shareText",
-          label: "投稿文本",
-          value: shareText,
-          maxLength: 4096,
-          multiline: true,
+          type: "button",
+          id: "copyShare",
+          label: "复制投稿文本",
+          actionId: "copyShare",
+          style: "secondary",
+          copyText: shareText,
         },
       ],
     });
@@ -647,12 +709,18 @@ async function draftsPage(ctx, selectedId, message, confirmId = "") {
       selectedId,
       confirmId: confirmId === selected.id ? selected.id : "",
     },
-    view: {title: "我的草稿", nodes},
+    view: {
+      title: "我的草稿",
+      appearance: "paper",
+      entrance: "fade",
+      maxWidth: 560,
+      nodes,
+    },
   };
 }
 
 globalThis.luotopiaPlugin = {
-  apiVersion: 2,
+  apiVersion: 4,
   render(request, context) {
     /** @type {Record<string, unknown>} */
     const state =
@@ -704,6 +772,19 @@ globalThis.luotopiaPlugin = {
         if (request.actionId === "selectWork") {
           if (!session) return homePage();
           return sessionPage(session, Number(request.target) || 0);
+        }
+        if (
+          request.actionId === "prevWork" ||
+          request.actionId === "nextWork"
+        ) {
+          if (!session) return homePage();
+          const current = Number(state.selectedNo) || 0;
+          const no = neighborNo(
+            session,
+            current,
+            request.actionId === "prevWork" ? -1 : 1,
+          );
+          return sessionPage(session, no);
         }
         if (request.actionId === "backToCatalog") {
           return session

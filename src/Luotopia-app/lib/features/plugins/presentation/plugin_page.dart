@@ -12,6 +12,7 @@ import '../application/plugin_manager.dart';
 import '../domain/plugin_error.dart';
 import '../domain/plugin_view.dart';
 import '../runtime/plugin_session.dart';
+import 'plugin_appearance.dart';
 import 'plugin_view_content.dart';
 
 class PluginPage extends ConsumerStatefulWidget {
@@ -142,7 +143,7 @@ class _PluginPageState extends ConsumerState<PluginPage> {
         _error ??
         (_session?.engine.closed == true ? '插件配置或状态已变化，请重新打开。' : null);
     final atRoot = !context.canPop();
-    final Widget body;
+    Widget body;
     if (error != null) {
       body = SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -168,6 +169,16 @@ class _PluginPageState extends ConsumerState<PluginPage> {
       body = _result!.view.layout == 'fill'
           ? SizedBox.expand(child: content)
           : SingleChildScrollView(child: content);
+    }
+    if (_result != null) {
+      final appearance = PluginAppearance.resolve(
+        _result!.view.appearance,
+        ui.Theme.of(context).colorScheme,
+      );
+      final tint = appearance.surfaceTint;
+      if (tint != null) {
+        body = ColoredBox(color: tint, child: body);
+      }
     }
     return PopScope(
       canPop: !atRoot,

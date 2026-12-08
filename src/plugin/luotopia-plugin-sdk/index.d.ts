@@ -43,8 +43,8 @@ export interface PluginManifest {
   name: string;
   /** major.minor.patch without leading zeros, at most 32 characters. */
   version: string;
-  /** 1 keeps the original contract; 2 adds map/catalog/actions, fill layout and location.read; 3 adds aiTools. */
-  apiVersion: 1 | 2 | 3;
+  /** 1 keeps the original contract; 2 adds map/catalog/actions, fill layout and location.read; 3 adds aiTools; 4 adds styled views. */
+  apiVersion: 1 | 2 | 3 | 4;
   entry: 'main.js';
   /** 1..2000 UTF-16 code units; author/license each 1..128. */
   description: string;
@@ -127,12 +127,20 @@ export interface PluginView {
   nodes: ViewNode[];
   /** apiVersion 2 only. `fill` makes the map expand and keeps the other nodes at the bottom. */
   layout?: 'scroll' | 'fill';
+  /** apiVersion 4 only. Controlled visual preset; plugins cannot inject arbitrary styles. */
+  appearance?: 'plain' | 'paper' | 'ember';
+  /** apiVersion 4 only. `fade` plays a 240ms entrance when the view changes. */
+  entrance?: 'none' | 'fade';
+  /** apiVersion 4 only. Constrains the scrolling content column, 320..900 px. */
+  maxWidth?: number;
 }
 export interface ActionButton {
   id: string;
   label: string;
   actionId: string;
   style?: 'primary' | 'secondary' | 'ghost' | 'destructive';
+  /** apiVersion 4 only. Copies this text instead of dispatching `actionId`. */
+  copyText?: string;
 }
 export interface LatLng {
   /** WGS-84 latitude, -90..90. */
@@ -215,6 +223,10 @@ export interface CatalogNode {
   search?: boolean;
   /** Highlights one row, e.g. the current selection. */
   selectedId?: string;
+  /** apiVersion 4 only. Row treatment preset. */
+  variant?: 'plain' | 'editorial' | 'photo';
+  /** apiVersion 4 only. Image edge length in logical pixels, 36..72. */
+  imageSize?: number;
   items: CatalogItem[];
   filters?: CatalogFilter[];
 }
@@ -229,7 +241,11 @@ export interface TextNode {
   text: string;
   tone?: 'normal' | 'muted' | 'error';
   /** Typographic level. Defaults to body text. */
-  style?: 'title' | 'subtitle' | 'caption' | 'quote' | 'serif';
+  style?: 'title' | 'subtitle' | 'caption' | 'quote' | 'serif' | 'serifTitle' | 'label' | 'numeric';
+  /** apiVersion 4 only. */
+  align?: 'left' | 'center';
+  /** apiVersion 4 only. Long-press / select text. */
+  selectable?: boolean;
 }
 export interface CardNode {
   type: 'card';
@@ -247,19 +263,68 @@ export interface MediaNode {
   subtitle?: string;
   caption?: string;
 }
+export interface HeroNode {
+  type: 'hero';
+  id: string;
+  /** HTTPS image; its host must be declared in networkHosts. */
+  image?: string;
+  /** 1..32 UTF-16 code units. */
+  eyebrow?: string;
+  /** 1..80 UTF-16 code units. */
+  title: string;
+  subtitle?: string;
+  caption?: string;
+  /** `overlay` puts the title over the image; `paper` gives a tinted editorial card. */
+  style?: 'plain' | 'overlay' | 'paper';
+  /** apiVersion 4 only. Draws edge to edge, ignoring page padding. */
+  bleed?: boolean;
+  /** apiVersion 4 only. Cross-fades the hero content when it changes. */
+  animate?: boolean;
+  /** At most 3. `copyText` buttons copy instead of dispatching. */
+  actions?: ActionButton[];
+}
+
+export interface StatsNode {
+  type: 'stats';
+  id: string;
+  /** 1..4 items, each label 1..16 and value 1..32 UTF-16 code units. */
+  items: { label: string; value: string }[];
+}
+
+export interface SectionNode {
+  type: 'section';
+  id: string;
+  /** 1..64 UTF-16 code units. */
+  title: string;
+  /** 1..32 UTF-16 code units. */
+  trailing?: string;
+}
+
+export interface ChipsNode {
+  type: 'chips';
+  id: string;
+  /** 1..20 entries, each 1..32 UTF-16 code units. */
+  items: string[];
+  tone?: 'neutral' | 'accent';
+}
+
 export type ViewNode =
   | TextNode
   | { type: 'input'; id: string; label: string; value: string; maxLength: number; multiline?: boolean }
   | { type: 'number'; id: string; label: string; value: number; min: number; max: number }
   | { type: 'toggle'; id: string; label: string; value: boolean }
   | { type: 'select'; id: string; label: string; value: string; options: { value: string; label: string }[] }
-  | { type: 'button'; id: string; label: string; actionId: string; style?: 'primary' | 'secondary' | 'ghost' | 'destructive' }
+  | { type: 'button'; id: string; label: string; actionId: string; style?: 'primary' | 'secondary' | 'ghost' | 'destructive'; copyText?: string }
   | { type: 'list'; id: string; items: { id: string; title: string; subtitle?: string }[] }
   | MapNode
   | CatalogNode
   | ActionsNode
   | CardNode
-  | MediaNode;
+  | MediaNode
+  | HeroNode
+  | StatsNode
+  | SectionNode
+  | ChipsNode;
 /** Host Promise rejections are Error objects whose message is the error code. */
 export type PluginError = Error;
 declare global { var luotopiaPlugin: LuotopiaPlugin }
