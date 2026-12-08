@@ -342,6 +342,88 @@ void main() {
     },
   );
 
+  testWidgets('styled view renders hero, stats, section and chips', (
+    tester,
+  ) async {
+    var submitted = '';
+    await tester.pumpWidget(
+      ui.ShadcnApp(
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        home: material.SingleChildScrollView(
+          child: PluginViewContent(
+            view: PluginView.fromJson({
+              'title': '今日饭签',
+              'appearance': 'ember',
+              'entrance': 'fade',
+              'nodes': [
+                {
+                  'type': 'hero',
+                  'id': 'result',
+                  'eyebrow': '今日饭签',
+                  'title': '让命运替你决定',
+                  'subtitle': '从附近 505 家店里随机挑一家。',
+                  'style': 'paper',
+                  'actions': [
+                    {
+                      'id': 'draw',
+                      'label': '抽一签',
+                      'actionId': 'draw',
+                      'style': 'primary',
+                    },
+                  ],
+                },
+                {
+                  'type': 'stats',
+                  'id': 'stats',
+                  'items': [
+                    {'label': '期次', 'value': '3'},
+                    {'label': '作品', 'value': '42'},
+                  ],
+                },
+                {
+                  'type': 'section',
+                  'id': 'sec',
+                  'title': '附近推荐',
+                  'trailing': '5 家',
+                },
+                {
+                  'type': 'chips',
+                  'id': 'tags',
+                  'items': ['中餐', '面食'],
+                  'tone': 'accent',
+                },
+                {
+                  'type': 'text',
+                  'id': 'poem',
+                  'text': '蝶恋花',
+                  'style': 'serifTitle',
+                  'align': 'center',
+                  'selectable': true,
+                },
+              ],
+            }, apiVersion: 4),
+            onAction: (action, input, target) async {
+              submitted = action;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('让命运替你决定'), findsOneWidget);
+    expect(find.text('附近推荐'), findsOneWidget);
+    expect(find.text('中餐'), findsOneWidget);
+    expect(find.text('蝶恋花'), findsOneWidget);
+    await tester.tap(find.text('抽一签'));
+    await tester.pumpAndSettle();
+    expect(submitted, 'draw');
+  });
+
   test('styled views require API 4 and validate new nodes', () {
     final styled = PluginView.fromJson({
       'title': '今日饭签',
