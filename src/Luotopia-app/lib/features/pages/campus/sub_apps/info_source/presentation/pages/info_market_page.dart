@@ -1,5 +1,8 @@
+import 'package:file_selector/file_selector.dart' as files;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:luotopia/app/router/app_navigator.dart';
+import 'package:luotopia/app/router/app_route_paths.dart';
 import 'package:luotopia/core/theme/app_icons.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/data/info_source_api.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/models/info_source_models.dart';
@@ -50,6 +53,28 @@ class _InfoMarketPageState extends ConsumerState<InfoMarketPage> {
       tooltip: '更多',
       icon: const Icon(Icons.more_vert, size: 20),
       itemBuilder: (context) => [
+        const PopupMenuItem(
+          value: 2,
+          height: 44,
+          child: Row(
+            children: [
+              Icon(AppIcons.import, size: 20),
+              SizedBox(width: 12),
+              Text('导入本地信息源'),
+            ],
+          ),
+        ),
+        const PopupMenuItem(
+          value: 3,
+          height: 44,
+          child: Row(
+            children: [
+              Icon(Icons.source_outlined, size: 20),
+              SizedBox(width: 12),
+              Text('仓库源选择'),
+            ],
+          ),
+        ),
         PopupMenuItem(
           value: 0,
           height: 44,
@@ -76,12 +101,55 @@ class _InfoMarketPageState extends ConsumerState<InfoMarketPage> {
         ),
       ],
       onSelected: (value) {
+        if (value == 2) {
+          _importSources();
+          return;
+        }
+        if (value == 3) {
+          context.openSecondary(AppRoutePaths.infoRepoSources);
+          return;
+        }
         if (feeds.isEmpty) return;
         ref
             .read(infoSelectionProvider.notifier)
             .setAll(feeds.map((feed) => feed.id), value == 0);
       },
     );
+  }
+
+  Future<void> _importSources() async {
+    try {
+      final selection = await files.openFiles(
+        acceptedTypeGroups: const [
+          files.XTypeGroup(label: '信息源定义', extensions: ['json']),
+        ],
+      );
+      if (!mounted || selection.isEmpty) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('导入本地信息源'),
+          content: Text(
+            '已选择 ${selection.length} 个源定义文件。\n'
+            '服务端同步接入前，导入暂不生效。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('知道了'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('读取文件失败：$error'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   @override

@@ -8,7 +8,6 @@ class AppUnderlineTabBar extends StatelessWidget {
     required this.index,
     required this.onChanged,
     this.minItemWidth = 88,
-    this.maxItemWidth = 168,
     this.height = 48,
   });
 
@@ -16,7 +15,6 @@ class AppUnderlineTabBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onChanged;
   final double minItemWidth;
-  final double maxItemWidth;
   final double height;
 
   @override
@@ -34,7 +32,7 @@ class AppUnderlineTabBar extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth / labels.length;
-          final itemWidth = width.clamp(minItemWidth, maxItemWidth);
+          final itemWidth = width < minItemWidth ? minItemWidth : width;
           return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
