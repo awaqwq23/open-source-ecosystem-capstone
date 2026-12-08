@@ -296,17 +296,13 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     final installed = {for (final p in manager.list()) p.id: p};
     final rows = <Widget>[];
     if (_section == 0) {
-      for (final plugin in _remote.where(
-        (p) => !p.id.startsWith('org.openwhu.'),
-      )) {
+      for (final plugin in _remote) {
         rows.add(_remoteRow(plugin, installed[plugin.id]));
       }
     } else if (_section == 1) {
-      final systemIds = <String>{};
       for (final p in installed.values.where(
         (p) => p.source == PluginSource.system,
       )) {
-        systemIds.add(p.id);
         rows.add(
           _installedRow(
             p,
@@ -315,11 +311,6 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                 : _PluginStatus.disabled,
           ),
         );
-      }
-      for (final plugin in _remote.where(
-        (p) => p.id.startsWith('org.openwhu.') && !systemIds.contains(p.id),
-      )) {
-        rows.add(_remoteRow(plugin, installed[plugin.id]));
       }
     } else {
       final all = installed.values.toList()
@@ -402,7 +393,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                         switch (_section) {
                           0 => sources.selected.isEmpty
                               ? '未选择任何仓库，请在「仓库源选择」中勾选。'
-                              : '仓库中没有可发现的社区插件。',
+                              : '仓库中没有可安装的插件。',
                           1 => '没有官方插件。',
                           _ => '还没有安装插件，去「发现」选一个吧。',
                         },
