@@ -47,7 +47,11 @@ assert.equal(latest.title, '2026.10.23');
 assert.equal(latest.style, 'paper');
 assert.equal(
   latest.actions.map((b) => b.actionId).join(','),
-  'openLatest,compose,drafts',
+  'openLatest,compose',
+);
+assert.equal(
+  r.view.tabs.map((tab) => tab.label).join(','),
+  '社课,存稿',
 );
 const catalogs = r.view.nodes.filter((item) => item.type === 'catalog');
 assert.equal(catalogs.reduce((sum, cat) => sum + cat.items.length, 0), 14);
@@ -105,6 +109,10 @@ assert.ok(r.view.nodes.some((item) => item.type === 'card'));
 r = await p.onAction({actionId:'save',input:{session:'2026-10-23',title:'秋夜试笔',penName:'小英',body:'一楼风月一楼秋。'},state:r.state}, ctx('compose'));
 assert.equal(stores['drafts-v1'].length,1);
 r = await p.render({state:{}}, ctx('drafts'));
+assert.equal(
+  r.view.tabs.map((tab) => tab.viewId).join(','),
+  'home,drafts',
+);
 const draftCatalog = node(r.view, 'drafts');
 assert.equal(draftCatalog.items.length,1);
 assert.equal(draftCatalog.selectedId, stores['drafts-v1'][0].id);

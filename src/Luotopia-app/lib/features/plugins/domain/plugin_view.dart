@@ -452,6 +452,7 @@ class PluginView {
     this.appearance,
     this.entrance,
     this.maxWidth,
+    this.tabs,
   );
   final String title;
   final List<Map<String, dynamic>> nodes;
@@ -459,6 +460,7 @@ class PluginView {
   final String appearance;
   final String entrance;
   final double? maxWidth;
+  final List<Map<String, dynamic>> tabs;
 
   factory PluginView.fromJson(
     Object? value, {
@@ -474,6 +476,7 @@ class PluginView {
       if (apiVersion >= 4) 'appearance',
       if (apiVersion >= 4) 'entrance',
       if (apiVersion >= 4) 'maxWidth',
+      if (apiVersion >= 4) 'tabs',
     }, 'INVALID_VIEW');
     final title = pluginText(object['title'], 128, 'INVALID_VIEW');
     final layout = object['layout'] ?? 'scroll';
@@ -505,6 +508,26 @@ class PluginView {
       'INVALID_VIEW',
     );
     final maxWidth = (rawMaxWidth as num?)?.toDouble();
+    final rawTabs = object['tabs'] ?? const [];
+    requirePlugin(
+      rawTabs is List &&
+          (rawTabs.isEmpty || (rawTabs.length >= 2 && rawTabs.length <= 5)),
+      '标签数量应为 2–5',
+      'INVALID_VIEW',
+    );
+    final tabs = <Map<String, dynamic>>[];
+    final tabViews = <String>{};
+    for (final raw in rawTabs as List) {
+      final tab = pluginObject(raw, 'INVALID_VIEW');
+      pluginFields(tab, {'label', 'viewId'}, 'INVALID_VIEW');
+      pluginText(tab['label'], 16, 'INVALID_VIEW');
+      requirePlugin(
+        tabViews.add(_id(tab['viewId'])),
+        '标签页面重复',
+        'INVALID_VIEW',
+      );
+      tabs.add(_freezeJson(Map<String, dynamic>.from(tab)) as Map<String, dynamic>);
+    }
     requirePlugin(
       object['nodes'] is List && (object['nodes'] as List).length <= 100,
       '节点数量超限',
@@ -816,6 +839,7 @@ class PluginView {
       appearance as String,
       entrance as String,
       maxWidth,
+      List.unmodifiable(tabs),
     );
   }
 

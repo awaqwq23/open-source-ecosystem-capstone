@@ -133,6 +133,8 @@ export interface PluginView {
   entrance?: 'none' | 'fade';
   /** apiVersion 4 only. Constrains the scrolling content column, 320..900 px. */
   maxWidth?: number;
+  /** apiVersion 4 only. App-style top tab bar; each viewId must be one of `views`. */
+  tabs?: { label: string; viewId: string }[];
 }
 export interface ActionButton {
   id: string;
