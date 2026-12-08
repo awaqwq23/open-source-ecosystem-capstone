@@ -22,9 +22,17 @@ class OpenClawChatPage extends ConsumerStatefulWidget {
   ConsumerState<OpenClawChatPage> createState() => _OpenClawChatPageState();
 }
 
+typedef _ChatSnapshot = ({
+  bool loading,
+  List<OpenClawMessage> messages,
+  bool sending,
+  String? error,
+});
+
 class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
+  var _scrollScheduled = false;
 
   @override
   void initState() {
@@ -40,10 +48,21 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
   }
 
   void _scrollToBottom() {
+    if (_scrollScheduled) {
+      return;
+    }
+    _scrollScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      _scrollScheduled = false;
+      if (!_scroll.hasClients) {
+        return;
       }
+      final position = _scroll.position;
+      // 用户向上翻看时不要强行拉回底部。
+      if (position.maxScrollExtent - position.pixels > 160) {
+        return;
+      }
+      _scroll.jumpTo(position.maxScrollExtent);
     });
   }
 
@@ -51,7 +70,21 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
   Widget build(BuildContext context) {
     final auth = ref.watch(openClawAuthProvider);
     final luotopia = ref.watch(luotopiaAuthProvider);
-    final state = ref.watch(openClawChatProvider);
+    final chat = ref.watch(
+      openClawChatProvider.select(
+        (state) => (
+          loading: state.loading,
+          messages: state.messages,
+          sending: state.sending,
+          error: state.error,
+        ),
+      ),
+    );
+    final hasStreaming = ref.watch(
+      openClawChatProvider.select(
+        (state) => state.streamingText.isNotEmpty,
+      ),
+    );
     ref.listen<OpenClawChatState>(openClawChatProvider, (previous, next) {
       final changed =
           (previous?.messages.length ?? 0) != next.messages.length ||
@@ -105,7 +138,7 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
         child: auth.busy
             ? _buildSyncing(context)
             : auth.authorized
-            ? _buildChat(context, state)
+            ? _buildChat(context, chat, hasStreaming)
             : _buildAuthorizationGate(context, auth, luotopia.isAuthenticated),
       ),
     );
@@ -213,11 +246,14 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
     );
   }
 
-  Widget _buildChat(BuildContext context, OpenClawChatState state) {
+  Widget _buildChat(
+    BuildContext context,
+    _ChatSnapshot state,
+    bool hasStreaming,
+  ) {
     final items = <Widget>[
       for (final message in state.messages) _buildMessage(context, message),
-      if (state.streamingText.isNotEmpty)
-        _AssistantBubble(text: state.streamingText, streaming: true),
+      if (hasStreaming) const _StreamingBubble(),
     ];
     return Column(
       children: [
@@ -294,6 +330,21 @@ class _UserBubble extends StatelessWidget {
   }
 }
 
+class _StreamingBubble extends ConsumerWidget {
+  const _StreamingBubble();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = ref.watch(
+      openClawChatProvider.select((state) => state.streamingText),
+    );
+    if (text.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return _AssistantBubble(text: text, streaming: true);
+  }
+}
+
 class _AssistantBubble extends StatelessWidget {
   const _AssistantBubble({required this.text, required this.streaming});
 
@@ -310,6 +361,7 @@ class _AssistantBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
@@ -317,18 +369,25 @@ class _AssistantBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AppMarkdown(
-              data: text,
-              onTapLink: (linkText, href, title) =>
-                  _openInternalLink(context, href),
-            ),
+            // 流式阶段用纯文本，避免每帧重排整段 Markdown。
+            if (streaming)
+              Text(
+                text,
+                style: theme.textTheme.bodyLarge?.copyWith(height: 1.6),
+              )
+            else
+              AppMarkdown(
+                data: text,
+                onTapLink: (linkText, href, title) =>
+                    _openInternalLink(context, href),
+              ),
             if (streaming)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   '▍',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.primary,
                   ),
                 ),
               ),
