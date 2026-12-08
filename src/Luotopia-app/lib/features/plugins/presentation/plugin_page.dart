@@ -8,10 +8,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
+import 'package:luotopia/shared/presentation/widgets/app_underline_tab_bar.dart';
 import '../application/plugin_manager.dart';
 import '../domain/plugin_error.dart';
 import '../domain/plugin_view.dart';
 import '../runtime/plugin_session.dart';
+import 'plugin_appearance.dart';
 import 'plugin_view_content.dart';
 
 class PluginPage extends ConsumerStatefulWidget {
@@ -142,7 +144,7 @@ class _PluginPageState extends ConsumerState<PluginPage> {
         _error ??
         (_session?.engine.closed == true ? '插件配置或状态已变化，请重新打开。' : null);
     final atRoot = !context.canPop();
-    final Widget body;
+    Widget body;
     if (error != null) {
       body = SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -169,6 +171,16 @@ class _PluginPageState extends ConsumerState<PluginPage> {
           ? SizedBox.expand(child: content)
           : SingleChildScrollView(child: content);
     }
+    if (_result != null) {
+      final appearance = PluginAppearance.resolve(
+        _result!.view.appearance,
+        ui.Theme.of(context).colorScheme,
+      );
+      final tint = appearance.surfaceTint;
+      if (tint != null) {
+        body = ColoredBox(color: tint, child: body);
+      }
+    }
     return PopScope(
       canPop: !atRoot,
       onPopInvokedWithResult: (didPop, _) {
@@ -182,8 +194,37 @@ class _PluginPageState extends ConsumerState<PluginPage> {
             onBack: atRoot ? () => context.go('/') : () => context.pop(),
           ),
         ],
-        child: body,
+        child: _withTabs(context, body),
       ),
+    );
+  }
+
+  Widget _withTabs(BuildContext context, Widget body) {
+    final view = _result?.view;
+    if (view == null || view.tabs.isEmpty) return body;
+    final index = view.tabs.indexWhere(
+      (tab) => tab['viewId'] == widget.viewId,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppUnderlineTabBar(
+          labels: [
+            for (final tab in view.tabs) tab['label'] as String,
+          ],
+          index: index < 0 ? 0 : index,
+          onChanged: (next) =>
+              _switchView(view.tabs[next]['viewId'] as String),
+        ),
+        Expanded(child: body),
+      ],
+    );
+  }
+
+  void _switchView(String viewId) {
+    if (viewId == widget.viewId) return;
+    context.pushReplacement(
+      '/plugin-detail/${widget.pluginId}/${widget.contributionId}/$viewId',
     );
   }
 }

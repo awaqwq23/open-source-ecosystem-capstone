@@ -35,7 +35,7 @@ python src/plugin/luotopia-plugin-sdk/pack.py study-time-payload study-time-1.0.
 
 ## manifest 与身份
 
-请以示例 manifest 作为可运行模板，其必填字段为 `schemaVersion,id,name,version,apiVersion,entry,description,author,license,permissions,networkHosts,views,contributions,config`。`schemaVersion` 固定为整数 1，`apiVersion` 为 1 或 2，entry 固定为 `main.js`。未使用 v2 能力的旧插件可继续声明 `apiVersion: 1`；使用地图、目录、操作按钮组、fill 布局或 location.read 时必须声明 `apiVersion: 2`。工具会拒绝未知字段，尤其不可提供 `core/nativeBuilder/route/protected` 等宿主字段。
+请以示例 manifest 作为可运行模板，其必填字段为 `schemaVersion,id,name,version,apiVersion,entry,description,author,license,permissions,networkHosts,views,contributions,config`。`schemaVersion` 固定为整数 1，`apiVersion` 为 1–4，entry 固定为 `main.js`。未使用 v2 能力的旧插件可继续声明 `apiVersion: 1`；使用地图、目录、操作按钮组、fill 布局或 location.read 时必须声明 `apiVersion: 2`；声明 `aiTools` 需要 `apiVersion: 3`；使用 `appearance / entrance`、`hero / stats / section / chips` 节点、catalog 变体、`copyText` 或新增文本层级时需要 `apiVersion: 4`。工具会拒绝未知字段，尤其不可提供 `core/nativeBuilder/route/protected` 等宿主字段。
 
 插件 ID 最长为96个字符，须符合 `^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$` 规范且禁止使用 `luotopia.` 前缀。发布版本须为无前导零的 `major.minor.patch`，不得包含预发布标识。版本更新时应保持插件 ID 不变并提高版本号，作者字段不作为身份证明。
 
@@ -58,7 +58,7 @@ SDK 配置字段采用以下带边界的 JSON 结构：所有字段均须包含 
 
 ## 编写 main.js
 
-脚本必须保持自包含，定义 `globalThis.luotopiaPlugin`，其 `apiVersion` 必须与 manifest 一致（1、2 或 3），并提供 `render(request,context)` 与 `onAction(request,context)`，同时可选提供 `activate(context)` 与 `deactivate()`。各方法既可同步返回，也可返回 Promise。禁止使用 import、require、浏览器 DOM、fetch、XMLHttpRequest、Node 文件系统或 Shell。如需使用构建工具，作者须自行预打包为单个源码文件，App 不会执行构建步骤。
+脚本必须保持自包含，定义 `globalThis.luotopiaPlugin`，其 `apiVersion` 必须与 manifest 一致（1–4），并提供 `render(request,context)` 与 `onAction(request,context)`，同时可选提供 `activate(context)` 与 `deactivate()`。各方法既可同步返回，也可返回 Promise。禁止使用 import、require、浏览器 DOM、fetch、XMLHttpRequest、Node 文件系统或 Shell。如需使用构建工具，作者须自行预打包为单个源码文件，App 不会执行构建步骤。
 
 JavaScript 作者可添加 `// @ts-check` 与 `@type {import('./index').LuotopiaPlugin}`（需按实际目录调整相对路径）；TypeScript 作者可通过 `import type` 引入类型声明，但最终交付物仍仅为自包含的 `main.js`。类型声明不能替代运行时的安全校验。
 

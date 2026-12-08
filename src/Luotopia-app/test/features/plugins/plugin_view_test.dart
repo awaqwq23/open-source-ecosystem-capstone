@@ -341,4 +341,242 @@ void main() {
       expect(find.text('30,45'), findsOneWidget);
     },
   );
+
+  testWidgets('styled view renders hero, stats, section and chips', (
+    tester,
+  ) async {
+    var submitted = '';
+    await tester.pumpWidget(
+      ui.ShadcnApp(
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        home: material.SingleChildScrollView(
+          child: PluginViewContent(
+            view: PluginView.fromJson({
+              'title': '今日饭签',
+              'appearance': 'ember',
+              'entrance': 'fade',
+              'nodes': [
+                {
+                  'type': 'hero',
+                  'id': 'result',
+                  'eyebrow': '今日饭签',
+                  'title': '让命运替你决定',
+                  'subtitle': '从附近 505 家店里随机挑一家。',
+                  'style': 'paper',
+                  'actions': [
+                    {
+                      'id': 'draw',
+                      'label': '抽一签',
+                      'actionId': 'draw',
+                      'style': 'primary',
+                    },
+                  ],
+                },
+                {
+                  'type': 'stats',
+                  'id': 'stats',
+                  'items': [
+                    {'label': '期次', 'value': '3'},
+                    {'label': '作品', 'value': '42'},
+                  ],
+                },
+                {
+                  'type': 'section',
+                  'id': 'sec',
+                  'title': '附近推荐',
+                  'trailing': '5 家',
+                },
+                {
+                  'type': 'chips',
+                  'id': 'tags',
+                  'items': ['中餐', '面食'],
+                  'tone': 'accent',
+                },
+                {
+                  'type': 'text',
+                  'id': 'poem',
+                  'text': '蝶恋花',
+                  'style': 'serifTitle',
+                  'align': 'center',
+                  'selectable': true,
+                },
+              ],
+            }, apiVersion: 4),
+            onAction: (action, input, target) async {
+              submitted = action;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('让命运替你决定'), findsOneWidget);
+    expect(find.text('附近推荐'), findsOneWidget);
+    expect(find.text('中餐'), findsOneWidget);
+    expect(find.text('蝶恋花'), findsOneWidget);
+    await tester.tap(find.text('抽一签'));
+    await tester.pumpAndSettle();
+    expect(submitted, 'draw');
+  });
+
+  test('styled views require API 4 and validate new nodes', () {
+    final styled = PluginView.fromJson({
+      'title': '今日饭签',
+      'appearance': 'ember',
+      'entrance': 'fade',
+      'maxWidth': 560,
+      'tabs': [
+        {'label': '抽签', 'viewId': 'home'},
+        {'label': '商家', 'viewId': 'list'},
+      ],
+      'nodes': [
+        {
+          'type': 'hero',
+          'id': 'result',
+          'image': 'https://example.com/a.jpg',
+          'eyebrow': '今天吃什么',
+          'title': '于府哈尔滨私房菜',
+          'subtitle': '★5.0 · ¥58 · 340m',
+          'style': 'overlay',
+          'bleed': true,
+          'animate': true,
+          'actions': [
+            {'id': 'accept', 'label': '就吃这家', 'actionId': 'open'},
+            {
+              'id': 'copy',
+              'label': '复制',
+              'actionId': 'copy',
+              'copyText': '于府',
+            },
+          ],
+        },
+        {
+          'type': 'stats',
+          'id': 'stats',
+          'items': [
+            {'label': '评分', 'value': '5.0'},
+            {'label': '人均', 'value': '¥58'},
+          ],
+        },
+        {'type': 'section', 'id': 'nearby', 'title': '附近', 'trailing': '505 家'},
+        {
+          'type': 'chips',
+          'id': 'tags',
+          'items': ['中餐', '面食'],
+          'tone': 'accent',
+        },
+        {
+          'type': 'catalog',
+          'id': 'list',
+          'variant': 'photo',
+          'imageSize': 64,
+          'items': [
+            {
+              'id': 'a',
+              'title': '五洲餐厅',
+              'image': 'https://example.com/b.jpg',
+            },
+          ],
+        },
+        {
+          'type': 'text',
+          'id': 'poem',
+          'text': '蝶恋花',
+          'style': 'serifTitle',
+          'align': 'center',
+          'selectable': true,
+        },
+      ],
+    }, apiVersion: 4, imageHosts: {'example.com'});
+    expect(styled.appearance, 'ember');
+    expect(styled.entrance, 'fade');
+    expect(styled.tabs.map((tab) => tab['viewId']), ['home', 'list']);
+    expect(styled.validateAction('open', {}), isEmpty);
+    expect(styled.validateAction('copy', {}), isEmpty);
+
+    for (final view in [
+      {
+        'title': 'x',
+        'appearance': 'ember',
+        'nodes': [
+          {'type': 'text', 'id': 'a', 'text': 'hi'},
+        ],
+      },
+      {
+        'title': 'x',
+        'entrance': 'slide',
+        'nodes': [
+          {'type': 'text', 'id': 'a', 'text': 'hi'},
+        ],
+      },
+      {
+        'title': 'x',
+        'tabs': [
+          {'label': '抽签', 'viewId': 'home'},
+          {'label': '商家', 'viewId': 'list'},
+        ],
+        'nodes': [
+          {'type': 'text', 'id': 'a', 'text': 'hi'},
+        ],
+      },
+      {
+        'title': 'x',
+        'nodes': [
+          {'type': 'hero', 'id': 'a', 'title': 'x'},
+        ],
+      },
+      {
+        'title': 'x',
+        'nodes': [
+          {
+            'type': 'stats',
+            'id': 'a',
+            'items': <Object>[],
+          },
+        ],
+      },
+      {
+        'title': 'x',
+        'nodes': [
+          {'type': 'text', 'id': 'a', 'text': 'hi', 'style': 'numeric'},
+        ],
+      },
+      {
+        'title': 'x',
+        'nodes': [
+          {
+            'type': 'chips',
+            'id': 'a',
+            'items': ['x'],
+            'tone': 'rainbow',
+          },
+        ],
+      },
+    ]) {
+      expect(
+        () => PluginView.fromJson(view, apiVersion: 3),
+        throwsA(error('INVALID_VIEW')),
+      );
+    }
+    expect(
+      () => PluginView.fromJson({
+        'title': 'x',
+        'nodes': [
+          {
+            'type': 'button',
+            'id': 'copy',
+            'label': '复制',
+            'actionId': 'copy',
+            'copyText': List.filled(5000, 'x').join(),
+          },
+        ],
+      }, apiVersion: 4),
+      throwsA(error('INVALID_VIEW')),
+    );
+  });
 }

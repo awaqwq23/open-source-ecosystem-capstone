@@ -97,6 +97,7 @@ class _ArticleBody extends StatelessWidget {
                   child: InfoPlatformBadge(
                     platform: platform!,
                     label: article.sourceName,
+                    sourceId: article.sourceId,
                   ),
                 ),
               Text(

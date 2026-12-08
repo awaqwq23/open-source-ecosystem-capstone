@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/models/info_source_models.dart';
+import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/widgets/info_source_icons.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
 final CacheManager infoImageCacheManager = CacheManager(
@@ -229,15 +230,63 @@ class InfoArticleRow extends StatelessWidget {
   }
 }
 
+class InfoSourceAvatar extends StatelessWidget {
+  const InfoSourceAvatar({
+    required this.sourceId,
+    this.platform = '',
+    this.size = 40,
+    this.circle = false,
+    super.key,
+  });
+
+  final String sourceId;
+  final String platform;
+  final double size;
+  final bool circle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(circle ? size / 2 : size * 0.28);
+    final fallback = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.12),
+        borderRadius: radius,
+      ),
+      child: Icon(
+        infoPlatformIcon(platform),
+        size: size * 0.5,
+        color: colors.primary,
+      ),
+    );
+    final asset = infoSourceIconAsset(sourceId);
+    if (asset == null) return fallback;
+    return ClipRRect(
+      borderRadius: radius,
+      child: Image.asset(
+        asset,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
+      ),
+    );
+  }
+}
+
 class InfoPlatformBadge extends StatelessWidget {
   const InfoPlatformBadge({
     required this.platform,
     required this.label,
+    this.sourceId = '',
     super.key,
   });
 
   final String platform;
   final String label;
+  final String sourceId;
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +300,15 @@ class InfoPlatformBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(infoPlatformIcon(platform), size: 13, color: colors.primary),
+          if (sourceId.isNotEmpty)
+            InfoSourceAvatar(
+              sourceId: sourceId,
+              platform: platform,
+              size: 16,
+              circle: true,
+            )
+          else
+            Icon(infoPlatformIcon(platform), size: 13, color: colors.primary),
           const SizedBox(width: 4),
           Text(
             label,

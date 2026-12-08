@@ -44,7 +44,7 @@ def validate_manifest(m):
     require(isinstance(m, dict), 'manifest must be an object')
     fields = {'schemaVersion', 'id', 'name', 'version', 'apiVersion', 'entry', 'description', 'author', 'license', 'permissions', 'networkHosts', 'views', 'contributions', 'config'}
     require(fields <= set(m) and set(m) <= fields | {'aiTools'}, 'missing or unknown manifest field')
-    require(type(m['schemaVersion']) is int and m['schemaVersion'] == 1 and type(m['apiVersion']) is int and m['apiVersion'] in (1, 2, 3), 'unsupported schema/API')
+    require(type(m['schemaVersion']) is int and m['schemaVersion'] == 1 and type(m['apiVersion']) is int and m['apiVersion'] in (1, 2, 3, 4), 'unsupported schema/API')
     identity = m['id']
     require(isinstance(identity, str) and len(identity) <= 96 and re.fullmatch(r'[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+', identity), 'invalid plugin ID')
     require(not identity.startswith('luotopia.'), 'reserved plugin ID')

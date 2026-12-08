@@ -105,5 +105,6 @@ flutter:
 
   assets:
     - assets/system_plugins/
+    - assets/info_sources/
     - .env
     - assets/qweather_icons/icons/
