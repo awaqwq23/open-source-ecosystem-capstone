@@ -93,16 +93,23 @@ assert.equal(firstPrev.state.selectedNo, 1, '第一首的上一首保持不动')
 r = await p.onAction({actionId:'backToCatalog',input:{},state:next.state}, ctx('session'));
 assert.ok(node(r.view, 'works'));
 
-// 投稿
+// 投稿固定到本期社课 2026.12.12
 await p.onAction({actionId:'composeHere',input:{},state:r.state}, ctx('session'));
-assert.equal(JSON.stringify(opened.pop()), JSON.stringify({viewId:'compose',state:{sessionId:'2026-10-23'}}));
+assert.equal(JSON.stringify(opened.pop()), JSON.stringify({viewId:'compose',state:{sessionId:'2026-12-12'}}));
 
-// 草稿流程
+// 草稿流程：稿笺顶部展示本期主题与《生查子》格律
 r = await p.render({state:{sessionId:'2026-10-23'}}, ctx('compose'));
 assert.equal(node(r.view, 'penName').value,'小英');
 assert.ok(r.view.nodes.some((item) => item.type === 'card'));
+assert.equal(node(r.view, 'session'), undefined, '投稿期次不再提供下拉');
+assert.match(node(r.view, 'sessionFixed').text, /2026\.12\.12/);
+assert.match(node(r.view, 'brief-theme').text, /野生狗奶（永恒）/);
+assert.match(node(r.view, 'brief-genre').text, /生查子/);
+assert.match(node(r.view, 'brief-pattern').text, /中仄仄平平，中仄平平仄（韵）/);
+assert.match(node(r.view, 'brief-note').text, /孙光宪/);
 r = await p.onAction({actionId:'save',input:{session:'2026-10-23',title:'秋夜试笔',penName:'小英',body:'一楼风月一楼秋。'},state:r.state}, ctx('compose'));
 assert.equal(stores['drafts-v1'].length,1);
+assert.equal(stores['drafts-v1'][0].sessionId, '2026-12-12');
 r = await p.render({state:{}}, ctx('drafts'));
 assert.equal(
   r.view.tabs.map((tab) => tab.viewId).join(','),
@@ -115,6 +122,7 @@ assert.equal(draftCatalog.variant, 'editorial');
 const shareState = r.state;
 const dr = await p.onAction({actionId:'shareDraft',input:{},state:shareState}, ctx('drafts'));
 assert.match(node(dr.view, 'shareText').text, /《秋夜试笔》/);
+assert.match(node(dr.view, 'shareText').text, /2026\.12\.12/);
 const copyButton = allNodes(dr.view).find(
   (item) => item.type === 'button' && item.id === 'copyShare',
 );
