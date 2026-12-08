@@ -131,6 +131,8 @@ export interface PluginView {
   appearance?: 'plain' | 'paper' | 'ember';
   /** apiVersion 4 only. `fade` plays a 240ms entrance when the view changes. */
   entrance?: 'none' | 'fade';
+  /** apiVersion 4 only. Constrains the scrolling content column, 320..900 px. */
+  maxWidth?: number;
 }
 export interface ActionButton {
   id: string;

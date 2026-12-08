@@ -451,12 +451,14 @@ class PluginView {
     this.layout,
     this.appearance,
     this.entrance,
+    this.maxWidth,
   );
   final String title;
   final List<Map<String, dynamic>> nodes;
   final String layout;
   final String appearance;
   final String entrance;
+  final double? maxWidth;
 
   factory PluginView.fromJson(
     Object? value, {
@@ -471,6 +473,7 @@ class PluginView {
       if (apiVersion >= 2) 'layout',
       if (apiVersion >= 4) 'appearance',
       if (apiVersion >= 4) 'entrance',
+      if (apiVersion >= 4) 'maxWidth',
     }, 'INVALID_VIEW');
     final title = pluginText(object['title'], 128, 'INVALID_VIEW');
     final layout = object['layout'] ?? 'scroll';
@@ -491,6 +494,17 @@ class PluginView {
       '页面动效不受支持',
       'INVALID_VIEW',
     );
+    final rawMaxWidth = object['maxWidth'];
+    requirePlugin(
+      rawMaxWidth == null ||
+          (rawMaxWidth is num &&
+              rawMaxWidth.isFinite &&
+              rawMaxWidth >= 320 &&
+              rawMaxWidth <= 900),
+      '页面内容宽度不正确',
+      'INVALID_VIEW',
+    );
+    final maxWidth = (rawMaxWidth as num?)?.toDouble();
     requirePlugin(
       object['nodes'] is List && (object['nodes'] as List).length <= 100,
       '节点数量超限',
@@ -801,6 +815,7 @@ class PluginView {
       layout as String,
       appearance as String,
       entrance as String,
+      maxWidth,
     );
   }
 

@@ -347,6 +347,7 @@ void main() {
       'title': '今日饭签',
       'appearance': 'ember',
       'entrance': 'fade',
+      'maxWidth': 560,
       'nodes': [
         {
           'type': 'hero',

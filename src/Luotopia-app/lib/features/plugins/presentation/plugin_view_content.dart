@@ -208,14 +208,22 @@ class _PluginViewContentState extends State<PluginViewContent> {
             textAlign: align,
           );
     if (style != 'quote') return text;
+    final quoteAccent = _viewAppearance.isPlain
+        ? colors.primary
+        : _viewAppearance.accent;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: colors.muted,
+        color: _viewAppearance.isPlain
+            ? colors.muted
+            : Color.alphaBlend(
+                quoteAccent.withValues(alpha: 0.06),
+                colors.background,
+              ),
         border: Border(
           left: BorderSide(
-            color: colors.primary.withValues(alpha: 0.45),
+            color: quoteAccent.withValues(alpha: 0.45),
             width: 3,
           ),
         ),
@@ -955,6 +963,16 @@ class _PluginViewContentState extends State<PluginViewContent> {
         ),
       ),
     );
+    final maxWidth = widget.view.maxWidth;
+    if (maxWidth != null) {
+      content = Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: content,
+        ),
+      );
+    }
     if (widget.view.entrance == 'fade') {
       content = AnimatedSwitcher(
         duration: AppMotion.medium,
