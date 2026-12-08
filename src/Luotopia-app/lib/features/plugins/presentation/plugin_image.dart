@@ -10,7 +10,7 @@ final CacheManager pluginImageCacheManager = CacheManager(
   Config(
     'luotopia-plugin-images',
     stalePeriod: const Duration(days: 30),
-    maxNrOfCacheObjects: 500,
+    maxNrOfCacheObjects: 2000,
   ),
 );
 
