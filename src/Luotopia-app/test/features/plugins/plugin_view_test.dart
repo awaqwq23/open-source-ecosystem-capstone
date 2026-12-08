@@ -341,4 +341,144 @@ void main() {
       expect(find.text('30,45'), findsOneWidget);
     },
   );
+
+  test('styled views require API 4 and validate new nodes', () {
+    final styled = PluginView.fromJson({
+      'title': '今日饭签',
+      'appearance': 'ember',
+      'entrance': 'fade',
+      'nodes': [
+        {
+          'type': 'hero',
+          'id': 'result',
+          'image': 'https://example.com/a.jpg',
+          'eyebrow': '今天吃什么',
+          'title': '于府哈尔滨私房菜',
+          'subtitle': '★5.0 · ¥58 · 340m',
+          'style': 'overlay',
+          'bleed': true,
+          'animate': true,
+          'actions': [
+            {'id': 'accept', 'label': '就吃这家', 'actionId': 'open'},
+            {
+              'id': 'copy',
+              'label': '复制',
+              'actionId': 'copy',
+              'copyText': '于府',
+            },
+          ],
+        },
+        {
+          'type': 'stats',
+          'id': 'stats',
+          'items': [
+            {'label': '评分', 'value': '5.0'},
+            {'label': '人均', 'value': '¥58'},
+          ],
+        },
+        {'type': 'section', 'id': 'nearby', 'title': '附近', 'trailing': '505 家'},
+        {
+          'type': 'chips',
+          'id': 'tags',
+          'items': ['中餐', '面食'],
+          'tone': 'accent',
+        },
+        {
+          'type': 'catalog',
+          'id': 'list',
+          'variant': 'photo',
+          'imageSize': 64,
+          'items': [
+            {
+              'id': 'a',
+              'title': '五洲餐厅',
+              'image': 'https://example.com/b.jpg',
+            },
+          ],
+        },
+        {
+          'type': 'text',
+          'id': 'poem',
+          'text': '蝶恋花',
+          'style': 'serifTitle',
+          'align': 'center',
+          'selectable': true,
+        },
+      ],
+    }, apiVersion: 4, imageHosts: {'example.com'});
+    expect(styled.appearance, 'ember');
+    expect(styled.entrance, 'fade');
+    expect(styled.validateAction('open', {}), isEmpty);
+    expect(styled.validateAction('copy', {}), isEmpty);
+
+    for (final view in [
+      {
+        'title': 'x',
+        'appearance': 'ember',
+        'nodes': [
+          {'type': 'text', 'id': 'a', 'text': 'hi'},
+        ],
+      },
+      {
+        'title': 'x',
+        'entrance': 'slide',
+        'nodes': [
+          {'type': 'text', 'id': 'a', 'text': 'hi'},
+        ],
+      },
+      {
+        'title': 'x',
+        'nodes': [
+          {'type': 'hero', 'id': 'a', 'title': 'x'},
+        ],
+      },
+      {
+        'title': 'x',
+        'nodes': [
+          {
+            'type': 'stats',
+            'id': 'a',
+            'items': <Object>[],
+          },
+        ],
+      },
+      {
+        'title': 'x',
+        'nodes': [
+          {'type': 'text', 'id': 'a', 'text': 'hi', 'style': 'numeric'},
+        ],
+      },
+      {
+        'title': 'x',
+        'nodes': [
+          {
+            'type': 'chips',
+            'id': 'a',
+            'items': ['x'],
+            'tone': 'rainbow',
+          },
+        ],
+      },
+    ]) {
+      expect(
+        () => PluginView.fromJson(view, apiVersion: 3),
+        throwsA(error('INVALID_VIEW')),
+      );
+    }
+    expect(
+      () => PluginView.fromJson({
+        'title': 'x',
+        'nodes': [
+          {
+            'type': 'button',
+            'id': 'copy',
+            'label': '复制',
+            'actionId': 'copy',
+            'copyText': List.filled(5000, 'x').join(),
+          },
+        ],
+      }, apiVersion: 4),
+      throwsA(error('INVALID_VIEW')),
+    );
+  });
 }

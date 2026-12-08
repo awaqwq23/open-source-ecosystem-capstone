@@ -95,8 +95,15 @@ void main() {
 
   test('API, version and namespace checks reject malformed contracts', () {
     expect(
-      () => PluginManifest.fromJson({...exampleManifest(), 'apiVersion': 3}),
+      () => PluginManifest.fromJson({...exampleManifest(), 'apiVersion': 5}),
       throwsA(pluginError('UNSUPPORTED_API')),
+    );
+    expect(
+      PluginManifest.fromJson({
+        ...exampleManifest(),
+        'apiVersion': 4,
+      }).apiVersion,
+      4,
     );
     final modern = PluginManifest.fromJson({
       ...exampleManifest(),

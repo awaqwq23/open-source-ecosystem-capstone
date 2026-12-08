@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
+import 'plugin_appearance.dart';
 import 'plugin_image.dart';
 
 /// Searchable, filterable directory rendered by the host. Search and filter
@@ -12,12 +13,17 @@ class PluginCatalogView extends StatefulWidget {
     required this.onItemAction,
     this.busy = false,
     this.fill = false,
+    this.appearance = const PluginAppearance(
+      id: 'plain',
+      accent: Color(0xFF6B7280),
+    ),
   });
 
   final Map<String, dynamic> node;
   final Future<void> Function(String actionId, String itemId) onItemAction;
   final bool busy;
   final bool fill;
+  final PluginAppearance appearance;
 
   @override
   State<PluginCatalogView> createState() => _PluginCatalogViewState();
@@ -165,6 +171,9 @@ class _PluginCatalogViewState extends State<PluginCatalogView> {
     return _CatalogRow(
       item: item,
       selected: _data.selectedId == item.id,
+      appearance: widget.appearance,
+      variant: _data.variant,
+      imageSize: _data.imageSize,
       onTap: widget.busy ? null : () => _open(item),
     );
   }
@@ -240,11 +249,20 @@ class _CatalogRow extends StatelessWidget {
     required this.item,
     required this.onTap,
     this.selected = false,
+    this.appearance = const PluginAppearance(
+      id: 'plain',
+      accent: Color(0xFF6B7280),
+    ),
+    this.variant = 'plain',
+    this.imageSize = 44,
   });
 
   final _CatalogItem item;
   final VoidCallback? onTap;
   final bool selected;
+  final PluginAppearance appearance;
+  final String variant;
+  final double imageSize;
 
   @override
   Widget build(BuildContext context) {
@@ -260,7 +278,12 @@ class _CatalogRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (image != null) ...[
-              _CatalogAvatar(item: item, colors: colors),
+              _CatalogAvatar(
+                item: item,
+                colors: colors,
+                size: imageSize,
+                radius: variant == 'photo' ? 12 : 10,
+              ),
               const SizedBox(width: 12),
             ],
             Expanded(
@@ -272,13 +295,31 @@ class _CatalogRow extends StatelessWidget {
                       Expanded(
                         child: Text(
                           item.title,
-                          maxLines: 1,
+                          maxLines: variant == 'photo' ? 1 : 2,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: colors.foreground,
-                          ),
+                          style:
+                              (theme.textTheme.bodyMedium ??
+                                      const TextStyle())
+                                  .copyWith(
+                                    fontSize: variant == 'editorial'
+                                        ? 16.5
+                                        : 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.foreground,
+                                    height: 1.35,
+                                    fontFamily: variant == 'editorial'
+                                        ? 'serif'
+                                        : null,
+                                    fontFamilyFallback:
+                                        variant == 'editorial'
+                                        ? const [
+                                            'Noto Serif CJK SC',
+                                            'Noto Serif SC',
+                                            'Songti SC',
+                                            'serif',
+                                          ]
+                                        : null,
+                                  ),
                         ),
                       ),
                       if (item.tag.isNotEmpty) ...[
@@ -289,15 +330,27 @@ class _CatalogRow extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: colors.primary.withValues(alpha: 0.10),
+                            color: variant == 'editorial'
+                                ? Colors.transparent
+                                : colors.primary.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(999),
+                            border: variant == 'editorial'
+                                ? Border.all(
+                                    color: appearance.accent.withValues(
+                                      alpha: 0.45,
+                                    ),
+                                    width: 0.8,
+                                  )
+                                : null,
                           ),
                           child: Text(
                             item.tag,
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
-                              color: colors.primary,
+                              color: variant == 'editorial'
+                                  ? appearance.accent
+                                  : colors.primary,
                             ),
                           ),
                         ),
@@ -353,10 +406,17 @@ class _CatalogRow extends StatelessWidget {
 }
 
 class _CatalogAvatar extends StatelessWidget {
-  const _CatalogAvatar({required this.item, required this.colors});
+  const _CatalogAvatar({
+    required this.item,
+    required this.colors,
+    this.size = 44,
+    this.radius = 10,
+  });
 
   final _CatalogItem item;
   final ui.ColorScheme colors;
+  final double size;
+  final double radius;
 
   String get _initial {
     var name = item.title.replaceFirst(RegExp(r'^(武汉大学|武大)\s*'), '');
@@ -368,18 +428,18 @@ class _CatalogAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = Container(
-      width: 44,
-      height: 44,
+      width: size,
+      height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: colors.muted,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(radius),
       ),
       child: Text(
         _initial,
         maxLines: 1,
         style: TextStyle(
-          fontSize: 16,
+          fontSize: size * 0.36,
           height: 1,
           fontWeight: FontWeight.w700,
           color: colors.mutedForeground,
@@ -394,9 +454,9 @@ class _CatalogAvatar extends StatelessWidget {
     );
     return PluginImage(
       url: item.image!,
-      width: 44,
-      height: 44,
-      borderRadius: BorderRadius.circular(10),
+      width: size,
+      height: size,
+      borderRadius: BorderRadius.circular(radius),
       fallback: fallback,
     );
   }
@@ -447,6 +507,8 @@ class _CatalogData {
     required this.selectedId,
     required this.facets,
     required this.items,
+    required this.variant,
+    required this.imageSize,
   });
 
   final String caption, searchPlaceholder, emptyText;
@@ -454,6 +516,8 @@ class _CatalogData {
   final String? selectedId;
   final List<_Facet> facets;
   final List<_CatalogItem> items;
+  final String variant;
+  final double imageSize;
 
   static _CatalogData parse(Map<String, dynamic> node) {
     final rawFacets = node['filters'] as List? ?? const [];
@@ -494,6 +558,14 @@ class _CatalogData {
           },
         ),
     ];
+    final variant = node['variant'] as String? ?? 'plain';
+    final imageSize =
+        (node['imageSize'] as num?)?.toDouble() ??
+        switch (variant) {
+          'editorial' => 56.0,
+          'photo' => 64.0,
+          _ => 44.0,
+        };
     return _CatalogData(
       caption: node['caption'] as String? ?? '',
       searchPlaceholder:
@@ -503,6 +575,8 @@ class _CatalogData {
       selectedId: node['selectedId'] as String?,
       facets: facets,
       items: items,
+      variant: variant,
+      imageSize: imageSize,
     );
   }
 }

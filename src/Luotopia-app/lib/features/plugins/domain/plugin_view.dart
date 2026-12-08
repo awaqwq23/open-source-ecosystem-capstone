@@ -259,6 +259,7 @@ void _validateMapNode(
 void _validateCatalogNode(
   Map<String, dynamic> node,
   Set<String> imageHosts,
+  int apiVersion,
 ) {
   pluginFields(node, {
     'type',
@@ -270,12 +271,29 @@ void _validateCatalogNode(
     'filters',
     'search',
     'selectedId',
+    if (apiVersion >= 4) 'variant',
+    if (apiVersion >= 4) 'imageSize',
   }, 'INVALID_VIEW');
   _textField(node, 'searchPlaceholder', 64);
   _textField(node, 'emptyText', 64);
   _textField(node, 'caption', 160);
   if (node.containsKey('search')) {
     requirePlugin(node['search'] is bool, 'search 必须是布尔值', 'INVALID_VIEW');
+  }
+  if (node.containsKey('variant')) {
+    requirePlugin(
+      {'plain', 'editorial', 'photo'}.contains(node['variant']),
+      '列表样式不受支持',
+      'INVALID_VIEW',
+    );
+  }
+  if (node.containsKey('imageSize')) {
+    final size = node['imageSize'];
+    requirePlugin(
+      size is int && size >= 36 && size <= 72,
+      '列表图片尺寸不正确',
+      'INVALID_VIEW',
+    );
   }
 
   final rawFilters = node['filters'] ?? const [];
@@ -381,7 +399,38 @@ void _validateCatalogNode(
   }
 }
 
-void _validateActionsNode(Map<String, dynamic> node) {
+void _validateButtonNode(
+  Map<String, dynamic> button,
+  Set<String> ids,
+  int apiVersion,
+) {
+  pluginFields(button, {
+    'type',
+    'id',
+    'label',
+    'actionId',
+    'style',
+    if (apiVersion >= 4) 'copyText',
+  }, 'INVALID_VIEW');
+  requirePlugin(
+    ids.add(_id(button['id'])),
+    '操作按钮标识重复',
+    'INVALID_VIEW',
+  );
+  pluginText(button['label'], 128, 'INVALID_VIEW');
+  _id(button['actionId']);
+  requirePlugin(
+    !button.containsKey('style') ||
+        {'primary', 'secondary', 'ghost', 'destructive'}.contains(button['style']),
+    '按钮样式不受支持',
+    'INVALID_VIEW',
+  );
+  if (button.containsKey('copyText')) {
+    _text(button['copyText'], 4096);
+  }
+}
+
+void _validateActionsNode(Map<String, dynamic> node, int apiVersion) {
   pluginFields(node, {'type', 'id', 'buttons'}, 'INVALID_VIEW');
   final buttons = node['buttons'];
   requirePlugin(
@@ -391,30 +440,23 @@ void _validateActionsNode(Map<String, dynamic> node) {
   );
   final ids = <String>{};
   for (final raw in buttons as List) {
-    final button = pluginObject(raw, 'INVALID_VIEW');
-    pluginFields(button, {'id', 'label', 'actionId', 'style'}, 'INVALID_VIEW');
-    requirePlugin(
-      ids.add(_id(button['id'])),
-      '操作按钮标识重复',
-      'INVALID_VIEW',
-    );
-    pluginText(button['label'], 128, 'INVALID_VIEW');
-    _id(button['actionId']);
-    requirePlugin(
-      !button.containsKey('style') ||
-          {'primary', 'secondary', 'ghost', 'destructive'}
-              .contains(button['style']),
-      '按钮样式不受支持',
-      'INVALID_VIEW',
-    );
+    _validateButtonNode(pluginObject(raw, 'INVALID_VIEW'), ids, apiVersion);
   }
 }
 
 class PluginView {
-  PluginView._(this.title, this.nodes, this.layout);
+  PluginView._(
+    this.title,
+    this.nodes,
+    this.layout,
+    this.appearance,
+    this.entrance,
+  );
   final String title;
   final List<Map<String, dynamic>> nodes;
   final String layout;
+  final String appearance;
+  final String entrance;
 
   factory PluginView.fromJson(
     Object? value, {
@@ -427,12 +469,26 @@ class PluginView {
       'title',
       'nodes',
       if (apiVersion >= 2) 'layout',
+      if (apiVersion >= 4) 'appearance',
+      if (apiVersion >= 4) 'entrance',
     }, 'INVALID_VIEW');
     final title = pluginText(object['title'], 128, 'INVALID_VIEW');
     final layout = object['layout'] ?? 'scroll';
     requirePlugin(
       layout == 'scroll' || layout == 'fill',
       '页面布局不受支持',
+      'INVALID_VIEW',
+    );
+    final appearance = object['appearance'] ?? 'plain';
+    requirePlugin(
+      {'plain', 'paper', 'ember'}.contains(appearance),
+      '页面外观不受支持',
+      'INVALID_VIEW',
+    );
+    final entrance = object['entrance'] ?? 'none';
+    requirePlugin(
+      {'none', 'fade'}.contains(entrance),
+      '页面动效不受支持',
       'INVALID_VIEW',
     );
     requirePlugin(
@@ -463,6 +519,8 @@ class PluginView {
               'text',
               'tone',
               'style',
+              if (apiVersion >= 4) 'align',
+              if (apiVersion >= 4) 'selectable',
             }, 'INVALID_VIEW');
             _text(node['text']);
             requirePlugin(
@@ -473,11 +531,36 @@ class PluginView {
             );
             requirePlugin(
               !node.containsKey('style') ||
-                  {'title', 'subtitle', 'caption', 'quote', 'serif'}
-                      .contains(node['style']),
+                  {
+                    'title',
+                    'subtitle',
+                    'caption',
+                    'quote',
+                    'serif',
+                    if (apiVersion >= 4) ...{
+                      'serifTitle',
+                      'label',
+                      'numeric',
+                    },
+                  }.contains(node['style']),
               '文本层级不受支持',
               'INVALID_VIEW',
             );
+            if (apiVersion >= 4) {
+              requirePlugin(
+                !node.containsKey('align') ||
+                    node['align'] == 'left' ||
+                    node['align'] == 'center',
+                '文本对齐方式不受支持',
+                'INVALID_VIEW',
+              );
+              requirePlugin(
+                !node.containsKey('selectable') ||
+                    node['selectable'] is bool,
+                'selectable 必须是布尔值',
+                'INVALID_VIEW',
+              );
+            }
           case 'input':
           case 'number':
           case 'toggle':
@@ -502,21 +585,7 @@ class PluginView {
             );
             validatePluginField(node, node['value'], 'INVALID_VIEW');
           case 'button':
-            pluginFields(node, {
-              ...common,
-              'label',
-              'actionId',
-              'style',
-            }, 'INVALID_VIEW');
-            pluginText(node['label'], 128, 'INVALID_VIEW');
-            _id(node['actionId']);
-            requirePlugin(
-              !node.containsKey('style') ||
-                  {'primary', 'secondary', 'ghost', 'destructive'}
-                      .contains(node['style']),
-              '按钮样式不受支持',
-              'INVALID_VIEW',
-            );
+            _validateButtonNode(node, <String>{}, apiVersion);
           case 'list':
             pluginFields(node, {...common, 'items'}, 'INVALID_VIEW');
             requirePlugin(
@@ -591,14 +660,130 @@ class PluginView {
               'INVALID_VIEW',
             );
             requirePlugin(depth == 0, '列表目录必须位于页面顶层', 'INVALID_VIEW');
-            _validateCatalogNode(node, imageHosts);
+            _validateCatalogNode(node, imageHosts, apiVersion);
           case 'actions':
             requirePlugin(
               apiVersion >= 2,
               '当前插件接口版本不支持操作按钮组',
               'INVALID_VIEW',
             );
-            _validateActionsNode(node);
+            _validateActionsNode(node, apiVersion);
+          case 'hero':
+            requirePlugin(
+              apiVersion >= 4,
+              '当前插件接口版本不支持大图节点',
+              'INVALID_VIEW',
+            );
+            requirePlugin(depth == 0, '大图节点必须位于页面顶层', 'INVALID_VIEW');
+            pluginFields(node, {
+              ...common,
+              'image',
+              'eyebrow',
+              'title',
+              'subtitle',
+              'caption',
+              'style',
+              'actions',
+              'bleed',
+              'animate',
+            }, 'INVALID_VIEW');
+            pluginText(node['title'], 80, 'INVALID_VIEW');
+            _textField(node, 'eyebrow', 32);
+            _textField(node, 'subtitle', 160);
+            _textField(node, 'caption', 160);
+            requirePlugin(
+              !node.containsKey('style') ||
+                  {'plain', 'overlay', 'paper'}.contains(node['style']),
+              '大图样式不受支持',
+              'INVALID_VIEW',
+            );
+            requirePlugin(
+              !node.containsKey('bleed') || node['bleed'] is bool,
+              'bleed 必须是布尔值',
+              'INVALID_VIEW',
+            );
+            requirePlugin(
+              !node.containsKey('animate') || node['animate'] is bool,
+              'animate 必须是布尔值',
+              'INVALID_VIEW',
+            );
+            if (node.containsKey('image')) {
+              _validateImageUrl(node['image'], imageHosts);
+            }
+            final heroActions = node['actions'] ?? const [];
+            requirePlugin(
+              heroActions is List && heroActions.length <= 3,
+              '大图按钮数量不正确',
+              'INVALID_VIEW',
+            );
+            final heroButtonIds = <String>{};
+            for (final raw in heroActions as List) {
+              _validateButtonNode(
+                pluginObject(raw, 'INVALID_VIEW'),
+                heroButtonIds,
+                apiVersion,
+              );
+            }
+          case 'stats':
+            requirePlugin(
+              apiVersion >= 4,
+              '当前插件接口版本不支持统计节点',
+              'INVALID_VIEW',
+            );
+            pluginFields(node, {...common, 'items'}, 'INVALID_VIEW');
+            final statsItems = node['items'];
+            requirePlugin(
+              statsItems is List &&
+                  statsItems.isNotEmpty &&
+                  statsItems.length <= 4,
+              '统计项数量不正确',
+              'INVALID_VIEW',
+            );
+            for (final raw in statsItems as List) {
+              final item = pluginObject(raw, 'INVALID_VIEW');
+              pluginFields(item, {'label', 'value'}, 'INVALID_VIEW');
+              pluginText(item['label'], 16, 'INVALID_VIEW');
+              pluginText(item['value'], 32, 'INVALID_VIEW');
+            }
+          case 'section':
+            requirePlugin(
+              apiVersion >= 4,
+              '当前插件接口版本不支持分组标题',
+              'INVALID_VIEW',
+            );
+            pluginFields(node, {
+              ...common,
+              'title',
+              'trailing',
+            }, 'INVALID_VIEW');
+            pluginText(node['title'], 64, 'INVALID_VIEW');
+            _textField(node, 'trailing', 32);
+          case 'chips':
+            requirePlugin(
+              apiVersion >= 4,
+              '当前插件接口版本不支持标签组',
+              'INVALID_VIEW',
+            );
+            pluginFields(node, {
+              ...common,
+              'items',
+              'tone',
+            }, 'INVALID_VIEW');
+            final chips = node['items'];
+            requirePlugin(
+              chips is List && chips.isNotEmpty && chips.length <= 20,
+              '标签数量不正确',
+              'INVALID_VIEW',
+            );
+            for (final raw in chips as List) {
+              pluginText(raw, 32, 'INVALID_VIEW');
+            }
+            requirePlugin(
+              !node.containsKey('tone') ||
+                  {'neutral', 'accent'}.contains(node['tone']),
+              '标签色调不受支持',
+              'INVALID_VIEW',
+            );
           default:
             requirePlugin(false, '不支持的节点类型', 'INVALID_VIEW');
         }
@@ -614,6 +799,8 @@ class PluginView {
       title,
       List.unmodifiable(nodes),
       layout as String,
+      appearance as String,
+      entrance as String,
     );
   }
 
@@ -625,9 +812,18 @@ class PluginView {
     final all = <Map<String, dynamic>>[];
     void collect(List<dynamic> list) {
       for (final node in list) {
-        all.add(node as Map<String, dynamic>);
-        if (node['type'] == 'card') {
-          collect(node['children'] as List<dynamic>);
+        final map = node as Map<String, dynamic>;
+        all.add(map);
+        if (map['type'] == 'card') {
+          collect(map['children'] as List<dynamic>);
+        }
+        if (map['type'] == 'hero' && map['actions'] is List) {
+          for (final button in map['actions'] as List) {
+            all.add({
+              'type': 'button',
+              ...(button as Map<String, dynamic>),
+            });
+          }
         }
       }
     }

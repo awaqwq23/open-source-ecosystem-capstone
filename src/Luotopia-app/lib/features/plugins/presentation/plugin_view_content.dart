@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
+import 'package:luotopia/core/motion/app_motion.dart';
 import '../domain/plugin_error.dart';
+import 'plugin_appearance.dart';
 import 'plugin_image.dart';
 import 'pomodoro_clock.dart';
 import 'plugin_catalog_view.dart';
@@ -39,6 +42,21 @@ class _PluginViewContentState extends State<PluginViewContent> {
   bool _submitting = false;
   String? _error;
   bool get _busy => widget.busy || _submitting;
+
+  PluginAppearance get _viewAppearance => PluginAppearance.resolve(
+    widget.view.appearance,
+    ui.Theme.of(context).colorScheme,
+  );
+
+  TextStyle _serif(TextStyle style) => style.copyWith(
+    fontFamily: 'serif',
+    fontFamilyFallback: const [
+      'Noto Serif CJK SC',
+      'Noto Serif SC',
+      'Songti SC',
+      'serif',
+    ],
+  );
 
   Iterable<Map<String, dynamic>> _allNodes() sync* {
     Iterable<Map<String, dynamic>> walk(List<dynamic> nodes) sync* {
@@ -141,34 +159,54 @@ class _PluginViewContentState extends State<PluginViewContent> {
         fontWeight: FontWeight.w700,
         height: 1.35,
       ),
+      'serifTitle' => _serif(theme.textTheme.titleMedium ?? base).copyWith(
+        fontSize: 21,
+        fontWeight: FontWeight.w700,
+        height: 1.4,
+      ),
       'subtitle' => base.copyWith(
         fontSize: 15,
         fontWeight: FontWeight.w600,
         height: 1.4,
       ),
       'caption' => base.copyWith(fontSize: 12.5, height: 1.4),
+      'label' => base.copyWith(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.3,
+        height: 1.4,
+      ),
+      'numeric' => base.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        height: 1.3,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
       'quote' => base.copyWith(
         fontSize: 13.5,
         height: 1.7,
         color: colors.foreground,
       ),
-      'serif' => base.copyWith(
-        fontSize: 16,
-        height: 1.9,
-        fontFamily: 'serif',
-        fontFamilyFallback: const [
-          'Noto Serif CJK SC',
-          'Noto Serif SC',
-          'Songti SC',
-          'serif',
-        ],
-      ),
+      'serif' => _serif(base).copyWith(fontSize: 16, height: 1.9),
       _ => base.copyWith(fontSize: 15, height: 1.6),
     };
-    final text = Text(
-      node['text'] as String,
-      style: color == null ? textStyle : textStyle.copyWith(color: color),
-    );
+    final align = node['align'] == 'center'
+        ? TextAlign.center
+        : TextAlign.left;
+    final styleWithColor = color == null
+        ? textStyle
+        : textStyle.copyWith(color: color);
+    final text = node['selectable'] == true
+        ? SelectableText(
+            node['text'] as String,
+            style: styleWithColor,
+            textAlign: align,
+          )
+        : Text(
+            node['text'] as String,
+            style: styleWithColor,
+            textAlign: align,
+          );
     if (style != 'quote') return text;
     return Container(
       width: double.infinity,
@@ -214,20 +252,36 @@ class _PluginViewContentState extends State<PluginViewContent> {
   }
 
   Widget _button({
+    required BuildContext context,
     required String label,
     required String? style,
     required VoidCallback? onPressed,
+    String? copyText,
   }) {
     final child = Text(label);
+    final handler = copyText == null
+        ? onPressed
+        : () => _copy(context, copyText);
     return switch (style) {
-      'secondary' => ui.SecondaryButton(onPressed: onPressed, child: child),
-      'ghost' => ui.GhostButton(onPressed: onPressed, child: child),
+      'secondary' => ui.SecondaryButton(onPressed: handler, child: child),
+      'ghost' => ui.GhostButton(onPressed: handler, child: child),
       'destructive' => ui.DestructiveButton(
-        onPressed: onPressed,
+        onPressed: handler,
         child: child,
       ),
-      _ => ui.PrimaryButton(onPressed: onPressed, child: child),
+      _ => ui.PrimaryButton(onPressed: handler, child: child),
     };
+  }
+
+  void _copy(BuildContext context, String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    ui.showToast(
+      context: context,
+      builder: (context, overlay) => ui.Alert(title: const Text('已复制')),
+      location: ui.ToastLocation.bottomCenter,
+      entryDuration: AppMotion.fast,
+      showDuration: const Duration(seconds: 2),
+    );
   }
 
   Widget _mediaNode(Map<String, dynamic> node) {
@@ -289,6 +343,328 @@ class _PluginViewContentState extends State<PluginViewContent> {
               style: theme.textTheme.bodySmall?.copyWith(
                 fontSize: 12.5,
                 color: colors.mutedForeground,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _heroNode(BuildContext context, Map<String, dynamic> node) {
+    final colors = ui.Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final appearance = _viewAppearance;
+    final image = node['image'] as String?;
+    final heroStyle = node['style'] as String? ?? 'plain';
+    final bleed = node['bleed'] == true;
+    final eyebrow = node['eyebrow'] as String?;
+    final title = node['title'] as String;
+    final subtitle = node['subtitle'] as String?;
+    final caption = node['caption'] as String?;
+    final actions = (node['actions'] as List?) ?? const [];
+    final radius = bleed
+        ? BorderRadius.zero
+        : BorderRadius.circular(appearance.cornerRadius);
+    final fallback = Container(
+      color: colors.muted,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.image_outlined,
+        size: 32,
+        color: colors.mutedForeground,
+      ),
+    );
+
+    Widget actionRow() => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final raw in actions)
+            _button(
+              context: context,
+              label: (raw as Map<String, dynamic>)['label'] as String,
+              style: raw['style'] as String?,
+              copyText: raw['copyText'] as String?,
+              onPressed: _busy
+                  ? null
+                  : () => _submit(raw['actionId'] as String),
+            ),
+        ],
+      ),
+    );
+
+    Widget textBlock({bool light = false}) {
+      final titleBase = theme.textTheme.titleLarge ?? const TextStyle();
+      final titleStyle = appearance.serif ? _serif(titleBase) : titleBase;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (eyebrow != null && eyebrow.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                eyebrow,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  color: light
+                      ? Colors.white.withValues(alpha: 0.75)
+                      : appearance.accent,
+                ),
+              ),
+            ),
+          Text(
+            title,
+            style: titleStyle.copyWith(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              height: 1.3,
+              color: light ? Colors.white : colors.foreground,
+            ),
+          ),
+          if (subtitle != null && subtitle.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                subtitle,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 13.5,
+                  height: 1.5,
+                  color: light
+                      ? Colors.white.withValues(alpha: 0.85)
+                      : colors.mutedForeground,
+                ),
+              ),
+            ),
+          if (caption != null && caption.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                caption,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 12,
+                  color: light
+                      ? Colors.white.withValues(alpha: 0.7)
+                      : colors.mutedForeground,
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
+    late final Widget content;
+    if (image != null && heroStyle == 'overlay') {
+      content = ClipRRect(
+        borderRadius: radius,
+        child: AspectRatio(
+          aspectRatio: 16 / 9,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PluginImage(url: image, fallback: fallback, memCacheWidth: 960),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.72),
+                    ],
+                    stops: const [0.35, 1],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 14,
+                child: textBlock(light: true),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (image != null) {
+      content = ClipRRect(
+        borderRadius: radius,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: PluginImage(
+                url: image,
+                fallback: fallback,
+                memCacheWidth: 960,
+              ),
+            ),
+            Container(
+              color: colors.muted.withValues(alpha: 0.35),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: textBlock(),
+            ),
+          ],
+        ),
+      );
+    } else {
+      content = Container(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        decoration: BoxDecoration(
+          color: appearance.isPlain || heroStyle == 'plain'
+              ? colors.muted.withValues(alpha: 0.5)
+              : appearance.accent.withValues(alpha: 0.08),
+          borderRadius: radius,
+          border: appearance.isPlain
+              ? null
+              : Border.all(color: appearance.accent.withValues(alpha: 0.22)),
+        ),
+        child: textBlock(),
+      );
+    }
+
+    Widget body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        content,
+        if (actions.isNotEmpty) actionRow(),
+      ],
+    );
+    if (node['animate'] == true) {
+      body = AnimatedSwitcher(
+        duration: AppMotion.medium,
+        switchInCurve: AppMotion.enterCurve,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.02),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: KeyedSubtree(
+          key: ValueKey('$title|${image ?? ''}'),
+          child: body,
+        ),
+      );
+    }
+    return body;
+  }
+
+  Widget _statsNode(BuildContext context, Map<String, dynamic> node) {
+    final colors = ui.Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final items = (node['items'] as List).cast<Map<String, dynamic>>();
+    final children = <Widget>[];
+    for (var index = 0; index < items.length; index++) {
+      if (index > 0) {
+        children.add(
+          Container(
+            width: 1,
+            height: 30,
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            color: colors.border.withValues(alpha: 0.5),
+          ),
+        );
+      }
+      children.add(
+        Expanded(
+          child: Column(
+            children: [
+              Text(
+                items[index]['value'] as String,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                items[index]['label'] as String,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 11.5,
+                  color: colors.mutedForeground,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: children);
+  }
+
+  Widget _sectionNode(BuildContext context, Map<String, dynamic> node) {
+    final colors = ui.Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final base = theme.textTheme.titleMedium ?? const TextStyle();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Text(
+              node['title'] as String,
+              style: (_viewAppearance.serif ? _serif(base) : base).copyWith(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                height: 1.3,
+              ),
+            ),
+          ),
+          if (node['trailing'] != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                node['trailing'] as String,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 12.5,
+                  color: colors.mutedForeground,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chipsNode(BuildContext context, Map<String, dynamic> node) {
+    final colors = ui.Theme.of(context).colorScheme;
+    final accent = _viewAppearance.accent;
+    final accentTone = node['tone'] == 'accent';
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final raw in node['items'] as List)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+              color: accentTone
+                  ? accent.withValues(alpha: 0.10)
+                  : colors.muted.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(999),
+              border: accentTone
+                  ? Border.all(color: accent.withValues(alpha: 0.25))
+                  : null,
+            ),
+            child: Text(
+              raw as String,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.2,
+                color: accentTone ? accent : colors.mutedForeground,
               ),
             ),
           ),
@@ -379,8 +755,10 @@ class _PluginViewContentState extends State<PluginViewContent> {
         return SizedBox(
           width: double.infinity,
           child: _button(
+            context: context,
             label: node['label'] as String,
             style: node['style'] as String?,
+            copyText: node['copyText'] as String?,
             onPressed: _busy
                 ? null
                 : () => _submit(node['actionId'] as String),
@@ -393,8 +771,10 @@ class _PluginViewContentState extends State<PluginViewContent> {
           children: [
             for (final button in node['buttons'] as List)
               _button(
+                context: context,
                 label: button['label'] as String,
                 style: button['style'] as String?,
+                copyText: button['copyText'] as String?,
                 onPressed: _busy
                     ? null
                     : () => _submit(button['actionId'] as String),
@@ -470,9 +850,18 @@ class _PluginViewContentState extends State<PluginViewContent> {
           node: node,
           busy: _busy,
           fill: widget.view.layout == 'fill',
+          appearance: _viewAppearance,
           onItemAction: (actionId, itemId) =>
               _submit(actionId, target: itemId),
         );
+      case 'hero':
+        return _heroNode(context, node);
+      case 'stats':
+        return _statsNode(context, node);
+      case 'section':
+        return _sectionNode(context, node);
+      case 'chips':
+        return _chipsNode(context, node);
       default:
         return const SizedBox.shrink();
     }
@@ -538,21 +927,22 @@ class _PluginViewContentState extends State<PluginViewContent> {
     if (widget.view.layout == 'fill') return _fillLayout(context);
     final colors = ui.Theme.of(context).colorScheme;
     final nodes = widget.view.nodes;
-    return Material(
+    final firstBleed =
+        nodes.isNotEmpty &&
+        nodes.first['type'] == 'hero' &&
+        nodes.first['bleed'] == true;
+    Widget content = Material(
       type: MaterialType.transparency,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: EdgeInsets.fromLTRB(0, firstBleed ? 0 : 12, 0, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var index = 0; index < nodes.length; index++)
-              Padding(
-                padding: EdgeInsets.only(top: index == 0 ? 0 : 12),
-                child: _node(nodes[index]),
-              ),
+              _paddedNode(nodes[index], first: index == 0),
             if (_error != null)
               Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Semantics(
                   liveRegion: true,
                   child: Text(
@@ -564,6 +954,37 @@ class _PluginViewContentState extends State<PluginViewContent> {
           ],
         ),
       ),
+    );
+    if (widget.view.entrance == 'fade') {
+      content = AnimatedSwitcher(
+        duration: AppMotion.medium,
+        switchInCurve: AppMotion.enterCurve,
+        switchOutCurve: AppMotion.exitCurve,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.02),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: KeyedSubtree(key: ValueKey(widget.view), child: content),
+      );
+    }
+    return content;
+  }
+
+  Widget _paddedNode(Map<String, dynamic> node, {required bool first}) {
+    final bleed = node['type'] == 'hero' && node['bleed'] == true;
+    return Padding(
+      padding: EdgeInsets.only(
+        top: first ? 0 : 12,
+        left: bleed ? 0 : 16,
+        right: bleed ? 0 : 16,
+      ),
+      child: _node(node),
     );
   }
 }
