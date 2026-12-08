@@ -73,6 +73,52 @@ IconData infoPlatformIcon(String platform) {
   };
 }
 
+String infoPlatformShortLabel(String platform) {
+  return switch (platform) {
+    'wechat_mp' => '公众号',
+    'whu_news' => 'web',
+    'xiaohongshu' => '小红书',
+    'rss' => 'RSS',
+    'weibo' => '微博',
+    _ => platform,
+  };
+}
+
+class InfoPlatformTab {
+  const InfoPlatformTab({required this.platform, required this.label});
+
+  final String platform;
+  final String label;
+}
+
+const _fixedPlatformTabs = [
+  InfoPlatformTab(platform: '', label: '全部'),
+  InfoPlatformTab(platform: 'whu_news', label: 'web'),
+  InfoPlatformTab(platform: 'xiaohongshu', label: '小红书'),
+  InfoPlatformTab(platform: 'wechat_mp', label: '公众号'),
+];
+
+const _extraPlatformOrder = ['rss', 'weibo'];
+
+List<InfoPlatformTab> buildInfoPlatformTabs(Iterable<String> platforms) {
+  final present = platforms.toSet();
+  final tabs = <InfoPlatformTab>[
+    for (final tab in _fixedPlatformTabs)
+      if (tab.platform.isEmpty || present.contains(tab.platform)) tab,
+  ];
+  for (final platform in _extraPlatformOrder) {
+    if (!present.contains(platform)) continue;
+    if (tabs.any((tab) => tab.platform == platform)) continue;
+    tabs.add(
+      InfoPlatformTab(
+        platform: platform,
+        label: infoPlatformShortLabel(platform),
+      ),
+    );
+  }
+  return tabs;
+}
+
 String formatInfoDate(DateTime? value, {bool withTime = true}) {
   if (value == null) return '';
   final local = value.toLocal();
