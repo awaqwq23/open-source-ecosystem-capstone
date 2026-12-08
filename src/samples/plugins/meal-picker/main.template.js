@@ -11,6 +11,8 @@
 const MERCHANTS = __MERCHANTS__;
 const WHU_CENTER = {lat: 30.542, lng: 114.357};
 const MAX_USER_DISTANCE_METERS = 30000;
+const NEARBY_LIMIT = 5;
+const PICK_RADIUS_METERS = 800;
 const DATA_NOTE = "商家数据与图片来自百度地图与 OpenStreetMap（演示用途）";
 const AREA_ORDER = ["文理学部", "工学部", "信息学部", "医学部", "周边"];
 const KIND_ORDER = ["中餐", "快餐", "面食", "小吃", "饮品", "甜品", "火锅", "烧烤", "酒吧", "其他"];
@@ -148,7 +150,22 @@ function joinParts(parts) {
  * @param {Point|null} user
  */
 function distanceText(merchant, user) {
-  return user ? "距你 " + formatDistance(distanceMeters(user, merchant)) : "";
+  if (!user) return "";
+  const meters = distanceMeters(user, merchant);
+  return meters >= 1000
+    ? (meters / 1000).toFixed(1) + " km"
+    : Math.round(meters / 10) * 10 + " m";
+}
+
+/**
+ * @param {Merchant} merchant
+ * @param {Point|null} user
+ */
+function walkText(merchant, user) {
+  if (!user) return "";
+  const meters = distanceMeters(user, merchant);
+  if (meters > 2000) return "";
+  return "步行约 " + Math.max(1, Math.round(meters / 80)) + " 分钟";
 }
 
 /**
@@ -196,7 +213,23 @@ function nearbyMerchants(user) {
       (left, right) => distanceMeters(user, left) - distanceMeters(user, right),
     );
   }
-  return list.slice(0, 6);
+  return list.slice(0, NEARBY_LIMIT);
+}
+
+/**
+ * 抽签池按距离收拢：附近 800m 内足够多时只从近处抽，避免抽到几公里外。
+ * @param {Point|null} user @returns {Merchant[]}
+ */
+function drawPool(user) {
+  if (!user) return MERCHANTS;
+  const sorted = MERCHANTS.slice().sort(
+    (left, right) => distanceMeters(user, left) - distanceMeters(user, right),
+  );
+  const near = sorted.filter(
+    (merchant) => distanceMeters(user, merchant) <= PICK_RADIUS_METERS,
+  );
+  if (near.length >= NEARBY_LIMIT) return near;
+  return sorted.slice(0, Math.min(60, sorted.length));
 }
 
 /**
@@ -247,74 +280,95 @@ function homeResult(state) {
   const chosen = state.lastId ? merchantById(state.lastId) : null;
   const nodes = [];
   if (chosen) {
-    const media = {
-      type: "media",
-      id: "result-media",
+    /** @type {any} */
+    const hero = {
+      type: "hero",
+      id: "result",
+      eyebrow: "今日饭签",
       title: truncate(chosen.name, 80),
-      subtitle: joinParts([statsText(chosen, state.user), chosen.kind]),
-    };
-    const hero = heroImage(chosen);
-    if (hero) media.image = hero;
-    if (chosen.address) media.caption = truncate(chosen.address, 120);
-    nodes.push({
-      type: "card",
-      id: "result",
-      children: [
-        media,
+      subtitle: joinParts([chosen.kind, chosen.area]),
+      style: "overlay",
+      bleed: true,
+      animate: true,
+      actions: [
         {
-          type: "actions",
-          id: "result-actions",
-          buttons: [
-            {
-              id: "accept",
-              label: "就它了",
-              actionId: "openChosen",
-              style: "primary",
-            },
-            {
-              id: "again",
-              label: "再抽一次",
-              actionId: "draw",
-              style: "secondary",
-            },
-          ],
-        },
-      ],
-    });
-  } else {
-    nodes.push({
-      type: "card",
-      id: "result",
-      children: [
-        {
-          type: "text",
-          id: "result-title",
-          text: "让命运替你决定",
-          style: "title",
-        },
-        {
-          type: "text",
-          id: "result-hint",
-          text: "从附近 " + MERCHANTS.length + " 家店里随机挑一家。",
-          style: "caption",
-        },
-        {
-          type: "button",
-          id: "draw",
-          label: "帮我选",
-          actionId: "draw",
+          id: "accept",
+          label: "就吃这家",
+          actionId: "openChosen",
           style: "primary",
         },
+        {
+          id: "again",
+          label: "换一签",
+          actionId: "draw",
+          style: "secondary",
+        },
+      ],
+    };
+    const heroUrl = heroImage(chosen);
+    if (heroUrl) hero.image = heroUrl;
+    if (chosen.address) hero.caption = truncate(chosen.address, 120);
+    nodes.push(hero);
+    const stats = [];
+    if (chosen.rating !== null) {
+      stats.push({label: "评分", value: ratingText(chosen)});
+    }
+    if (chosen.price !== null) {
+      stats.push({label: "人均", value: priceText(chosen)});
+    }
+    const distance = distanceText(chosen, state.user);
+    if (distance) stats.push({label: "距离", value: distance});
+    if (stats.length) {
+      nodes.push({type: "stats", id: "result-stats", items: stats});
+    }
+    const walk = walkText(chosen, state.user);
+    if (walk) {
+      nodes.push({
+        type: "text",
+        id: "walk",
+        text: walk,
+        style: "caption",
+        tone: "muted",
+        align: "center",
+      });
+    }
+  } else {
+    nodes.push({
+      type: "hero",
+      id: "result",
+      eyebrow: "今日饭签",
+      title: "让命运替你决定",
+      subtitle: "从附近 " + MERCHANTS.length + " 家店里随机挑一家。",
+      style: "paper",
+      actions: [
+        {id: "draw", label: "抽一签", actionId: "draw", style: "primary"},
       ],
     });
   }
+  nodes.push({
+    type: "section",
+    id: "nearby-title",
+    title: "附近推荐",
+    trailing: state.user ? "按距离排序" : "武大周边",
+  });
+  nodes.push({
+    type: "catalog",
+    id: "nearby-catalog",
+    search: false,
+    variant: "photo",
+    imageSize: 64,
+    emptyText: "附近还没有收录商家",
+    items: nearbyMerchants(state.user).map((merchant) =>
+      merchantItem(merchant, state.user, false),
+    ),
+  });
   nodes.push({
     type: "actions",
     id: "home-actions",
     buttons: [
       {
         id: "open-list",
-        label: "商家列表",
+        label: "全部商家",
         actionId: "openList",
         style: "secondary",
       },
@@ -326,24 +380,15 @@ function homeResult(state) {
       },
     ],
   });
-  nodes.push({
-    type: "catalog",
-    id: "nearby-catalog",
-    caption: "附近商家",
-    search: false,
-    emptyText: "附近还没有收录商家",
-    items: nearbyMerchants(state.user).map((merchant) =>
-      merchantItem(merchant, state.user, false),
-    ),
-  });
-  nodes.push({
-    type: "text",
-    id: "home-note",
-    text: DATA_NOTE,
-    style: "caption",
-    tone: "muted",
-  });
-  return {state, view: {title: "今天吃什么", nodes}};
+  return {
+    state,
+    view: {
+      title: "今天吃什么",
+      appearance: "ember",
+      entrance: "fade",
+      nodes,
+    },
+  };
 }
 
 /** @param {MealState} state @param {string|null} focusId @returns {Result} */
@@ -388,6 +433,8 @@ function mapResult(state, focusId) {
     view: {
       title: "地图",
       layout: "fill",
+      appearance: "ember",
+      entrance: "fade",
       nodes: [
         map,
         {
@@ -421,13 +468,17 @@ async function renderList(context) {
     view: {
       title: "商家列表",
       layout: "fill",
+      appearance: "ember",
+      entrance: "fade",
       nodes: [
         {
           type: "catalog",
           id: "merchant-catalog",
-          caption: "共 " + MERCHANTS.length + " 家 · " + DATA_NOTE,
+          caption: "共 " + MERCHANTS.length + " 家",
           searchPlaceholder: "搜索餐馆、菜系或地点",
           emptyText: "没有找到匹配的商家",
+          variant: "photo",
+          imageSize: 64,
           items: MERCHANTS.map((merchant) => merchantItem(merchant, user)),
           filters: [
             {
@@ -453,6 +504,94 @@ async function renderList(context) {
  * @returns {Result}
  */
 function detailResult(merchant, user) {
+  const nodes = [];
+  /** @type {any} */
+  const hero = {
+    type: "hero",
+    id: "detail-hero",
+    eyebrow: merchant.area,
+    title: truncate(merchant.name, 80),
+    subtitle: merchant.kind,
+    style: "overlay",
+    bleed: true,
+  };
+  const heroUrl = heroImage(merchant);
+  if (heroUrl) hero.image = heroUrl;
+  if (merchant.address) hero.caption = truncate(merchant.address, 120);
+  nodes.push(hero);
+
+  const stats = [];
+  if (merchant.rating !== null) {
+    stats.push({label: "评分", value: ratingText(merchant)});
+  }
+  if (merchant.price !== null) {
+    stats.push({label: "人均", value: priceText(merchant)});
+  }
+  const distance = distanceText(merchant, user);
+  if (distance) stats.push({label: "距离", value: distance});
+  if (stats.length) {
+    nodes.push({type: "stats", id: "detail-stats", items: stats});
+  }
+
+  const walk = walkText(merchant, user);
+  if (walk) {
+    nodes.push({
+      type: "text",
+      id: "walk",
+      text: walk,
+      style: "caption",
+      tone: "muted",
+      align: "center",
+    });
+  }
+
+  if (merchant.tags.length) {
+    nodes.push({
+      type: "chips",
+      id: "tags",
+      items: merchant.tags.slice(0, 6),
+      tone: "accent",
+    });
+  }
+
+  if (merchant.address || merchant.hours || merchant.phone) {
+    nodes.push({
+      type: "section",
+      id: "detail-info-title",
+      title: "商家信息",
+    });
+    const info = [];
+    if (merchant.address) {
+      info.push({
+        type: "text",
+        id: "address",
+        text: merchant.address,
+        selectable: true,
+      });
+    }
+    if (merchant.hours) {
+      info.push({
+        type: "text",
+        id: "hours",
+        text: "营业时间  " + merchant.hours,
+        style: "label",
+        tone: "muted",
+        selectable: true,
+      });
+    }
+    if (merchant.phone) {
+      info.push({
+        type: "text",
+        id: "phone",
+        text: "电话  " + merchant.phone,
+        style: "label",
+        tone: "muted",
+        selectable: true,
+      });
+    }
+    nodes.push({type: "card", id: "detail-info", children: info});
+  }
+
   /** @type {any} */
   const marker = {
     id: merchant.id,
@@ -471,52 +610,8 @@ function detailResult(merchant, user) {
     markers: [marker],
     callout: calloutFor(merchant, user),
   };
-  const nodes = [map];
-  nodes.push({
-    type: "text",
-    id: "stat",
-    text: joinParts([
-      ratingText(merchant),
-      priceText(merchant),
-      merchant.area,
-      merchant.kind,
-      distanceText(merchant, user),
-    ]),
-    style: "subtitle",
-  });
-  if (merchant.address) {
-    nodes.push({type: "text", id: "address", text: merchant.address});
-  }
-  if (merchant.hours) {
-    nodes.push({
-      type: "text",
-      id: "hours",
-      text: "营业时间：" + merchant.hours,
-      style: "caption",
-      tone: "muted",
-    });
-  }
-  if (merchant.phone) {
-    nodes.push({
-      type: "text",
-      id: "phone",
-      text: "电话：" + merchant.phone,
-      style: "caption",
-      tone: "muted",
-    });
-  }
-  if (merchant.tags.length) {
-    nodes.push({
-      type: "text",
-      id: "tags",
-      text: merchant.tags
-        .slice(0, 4)
-        .map((tag) => "#" + tag)
-        .join("  "),
-      style: "caption",
-      tone: "muted",
-    });
-  }
+  nodes.push(map);
+
   nodes.push({
     type: "actions",
     id: "detail-actions",
@@ -532,7 +627,15 @@ function detailResult(merchant, user) {
     style: "caption",
     tone: "muted",
   });
-  return {state: {id: merchant.id}, view: {title: truncate(merchant.name, 64), nodes}};
+  return {
+    state: {id: merchant.id},
+    view: {
+      title: truncate(merchant.name, 64),
+      appearance: "ember",
+      entrance: "fade",
+      nodes,
+    },
+  };
 }
 
 /** @returns {Result} */
@@ -541,6 +644,8 @@ function missingDetail() {
     state: null,
     view: {
       title: "商家详情",
+      appearance: "ember",
+      entrance: "fade",
       nodes: [
         {type: "text", id: "missing", text: "没有找到这家商家。", tone: "error"},
         {
@@ -560,12 +665,17 @@ function missingDetail() {
   };
 }
 
-/** @param {string} excludedId @returns {Merchant} */
-function drawMerchant(excludedId) {
-  const pool =
-    MERCHANTS.length > 1 && excludedId
-      ? MERCHANTS.filter((merchant) => merchant.id !== excludedId)
-      : MERCHANTS;
+/**
+ * @param {string} excludedId
+ * @param {Point|null} user
+ * @returns {Merchant}
+ */
+function drawMerchant(excludedId, user) {
+  let pool = drawPool(user);
+  if (excludedId && pool.length > 1) {
+    const filtered = pool.filter((merchant) => merchant.id !== excludedId);
+    if (filtered.length) pool = filtered;
+  }
   return pool[Math.floor(Math.random() * pool.length)] || MERCHANTS[0];
 }
 
@@ -582,7 +692,7 @@ async function renderDetail(request, context) {
 
 /** @type {import("../../../plugin/luotopia-plugin-sdk/index").LuotopiaPlugin} */
 globalThis.luotopiaPlugin = {
-  apiVersion: 2,
+  apiVersion: 4,
   /** @param {{state:unknown}} request @param {Ctx} context */
   async render(request, context) {
     if (context.viewId === "home") {
@@ -624,7 +734,7 @@ globalThis.luotopiaPlugin = {
     const state = readState(request.state);
     if (context.viewId === "home") {
       if (action === "draw") {
-        const chosen = drawMerchant(state.lastId);
+        const chosen = drawMerchant(state.lastId, state.user);
         return homeResult({user: state.user, lastId: chosen.id});
       }
       if (action === "openChosen") {
@@ -655,7 +765,7 @@ globalThis.luotopiaPlugin = {
     }
     if (context.viewId === "map") {
       if (action === "drawHere") {
-        const chosen = drawMerchant(state.lastId);
+        const chosen = drawMerchant(state.lastId, state.user);
         await context.host.openView("home", {focus: chosen.id});
         return mapResult({user: state.user, lastId: chosen.id}, chosen.id);
       }
@@ -698,9 +808,10 @@ globalThis.luotopiaPlugin = {
         return detailResult(merchant, await readUser(context));
       }
       if (action === "redraw") {
-        const chosen = drawMerchant(merchant.id);
+        const user = await readUser(context);
+        const chosen = drawMerchant(merchant.id, user);
         await context.host.openView("home", {focus: chosen.id});
-        return detailResult(merchant, await readUser(context));
+        return detailResult(merchant, user);
       }
       throw new Error("INVALID_INPUT");
     }
