@@ -36,7 +36,7 @@ class PluginMarketPage extends ConsumerStatefulWidget {
 }
 
 class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
-  static const _sections = ['发现', '已安装'];
+  static const _sections = ['发现', '官方', '已安装'];
 
   late final PluginMarketService _service;
   List<MarketPlugin> _remote = const [];
@@ -161,11 +161,65 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
   }
 
   String _displayVersion(PluginSummary plugin) {
+    if (plugin.source == PluginSource.system) return plugin.versionLabel;
     final remote = _latest[plugin.id]?.version;
     final local = plugin.manifest?.version;
     if (remote == null) return local ?? '';
     if (local == null) return remote;
     return comparePluginVersions(remote, local) >= 0 ? remote : local;
+  }
+
+  _MarketRow _installedRow(
+    PluginSummary plugin, {
+    MarketPlugin? update,
+    _PluginStatus? status,
+  }) {
+    final theme = Theme.of(context);
+    return _MarketRow(
+      title: plugin.name,
+      version: update?.version ?? _displayVersion(plugin),
+      description: plugin.description,
+      icon: pluginIcon(plugin.icon),
+      accent: pluginColor(plugin.color, theme.brightness),
+      status:
+          status ??
+          (update != null
+              ? _PluginStatus.update
+              : plugin.enabled
+              ? (plugin.source == PluginSource.system
+                    ? _PluginStatus.builtin
+                    : _PluginStatus.installed)
+              : _PluginStatus.disabled),
+      onTap: () => _openDetail(pluginId: plugin.id, update: update),
+    );
+  }
+
+  _MarketRow _remoteRow(MarketPlugin plugin, PluginSummary? current) {
+    final theme = Theme.of(context);
+    final entry = plugin.manifest.contributions.first;
+    final currentVersion = current?.manifest?.version;
+    final _PluginStatus status;
+    if (current == null) {
+      status = _PluginStatus.notInstalled;
+    } else if (currentVersion != null &&
+        comparePluginVersions(plugin.version, currentVersion) > 0) {
+      status = _PluginStatus.update;
+    } else if (!current.enabled) {
+      status = _PluginStatus.disabled;
+    } else {
+      status = _PluginStatus.installed;
+    }
+    return _MarketRow(
+      title: plugin.manifest.name,
+      version: plugin.version,
+      description: plugin.manifest.description,
+      icon: pluginIcon(entry.icon),
+      accent: pluginColor(entry.color, theme.brightness),
+      status: status,
+      onTap: _loading || widget.working
+          ? null
+          : () => _openDetail(pluginId: plugin.id, marketPlugin: plugin),
+    );
   }
 
   Future<void> _openDetail({
@@ -242,56 +296,43 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
     final installed = {for (final p in manager.list()) p.id: p};
     final rows = <Widget>[];
     if (_section == 0) {
-      for (final plugin in _remote) {
-        final entry = plugin.manifest.contributions.first;
-        final current = installed[plugin.id];
-        final currentVersion = current?.manifest?.version;
-        final _PluginStatus status;
-        if (current == null) {
-          status = _PluginStatus.notInstalled;
-        } else if (currentVersion != null &&
-            comparePluginVersions(plugin.version, currentVersion) > 0) {
-          status = _PluginStatus.update;
-        } else if (!current.enabled) {
-          status = _PluginStatus.disabled;
-        } else {
-          status = _PluginStatus.installed;
-        }
+      for (final plugin in _remote.where(
+        (p) => !p.id.startsWith('org.openwhu.'),
+      )) {
+        rows.add(_remoteRow(plugin, installed[plugin.id]));
+      }
+    } else if (_section == 1) {
+      final systemIds = <String>{};
+      for (final p in installed.values.where(
+        (p) => p.source == PluginSource.system,
+      )) {
+        systemIds.add(p.id);
         rows.add(
-          _MarketRow(
-            title: plugin.manifest.name,
-            version: plugin.version,
-            description: plugin.manifest.description,
-            icon: pluginIcon(entry.icon),
-            accent: pluginColor(entry.color, theme.brightness),
-            status: status,
-            onTap: _loading || widget.working
-                ? null
-                : () => _openDetail(pluginId: plugin.id, marketPlugin: plugin),
+          _installedRow(
+            p,
+            status: p.enabled
+                ? _PluginStatus.builtin
+                : _PluginStatus.disabled,
           ),
         );
       }
-    } else if (_section == 1) {
-      for (final p in installed.values.where(
-        (p) => p.source == PluginSource.external,
+      for (final plugin in _remote.where(
+        (p) => p.id.startsWith('org.openwhu.') && !systemIds.contains(p.id),
       )) {
-        final update = _availableUpdate(p);
-        final entry = p.contributions.first;
-        rows.add(
-          _MarketRow(
-            title: p.name,
-            version: _displayVersion(p),
-            description: p.manifest?.description ?? '',
-            icon: pluginIcon(entry.icon),
-            accent: pluginColor(entry.color, theme.brightness),
-            status: update != null
-                ? _PluginStatus.update
-                : p.enabled
-                ? _PluginStatus.installed
-                : _PluginStatus.disabled,
-            onTap: () => _openDetail(pluginId: p.id, update: update),
-          ),
-        );
+        rows.add(_remoteRow(plugin, installed[plugin.id]));
+      }
+    } else {
+      final all = installed.values.toList()
+        ..sort((a, b) {
+          final bySource = (a.source == PluginSource.external ? 0 : 1)
+              .compareTo(b.source == PluginSource.external ? 0 : 1);
+          return bySource != 0 ? bySource : a.name.compareTo(b.name);
+        });
+      for (final p in all) {
+        final update = p.source == PluginSource.external
+            ? _availableUpdate(p)
+            : null;
+        rows.add(_installedRow(p, update: update));
       }
     }
     return ui.Scaffold(
@@ -358,11 +399,13 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: Center(
                       child: Text(
-                        _section == 0
-                            ? sources.selected.isEmpty
-                                  ? '未选择任何仓库，请在「仓库源选择」中勾选。'
-                                  : '仓库中没有可安装的插件。'
-                            : '还没有安装插件，去「发现」选一个吧。',
+                        switch (_section) {
+                          0 => sources.selected.isEmpty
+                              ? '未选择任何仓库，请在「仓库源选择」中勾选。'
+                              : '仓库中没有可发现的社区插件。',
+                          1 => '没有官方插件。',
+                          _ => '还没有安装插件，去「发现」选一个吧。',
+                        },
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -390,7 +433,7 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
   }
 }
 
-enum _PluginStatus { notInstalled, installed, update, disabled }
+enum _PluginStatus { notInstalled, installed, update, disabled, builtin }
 
 class _MarketRow extends StatelessWidget {
   const _MarketRow({
@@ -415,8 +458,13 @@ class _MarketRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final versionLabel = version.isEmpty
+        ? ''
+        : RegExp(r'^\d').hasMatch(version)
+        ? 'v$version'
+        : version;
     final meta = [
-      if (version.isNotEmpty) 'v$version',
+      if (versionLabel.isNotEmpty) versionLabel,
       if (description.isNotEmpty) description,
     ].join(' · ');
     return InkWell(
@@ -508,6 +556,11 @@ class _StatusChip extends StatelessWidget {
         '未启用',
         colors.onSurfaceVariant,
         colors.onSurfaceVariant.withValues(alpha: 0.08),
+      ),
+      _PluginStatus.builtin => (
+        '内置',
+        colors.primary,
+        colors.primary.withValues(alpha: 0.10),
       ),
     };
     return Container(

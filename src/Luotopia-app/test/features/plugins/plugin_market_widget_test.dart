@@ -105,6 +105,31 @@ void main() {
     expect(selected!.manifest.version, '1.0.0');
   });
 
+  testWidgets('official tab lists built-in plugins', (tester) async {
+    final service = _FakeService(const []);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          pluginMarketServiceProvider.overrideWithValue(service),
+          pluginManagerProvider.overrideWith((_) => PluginManager()),
+        ],
+        child: ui.ShadcnApp(
+          home: PluginMarketPage(onInstall: (_) async {}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('官方'));
+    await tester.pumpAndSettle();
+    expect(find.text('校园天气与通知'), findsOneWidget);
+    expect(find.text('课程表'), findsOneWidget);
+    expect(find.text('内置'), findsWidgets);
+    await tester.tap(find.text('课程表'));
+    await tester.pumpAndSettle();
+    expect(find.text('内置插件'), findsOneWidget);
+    expect(find.text('周课表、午休行、批量排课与教务导入导出'), findsOneWidget);
+  });
+
   testWidgets('offers an update for an installed plugin with a source', (
     tester,
   ) async {
