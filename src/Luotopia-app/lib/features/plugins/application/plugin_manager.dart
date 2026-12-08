@@ -24,6 +24,10 @@ class PluginSummary {
     this.script,
     this.digest,
     this.sourceRef,
+    this.description = '',
+    this.versionLabel = '',
+    this.icon = 'code',
+    this.color = 'sky',
   });
   final String id, name;
   final PluginSource source;
@@ -32,6 +36,7 @@ class PluginSummary {
   final PluginManifest? manifest;
   final String? script, digest;
   final PluginSourceRef? sourceRef;
+  final String description, versionLabel, icon, color;
 }
 
 class PluginManager extends ChangeNotifier {
@@ -110,6 +115,10 @@ class PluginManager extends ChangeNotifier {
       builtin.source,
       !_list('disabled').contains(builtin.id),
       builtin.contributions,
+      description: builtin.description,
+      versionLabel: builtin.version,
+      icon: builtin.icon,
+      color: builtin.color,
     );
   }
 
@@ -122,6 +131,14 @@ class PluginManager extends ChangeNotifier {
     manifest: p.manifest,
     script: p.script,
     digest: p.digest,
+    description: p.manifest.description,
+    versionLabel: p.manifest.version,
+    icon: p.manifest.contributions.isEmpty
+        ? 'code'
+        : p.manifest.contributions.first.icon,
+    color: p.manifest.contributions.isEmpty
+        ? 'sky'
+        : p.manifest.contributions.first.color,
   );
 
   PluginSummary _externalSummary(MapEntry<String, dynamic> e) {
@@ -151,6 +168,10 @@ class PluginManager extends ChangeNotifier {
       script: value['script'] as String,
       digest: digest,
       sourceRef: sourceRef,
+      description: m.description,
+      versionLabel: m.version,
+      icon: m.contributions.isEmpty ? 'code' : m.contributions.first.icon,
+      color: m.contributions.isEmpty ? 'sky' : m.contributions.first.color,
     );
   }
 

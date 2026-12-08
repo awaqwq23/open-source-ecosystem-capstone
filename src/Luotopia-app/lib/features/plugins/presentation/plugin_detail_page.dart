@@ -83,7 +83,7 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
     if (source != null) return '${source.repo}/${source.path}';
     return switch (installed?.source) {
       PluginSource.external => '本地文件导入',
-      PluginSource.system => '系统插件',
+      PluginSource.system => '内置插件',
       null => '未知来源',
     };
   }
@@ -169,9 +169,13 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
         .firstOrNull;
     final marketPlugin = widget.marketPlugin;
     final manifest = marketPlugin?.manifest ?? installed?.manifest;
-    final name = manifest?.name ?? widget.pluginId;
+    final name = manifest?.name ?? installed?.name ?? widget.pluginId;
+    final description =
+        manifest?.description ?? installed?.description ?? '';
     final contributions =
-        manifest?.contributions ?? const <PluginContribution>[];
+        manifest?.contributions ??
+        installed?.contributions ??
+        const <PluginContribution>[];
 
     MarketPlugin? installTarget;
     if (installed == null) {
@@ -186,10 +190,10 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
     installTarget ??= widget.update;
 
     final accent = contributions.isEmpty
-        ? theme.colorScheme.primary
+        ? pluginColor(installed?.color ?? 'sky', theme.brightness)
         : pluginColor(contributions.first.color, theme.brightness);
     final icon = contributions.isEmpty
-        ? Icons.extension_outlined
+        ? pluginIcon(installed?.icon ?? 'code')
         : pluginIcon(contributions.first.icon);
 
     final campusRows = installed == null
@@ -198,7 +202,7 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
     final infoRows = <Widget>[
       _infoRow(
         '版本',
-        Text(manifest?.version ?? '—', style: textStyle),
+        Text(manifest?.version ?? installed?.versionLabel ?? '—', style: textStyle),
       ),
       _infoRow('来源', Text(_sourceLabel(installed), style: textStyle)),
       if (manifest != null)
@@ -267,7 +271,9 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
                               ),
                             ),
                           ),
-                          if (manifest != null) ...[
+                          if (manifest != null ||
+                              (installed?.versionLabel.isNotEmpty ??
+                                  false)) ...[
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -280,7 +286,9 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
-                                'v${manifest.version}',
+                                manifest != null
+                                    ? 'v${manifest.version}'
+                                    : installed!.versionLabel,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -290,11 +298,10 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
                           ],
                         ],
                       ),
-                      if (manifest != null &&
-                          manifest.description.isNotEmpty) ...[
+                      if (description.isNotEmpty) ...[
                         const SizedBox(height: 5),
                         Text(
-                          manifest.description,
+                          description,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
