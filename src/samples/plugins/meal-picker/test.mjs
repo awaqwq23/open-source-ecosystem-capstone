@@ -126,6 +126,9 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
     const stats = node(drawn.view, "result-stats");
     assert.ok(stats, "the drawn result should show scannable stats");
     assert.ok(stats.items.some((item) => item.label === "距离"));
+    const drawnMap = node(drawn.view, "nearby-map");
+    assert.equal(drawnMap.focus, drawn.state.lastId);
+    assert.equal(drawnMap.callout.markerId, drawn.state.lastId);
     if (previousId) assert.notEqual(drawn.state.lastId, previousId);
     previousId = drawn.state.lastId;
     state = drawn.state;
@@ -143,6 +146,15 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
     ctx,
   );
   assert.equal(ctx.opened.at(-1).state.id, first.id);
+
+  // 标签切到地图时仍记得上次抽中的店，地图会重新聚焦飞行。
+  const mapAgain = await plugin.render(
+    {state: null},
+    context("map").context,
+  );
+  const rememberedMap = node(mapAgain.view, "campus-map");
+  assert.equal(rememberedMap.focus, state.lastId);
+  assert.equal(rememberedMap.callout.markerId, state.lastId);
 }
 
 // Home can open focused on a recommendation from a detail page.
@@ -155,8 +167,9 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
 
 // Map: full marker set, location gating, focused callout.
 {
+  const mapPlugin = boot();
   const {context: ctx} = context("map");
-  const result = await plugin.render({state: null}, ctx);
+  const result = await mapPlugin.render({state: null}, ctx);
   assert.equal(result.view.title, "今天吃什么");
   assert.equal(result.view.layout, "fill");
   assert.equal(result.view.appearance, "ember");
@@ -178,7 +191,7 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
   assert.equal(map.callout, undefined);
 
   const target = dataset.pois[0];
-  const focused = await plugin.render({state: {focus: target.id}}, ctx);
+  const focused = await mapPlugin.render({state: {focus: target.id}}, ctx);
   const focusedMap = node(focused.view, "campus-map");
   assert.equal(focusedMap.focus, target.id);
   assert.equal(focusedMap.callout.markerId, target.id);
@@ -190,7 +203,7 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
     "drawHere",
   );
 
-  const drawn = await plugin.onAction(
+  const drawn = await mapPlugin.onAction(
     {actionId: "drawHere", input: {}, state: result.state},
     ctx,
   );
