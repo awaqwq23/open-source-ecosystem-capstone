@@ -45,10 +45,7 @@ const latest = node(r.view, 'latest');
 assert.equal(latest.type, 'hero');
 assert.equal(latest.title, '2026.10.23');
 assert.equal(latest.style, 'paper');
-assert.equal(
-  latest.actions.map((b) => b.actionId).join(','),
-  'openLatest,compose',
-);
+assert.equal(latest.actions, undefined);
 assert.equal(
   r.view.tabs.map((tab) => tab.label).join(','),
   '社课,存稿',
@@ -63,10 +60,8 @@ assert.ok(
   r.view.nodes.some((item) => item.id === 'year-2026' && item.type === 'section'),
 );
 
-// 进入一期 / 最近一期
+// 进入一期（卷首不再有按钮，统一从年份目录进入）
 await p.onAction({actionId:'openSession',input:{},state:null,target:'2026-10-23'}, ctx('home'));
-assert.equal(JSON.stringify(opened.pop()), JSON.stringify({viewId:'session',state:{sessionId:'2026-10-23'}}));
-await p.onAction({actionId:'openLatest',input:{},state:null}, ctx('home'));
 assert.equal(JSON.stringify(opened.pop()), JSON.stringify({viewId:'session',state:{sessionId:'2026-10-23'}}));
 
 // session 内联选中，不产生新页面；单篇为衬线阅读 + 批注
