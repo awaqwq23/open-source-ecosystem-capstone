@@ -83,7 +83,7 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
     if (source != null) return '${source.repo}/${source.path}';
     return switch (installed?.source) {
       PluginSource.external => '本地文件导入',
-      PluginSource.system => '内置插件',
+      PluginSource.system => '应用自带',
       null => '未知来源',
     };
   }
@@ -202,7 +202,14 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
     final infoRows = <Widget>[
       _infoRow(
         '版本',
-        Text(manifest?.version ?? installed?.versionLabel ?? '—', style: textStyle),
+        Text(
+          manifest?.version ??
+              (installed?.versionLabel == '内置'
+                  ? '应用自带'
+                  : installed?.versionLabel) ??
+              '—',
+          style: textStyle,
+        ),
       ),
       _infoRow('来源', Text(_sourceLabel(installed), style: textStyle)),
       if (manifest != null)
@@ -288,7 +295,7 @@ class _PluginDetailPageState extends ConsumerState<PluginDetailPage> {
                               child: Text(
                                 manifest != null
                                     ? 'v${manifest.version}'
-                                    : installed!.versionLabel,
+                                    : '应用自带',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
