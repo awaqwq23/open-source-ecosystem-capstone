@@ -32,7 +32,6 @@ class PluginAppearance {
       'ember' => PluginAppearance(
         id: 'ember',
         accent: dark ? const Color(0xFFE08A57) : const Color(0xFFC2622E),
-        surfaceTint: dark ? const Color(0xFF17130F) : const Color(0xFFFBF7F2),
         cornerRadius: 16,
       ),
       _ => PluginAppearance(id: 'plain', accent: colors.primary),

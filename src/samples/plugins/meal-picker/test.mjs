@@ -50,7 +50,7 @@ function context(viewId, options = {}) {
 const plugin = boot();
 assert.equal(plugin.apiVersion, 4);
 assert.equal(manifest.apiVersion, 4);
-assert.equal(manifest.version, "3.0.0");
+assert.equal(manifest.version, "3.1.0");
 assert.deepEqual(manifest.permissions, ["location.read", "network.https"]);
 assert.deepEqual(manifest.networkHosts, ["map.baidu.com"]);
 assert.deepEqual(manifest.views, ["home", "list", "map", "detail"]);
@@ -95,11 +95,15 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
   assert.equal(nearby.items.length, 5);
   assert.ok(nearby.items.every((item) => item.actionId === "openMerchant"));
 
-  const actions = node(result.view, "home-actions");
   assert.equal(
-    actions.buttons.map((button) => button.actionId).join(","),
-    "openList,openMap",
+    result.view.tabs.map((tab) => tab.label).join(","),
+    "抽签,商家,地图",
   );
+  const nearbyMap = node(result.view, "nearby-map");
+  assert.equal(nearbyMap.type, "map");
+  assert.equal(nearbyMap.height, 180);
+  assert.ok(nearbyMap.markers.length >= 5 && nearbyMap.markers.length <= 7);
+  assert.ok(nearbyMap.markers.some((marker) => marker.kind === "user"));
 
   // Drawing never repeats the previous winner; the hero shows the winner.
   let state = result.state;
@@ -121,6 +125,9 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
     const stats = node(drawn.view, "result-stats");
     assert.ok(stats, "the drawn result should show scannable stats");
     assert.ok(stats.items.some((item) => item.label === "距离"));
+    const drawnMap = node(drawn.view, "nearby-map");
+    assert.equal(drawnMap.focus, drawn.state.lastId);
+    assert.equal(drawnMap.callout.markerId, drawn.state.lastId);
     if (previousId) assert.notEqual(drawn.state.lastId, previousId);
     previousId = drawn.state.lastId;
     state = drawn.state;
@@ -130,21 +137,6 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
   assert.equal(ctx.opened.at(-1).id, "detail");
   assert.equal(ctx.opened.at(-1).state.id, state.lastId);
   assert.equal(node(accept.view, "result").type, "hero");
-
-  const listOpen = await plugin.onAction(
-    {actionId: "openList", input: {}, state},
-    ctx,
-  );
-  assert.equal(ctx.opened.at(-1).id, "list");
-  assert.equal(node(listOpen.view, "nearby-catalog").items.length, 5);
-
-  const mapOpen = await plugin.onAction(
-    {actionId: "openMap", input: {}, state},
-    ctx,
-  );
-  assert.equal(ctx.opened.at(-1).id, "map");
-  assert.equal(ctx.opened.at(-1).state.focus, state.lastId);
-  assert.equal(node(mapOpen.view, "result").type, "hero");
 
   const acceptedNearby = node(accept.view, "nearby-catalog");
   const first = acceptedNearby.items[0];
@@ -167,9 +159,13 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
 {
   const {context: ctx} = context("map");
   const result = await plugin.render({state: null}, ctx);
-  assert.equal(result.view.title, "地图");
+  assert.equal(result.view.title, "今天吃什么");
   assert.equal(result.view.layout, "fill");
   assert.equal(result.view.appearance, "ember");
+  assert.equal(
+    result.view.tabs.map((tab) => tab.viewId).join(","),
+    "home,list,map",
+  );
   const map = node(result.view, "campus-map");
   assert.equal(map.type, "map");
   assert.equal(map.markers.length, expectedCount + 1);
@@ -196,7 +192,7 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
   const actions = node(result.view, "map-actions");
   assert.equal(
     actions.buttons.map((button) => button.actionId).join(","),
-    "drawHere,openList",
+    "drawHere",
   );
 
   const drawn = await plugin.onAction(
@@ -238,6 +234,10 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
   const result = await plugin.render({state: null}, ctx);
   assert.equal(result.view.layout, "fill");
   assert.equal(result.view.appearance, "ember");
+  assert.equal(
+    result.view.tabs.map((tab) => tab.viewId).join(","),
+    "home,list,map",
+  );
   const catalog = node(result.view, "merchant-catalog");
   assert.equal(catalog.type, "catalog");
   assert.equal(catalog.variant, "photo");
@@ -268,7 +268,7 @@ const merchantById = (id) => dataset.pois.find((poi) => poi.id === id);
     {actionId: "openMerchant", input: {}, state: null, target: catalog.items[0].id},
     ctx,
   );
-  assert.equal(open.view.title, "商家列表");
+  assert.equal(open.view.title, "今天吃什么");
   assert.equal(ctx.opened.at(-1).id, "detail");
   assert.equal(ctx.opened.at(-1).state.id, catalog.items[0].id);
 }

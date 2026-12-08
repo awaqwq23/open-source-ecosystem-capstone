@@ -430,6 +430,10 @@ void main() {
       'appearance': 'ember',
       'entrance': 'fade',
       'maxWidth': 560,
+      'tabs': [
+        {'label': '抽签', 'viewId': 'home'},
+        {'label': '商家', 'viewId': 'list'},
+      ],
       'nodes': [
         {
           'type': 'hero',
@@ -491,6 +495,7 @@ void main() {
     }, apiVersion: 4, imageHosts: {'example.com'});
     expect(styled.appearance, 'ember');
     expect(styled.entrance, 'fade');
+    expect(styled.tabs.map((tab) => tab['viewId']), ['home', 'list']);
     expect(styled.validateAction('open', {}), isEmpty);
     expect(styled.validateAction('copy', {}), isEmpty);
 
@@ -505,6 +510,16 @@ void main() {
       {
         'title': 'x',
         'entrance': 'slide',
+        'nodes': [
+          {'type': 'text', 'id': 'a', 'text': 'hi'},
+        ],
+      },
+      {
+        'title': 'x',
+        'tabs': [
+          {'label': '抽签', 'viewId': 'home'},
+          {'label': '商家', 'viewId': 'list'},
+        ],
         'nodes': [
           {'type': 'text', 'id': 'a', 'text': 'hi'},
         ],
