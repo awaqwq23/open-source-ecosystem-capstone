@@ -5,7 +5,6 @@ import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/model
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/providers/info_source_providers.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/widgets/info_source_widgets.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
-import 'package:luotopia/shared/presentation/widgets/app_markdown.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
@@ -81,7 +80,8 @@ class _ArticleBody extends StatelessWidget {
       if (article.author.isNotEmpty) article.author,
       if (article.publishedAt != null) formatInfoDate(article.publishedAt),
     ].join(' · ');
-    final paragraphs = article.paragraphs;
+    final blocks = article.contentBlocks;
+    final hasInlineImages = blocks.any((block) => block.isImage);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -129,23 +129,11 @@ class _ArticleBody extends StatelessWidget {
                   ),
                 ),
               ],
-              if (paragraphs.isNotEmpty) ...[
+              if (article.images.isNotEmpty && !hasInlineImages) ...[
                 const SizedBox(height: 18),
-                AppMarkdown(
-                  data: paragraphs.join('\n\n'),
-                  styleSheet: appReadingMarkdownStyleSheet(context),
-                  onTapLink: (text, href, title) {
-                    if (href != null && href.isNotEmpty) {
-                      _copy(context, href, '原文链接已复制');
-                    }
-                  },
-                ),
-              ],
-              if (article.images.isNotEmpty) ...[
-                SizedBox(height: paragraphs.isEmpty ? 18 : 8),
                 for (final imageUrl in article.images)
                   Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: InfoNetworkImage(
@@ -157,6 +145,32 @@ class _ArticleBody extends StatelessWidget {
                     ),
                   ),
               ],
+              if (blocks.isNotEmpty) const SizedBox(height: 18),
+              for (final block in blocks)
+                if (block.isImage)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: InfoNetworkImage(
+                        url: block.imageUrl!,
+                        width: double.infinity,
+                        fit: BoxFit.fitWidth,
+                        memCacheWidth: 720,
+                      ),
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: SelectableText(
+                      block.text!,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontSize: 16,
+                        height: 1.9,
+                      ),
+                    ),
+                  ),
               if (article.link.isNotEmpty && platform != 'xiaohongshu') ...[
                 const SizedBox(height: 24),
                 _ActionCard(

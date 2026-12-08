@@ -161,21 +161,35 @@ class InfoArticle {
     );
   }
 
-  List<String> get paragraphs {
-    final source = contentHtml.trim().isNotEmpty
-        ? _htmlToText(contentHtml)
-        : contentText.replaceAll('\r\n', '\n');
-    return source
-        .split(RegExp(r'\n+'))
-        .map((paragraph) => paragraph.trim())
-        .where((paragraph) => paragraph.isNotEmpty)
-        .toList(growable: false);
-  }
+  List<InfoContentBlock> get contentBlocks =>
+      _parseContentBlocks(contentHtml, contentText);
 }
 
-/// 归档正文的纯文本字段常被压平，改从 HTML 的块级标签还原段落。
-String _htmlToText(String html) {
-  var text = html
+class InfoContentBlock {
+  const InfoContentBlock.text(this.text) : imageUrl = null;
+
+  const InfoContentBlock.image(this.imageUrl) : text = null;
+
+  final String? text;
+  final String? imageUrl;
+
+  bool get isImage => imageUrl != null;
+}
+
+const _imageToken = '\u0001';
+
+List<InfoContentBlock> _parseContentBlocks(String html, String rawText) {
+  final blocks = <InfoContentBlock>[];
+  if (html.trim().isEmpty) {
+    for (final paragraph in _splitParagraphs(
+      rawText.replaceAll('\r\n', '\n'),
+    )) {
+      blocks.add(InfoContentBlock.text(paragraph));
+    }
+    return blocks;
+  }
+  final images = <String>[];
+  var source = html
       .replaceAll(
         RegExp(
           r'<(script|style)[^>]*>.*?</\1>',
@@ -183,6 +197,35 @@ String _htmlToText(String html) {
           dotAll: true,
         ),
         '',
+      )
+      .replaceAllMapped(
+        RegExp(r'<img\b[^>]*>', caseSensitive: false),
+        (match) {
+          final tag = match.group(0)!;
+          if (RegExp(
+                r'''(?:width|height)\s*=\s*["']?1["']?''',
+                caseSensitive: false,
+              ).hasMatch(tag) ||
+              RegExp(
+                r'display\s*:\s*none',
+                caseSensitive: false,
+              ).hasMatch(tag)) {
+            return '\n';
+          }
+          final dataSrc = RegExp(
+            r'''data-src\s*=\s*["']([^"']+)["']''',
+            caseSensitive: false,
+          ).firstMatch(tag)?.group(1);
+          final src = RegExp(
+            r'''\bsrc\s*=\s*["']([^"']+)["']''',
+            caseSensitive: false,
+          ).firstMatch(tag)?.group(1);
+          final url = (dataSrc ?? src ?? '').trim();
+          if (!url.startsWith('http')) return '\n';
+          if (images.isNotEmpty && images.last == url) return '\n';
+          images.add(url);
+          return '\n$_imageToken${images.length - 1}$_imageToken\n';
+        },
       )
       .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
       .replaceAll(
@@ -193,14 +236,37 @@ String _htmlToText(String html) {
         '\n',
       )
       .replaceAll(RegExp(r'<[^>]*>'), '');
-  text = text.replaceAllMapped(
+  source = source.replaceAllMapped(
     RegExp(r'&(#x?[0-9a-fA-F]+|[a-zA-Z]+);'),
     (match) => _decodeHtmlEntity(match.group(1)!),
   );
-  final lines = text.split('\n').map(
-    (line) => line.replaceAll(RegExp('[ \t\u00A0\u3000]+'), ' ').trim(),
+  final lines = source.split('\n').map(
+    (line) => line.replaceAll(RegExp(r'[ \t\u00A0\u3000]+'), ' ').trim(),
   );
-  return lines.join('\n');
+  source = lines.join('\n');
+  final parts = source.split(RegExp('$_imageToken(\\d+)$_imageToken'));
+  for (var index = 0; index < parts.length; index++) {
+    if (index.isOdd) {
+      final imageIndex = int.tryParse(parts[index]);
+      if (imageIndex != null &&
+          imageIndex >= 0 &&
+          imageIndex < images.length) {
+        blocks.add(InfoContentBlock.image(images[imageIndex]));
+      }
+      continue;
+    }
+    for (final paragraph in _splitParagraphs(parts[index])) {
+      blocks.add(InfoContentBlock.text(paragraph));
+    }
+  }
+  return blocks;
+}
+
+Iterable<String> _splitParagraphs(String text) sync* {
+  for (final part in text.split(RegExp(r'\n\s*\n+'))) {
+    final paragraph = part.trim();
+    if (paragraph.isNotEmpty) yield paragraph;
+  }
 }
 
 String _decodeHtmlEntity(String entity) {
