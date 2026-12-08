@@ -23,7 +23,8 @@ class PluginSession {
   final PluginLocation? location;
   final PluginContribution contribution;
   final int generation;
-  final String viewId, locale, theme;
+  String viewId;
+  final String locale, theme;
   final engine = PluginEngine();
   PluginResult? result;
   PluginHttpScope? _http;
@@ -72,6 +73,29 @@ class PluginSession {
       _check();
     } catch (_) {
       dispose();
+    }
+  }
+
+  void bindView(String nextViewId, PluginResult cached) {
+    _check();
+    manager.checkAccess(contribution.key, nextViewId, generation);
+    viewId = nextViewId;
+    result = cached;
+  }
+
+  Future<PluginResult> switchView(String nextViewId) async {
+    _check();
+    manager.checkAccess(contribution.key, nextViewId, generation);
+    final previousView = viewId;
+    final previousResult = result;
+    viewId = nextViewId;
+    result = null;
+    try {
+      return await render();
+    } catch (_) {
+      viewId = previousView;
+      result = previousResult;
+      rethrow;
     }
   }
 

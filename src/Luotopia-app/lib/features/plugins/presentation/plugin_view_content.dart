@@ -980,21 +980,18 @@ class _PluginViewContentState extends State<PluginViewContent> {
       );
     }
     if (widget.view.entrance == 'fade') {
-      content = AnimatedSwitcher(
+      content = TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
         duration: AppMotion.medium,
-        switchInCurve: AppMotion.enterCurve,
-        switchOutCurve: AppMotion.exitCurve,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.02),
-              end: Offset.zero,
-            ).animate(animation),
+        curve: AppMotion.enterCurve,
+        builder: (context, value, child) => Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, (1 - value) * 12),
             child: child,
           ),
         ),
-        child: KeyedSubtree(key: ValueKey(widget.view), child: content),
+        child: content,
       );
     }
     return content;

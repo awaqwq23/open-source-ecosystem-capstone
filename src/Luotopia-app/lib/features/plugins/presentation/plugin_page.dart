@@ -34,9 +34,14 @@ class _PluginPageState extends ConsumerState<PluginPage> {
   PluginSession? _session;
   PluginResult? _result;
   String? _error;
+  final _tabResults = <String, PluginResult>{};
+  String _currentViewId = '';
+  String? _pendingViewId;
+  bool _tabBusy = false;
   @override
   void initState() {
     super.initState();
+    _currentViewId = widget.viewId;
     WidgetsBinding.instance.addPostFrameCallback((_) => _open());
   }
 
@@ -56,6 +61,10 @@ class _PluginPageState extends ConsumerState<PluginPage> {
     setState(() {
       _error = null;
       _result = null;
+      _tabResults.clear();
+      _currentViewId = widget.viewId;
+      _pendingViewId = null;
+      _tabBusy = false;
     });
     try {
       final manager = ref.read(pluginManagerProvider);
@@ -94,7 +103,10 @@ class _PluginPageState extends ConsumerState<PluginPage> {
       _session = session;
       final result = await session.open(initialState: widget.initialState);
       if (mounted && identical(_session, session)) {
-        setState(() => _result = result);
+        setState(() {
+          _result = result;
+          _tabResults[widget.viewId] = result;
+        });
       }
     } catch (e) {
       if (mounted) {
@@ -110,10 +122,14 @@ class _PluginPageState extends ConsumerState<PluginPage> {
     Map<String, dynamic> input,
     String? target,
   ) async {
+    if (_tabBusy) return;
     final session = _session!;
     final result = await session.action(id, input, target: target);
     if (!mounted || !identical(session, _session)) return;
-    setState(() => _result = result);
+    setState(() {
+      _result = result;
+      _tabResults[_currentViewId] = result;
+    });
     if (session.nextView != null) {
       context.push(
         '/plugin-detail/${widget.pluginId}/${widget.contributionId}/${session.nextView}',
@@ -160,16 +176,18 @@ class _PluginPageState extends ConsumerState<PluginPage> {
       body = const Center(child: CircularProgressIndicator());
     } else {
       final content = PluginViewContent(
-        key: ValueKey(
-          '${widget.pluginId}/${widget.contributionId}/${widget.viewId}',
-        ),
+        key: ValueKey('${widget.pluginId}/${widget.contributionId}'),
         pluginId: widget.pluginId,
         view: _result!.view,
+        busy: _tabBusy,
         onAction: _action,
       );
       body = _result!.view.layout == 'fill'
           ? SizedBox.expand(child: content)
-          : SingleChildScrollView(child: content);
+          : SingleChildScrollView(
+              key: PageStorageKey('plugin-scroll-$_currentViewId'),
+              child: content,
+            );
     }
     if (_result != null) {
       final appearance = PluginAppearance.resolve(
@@ -202,9 +220,8 @@ class _PluginPageState extends ConsumerState<PluginPage> {
   Widget _withTabs(BuildContext context, Widget body) {
     final view = _result?.view;
     if (view == null || view.tabs.isEmpty) return body;
-    final index = view.tabs.indexWhere(
-      (tab) => tab['viewId'] == widget.viewId,
-    );
+    final active = _pendingViewId ?? _currentViewId;
+    final index = view.tabs.indexWhere((tab) => tab['viewId'] == active);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -216,15 +233,61 @@ class _PluginPageState extends ConsumerState<PluginPage> {
           onChanged: (next) =>
               _switchView(view.tabs[next]['viewId'] as String),
         ),
+        if (_tabBusy) const LinearProgressIndicator(minHeight: 2),
         Expanded(child: body),
       ],
     );
   }
 
-  void _switchView(String viewId) {
-    if (viewId == widget.viewId) return;
-    context.pushReplacement(
-      '/plugin-detail/${widget.pluginId}/${widget.contributionId}/$viewId',
-    );
+  Future<void> _switchView(String viewId) async {
+    if (viewId == _currentViewId || _tabBusy) return;
+    final session = _session;
+    if (session == null) return;
+    final cached = _tabResults[viewId];
+    if (cached != null) {
+      try {
+        session.bindView(viewId, cached);
+        if (!mounted || !identical(session, _session)) return;
+        setState(() {
+          _currentViewId = viewId;
+          _pendingViewId = null;
+          _result = cached;
+          _error = null;
+        });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _error = e is PluginException ? e.toString() : '切换标签失败，请重试';
+        });
+      }
+      return;
+    }
+    final previousView = _currentViewId;
+    final previousResult = _result;
+    setState(() {
+      _pendingViewId = viewId;
+      _tabBusy = true;
+      _error = null;
+    });
+    try {
+      final result = await session.switchView(viewId);
+      if (!mounted || !identical(session, _session)) return;
+      _tabResults[viewId] = result;
+      setState(() {
+        _currentViewId = viewId;
+        _pendingViewId = null;
+        _result = result;
+        _tabBusy = false;
+      });
+    } catch (e) {
+      if (!mounted || !identical(session, _session)) return;
+      setState(() {
+        _currentViewId = previousView;
+        _pendingViewId = null;
+        _result = previousResult;
+        _tabBusy = false;
+        _error = e is PluginException ? e.toString() : '切换标签失败，请重试';
+      });
+    }
   }
 }
