@@ -37,6 +37,9 @@ type MessageContent struct {
 	Name    string `json:"name,omitempty"`
 	Phase   string `json:"phase,omitempty"`
 	IsError bool   `json:"is_error,omitempty"`
+	Kind    string `json:"kind,omitempty"`
+	Args    string `json:"args,omitempty"`
+	Result  string `json:"result,omitempty"`
 }
 
 // Message 是会话中的一条消息；role 取 user / assistant / tool。

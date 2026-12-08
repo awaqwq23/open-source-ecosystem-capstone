@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/openwhu/luotopia/server/internal/modules/openclaw/domain"
@@ -113,10 +114,30 @@ func (s *ConversationService) AppendAssistantFinal(ctx context.Context, conversa
 	return message, nil
 }
 
-// AppendToolEvent 以 tool_call_id 为键维护工具卡片状态。
-func (s *ConversationService) AppendToolEvent(ctx context.Context, conversationID, runID, toolCallID, name, phase string, isError bool) (domain.Message, error) {
+// AppendThinking 把当前流式缓冲落成一条"思考"消息，并清空缓冲。
+func (s *ConversationService) AppendThinking(ctx context.Context, conversationID, runID string) (domain.Message, bool, error) {
+	text := strings.TrimSpace(s.hub.Peek(conversationID))
+	if text == "" {
+		return domain.Message{}, false, nil
+	}
 	now := time.Now().UTC()
-	content, _ := json.Marshal(domain.MessageContent{Name: name, Phase: phase, IsError: isError})
+	content, _ := json.Marshal(domain.MessageContent{Text: text, Kind: "thinking"})
+	message, err := s.repo.InsertMessage(ctx, domain.Message{
+		ID: infra.NewID("msg"), ConversationID: conversationID,
+		Role: domain.RoleAssistant, Content: string(content), RunID: runID, CreatedAt: now,
+	})
+	if err != nil {
+		return domain.Message{}, false, err
+	}
+	s.hub.Reset(conversationID)
+	_ = s.repo.TouchConversation(ctx, conversationID, now, "")
+	return message, true, nil
+}
+
+// AppendToolEvent 以 tool_call_id 为键维护工具卡片状态。
+func (s *ConversationService) AppendToolEvent(ctx context.Context, conversationID, runID, toolCallID, name, phase, args, result string, isError bool) (domain.Message, error) {
+	now := time.Now().UTC()
+	content, _ := json.Marshal(domain.MessageContent{Name: name, Phase: phase, Args: args, Result: result, IsError: isError})
 	message, err := s.repo.UpsertToolMessage(ctx, conversationID, toolCallID, runID, content, now)
 	if err != nil {
 		return domain.Message{}, err

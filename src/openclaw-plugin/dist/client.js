@@ -96,6 +96,13 @@ export class LuotopiaClient {
             final: params.final ?? false,
         });
     }
+    async sendCommentary(params) {
+        await this.enqueueChannel({
+            type: "commentary",
+            conversationId: params.conversationId,
+            runId: params.runId ?? "",
+        });
+    }
     async sendToolEvent(params) {
         await this.enqueueChannel({
             type: "tool",
@@ -104,6 +111,8 @@ export class LuotopiaClient {
             toolCallId: params.toolCallId,
             name: params.name,
             phase: params.phase,
+            args: params.args ?? "",
+            result: params.result ?? "",
             isError: params.isError ?? false,
         });
     }

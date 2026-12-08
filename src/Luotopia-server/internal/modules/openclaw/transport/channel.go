@@ -114,6 +114,14 @@ func (h *ChannelHandler) stream(c *gin.Context) {
 	}
 }
 
+func truncateEventText(text string, limit int) string {
+	runes := []rune(text)
+	if len(runes) <= limit {
+		return text
+	}
+	return string(runes[:limit]) + "…"
+}
+
 type channelMessageBody struct {
 	Type           string `json:"type"`
 	ConversationID string `json:"conversationId"`
@@ -126,6 +134,8 @@ type channelMessageBody struct {
 	ToolCallID     string `json:"toolCallId"`
 	Name           string `json:"name"`
 	Phase          string `json:"phase"`
+	Args           string `json:"args"`
+	Result         string `json:"result"`
 	IsError        bool   `json:"isError"`
 }
 
@@ -169,12 +179,22 @@ func (h *ChannelHandler) postMessage(c *gin.Context) {
 		} else if body.Delta != "" {
 			h.conv.AppendDelta(conversation.ID, body.Delta)
 		}
+	case "commentary":
+		if _, _, err := h.conv.AppendThinking(c.Request.Context(), conversation.ID, body.RunID); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "internal_error", "message": "写入思考消息失败"}})
+			return
+		}
 	case "tool":
 		if body.ToolCallID == "" || (body.Phase != "start" && body.Phase != "result") {
 			c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"code": "invalid_argument", "message": "工具事件缺少 toolCallId 或 phase"}})
 			return
 		}
-		if _, err := h.conv.AppendToolEvent(c.Request.Context(), conversation.ID, body.RunID, body.ToolCallID, body.Name, body.Phase, body.IsError); err != nil {
+		if _, err := h.conv.AppendToolEvent(
+			c.Request.Context(), conversation.ID, body.RunID, body.ToolCallID,
+			body.Name, body.Phase,
+			truncateEventText(body.Args, 4000), truncateEventText(body.Result, 4000),
+			body.IsError,
+		); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": gin.H{"code": "internal_error", "message": "写入工具事件失败"}})
 			return
 		}
