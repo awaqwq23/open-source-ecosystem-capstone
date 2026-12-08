@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/features/luotopia_auth/domain/luotopia_auth_state.dart';
@@ -71,7 +72,7 @@ class OpenClawChatState {
 
 class OpenClawChatController extends Notifier<OpenClawChatState> {
   static const _sendTimeout = Duration(minutes: 3);
-  static const _demoDayPlanEnabled = false;
+  static const _demoDayPlanEnabled = true;
   static const _streamThrottleInterval = Duration(milliseconds: 60);
 
   StreamSubscription<OpenClawStreamEvent>? _subscription;
@@ -411,6 +412,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
 
   Future<void> _playDemoDayPlan() async {
     final run = ++_demoRun;
+    final random = math.Random();
     _clearSendWatchdog();
     _set(state.copyWith(sending: true, clearError: true));
     var seq = state.messages.isEmpty ? 1 : state.messages.last.seq + 1;
@@ -426,7 +428,9 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
         createdAt: DateTime.now(),
       ),
     );
-    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (!await _demoWait(random, 400, 800, run)) {
+      return;
+    }
 
     for (final step in demoDayPlanSteps) {
       if (_disposed || run != _demoRun) {
@@ -446,23 +450,12 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
               createdAt: at,
             ),
           );
-          for (var i = 1; i <= text.length; i += 2) {
-            if (_disposed || run != _demoRun) {
-              return;
-            }
-            _upsertDemoMessage(
-              OpenClawMessage(
-                id: id,
-                seq: messageSeq,
-                role: OpenClawMessageRole.assistant,
-                kind: 'thinking',
-                text: text.substring(0, i),
-                createdAt: at,
-              ),
-            );
-            await Future<void>.delayed(const Duration(milliseconds: 16));
+          if (!await _demoTypeThinking(random, run, id, messageSeq, text, at)) {
+            return;
           }
-          await Future<void>.delayed(const Duration(milliseconds: 180));
+          if (!await _demoWait(random, 150, 350, run)) {
+            return;
+          }
         case DemoToolStep(:final name, :final args, :final result):
           final id = nextId();
           final messageSeq = seq++;
@@ -478,8 +471,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
               createdAt: at,
             ),
           );
-          await Future<void>.delayed(const Duration(milliseconds: 700));
-          if (_disposed || run != _demoRun) {
+          if (!await _demoWait(random, 400, 1000, run)) {
             return;
           }
           _upsertDemoMessage(
@@ -494,19 +486,15 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
               createdAt: at,
             ),
           );
-          await Future<void>.delayed(const Duration(milliseconds: 420));
+          if (!await _demoWait(random, 150, 350, run)) {
+            return;
+          }
         case DemoAssistantStep(:final text):
-          for (var i = 1; i <= text.length; i += 2) {
-            if (_disposed || run != _demoRun) {
-              return;
-            }
-            _set(
-              state.copyWith(
-                streamingText: text.substring(0, i),
-                clearError: true,
-              ),
-            );
-            await Future<void>.delayed(const Duration(milliseconds: 14));
+          if (!await _demoWait(random, 500, 900, run)) {
+            return;
+          }
+          if (!await _demoTypeStreaming(random, run, text)) {
+            return;
           }
           _upsertDemoMessage(
             OpenClawMessage(
@@ -518,13 +506,87 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
             ),
           );
           _set(state.copyWith(streamingText: ''));
-          await Future<void>.delayed(const Duration(milliseconds: 260));
+          if (!await _demoWait(random, 250, 450, run)) {
+            return;
+          }
       }
     }
     if (_disposed || run != _demoRun) {
       return;
     }
     _set(state.copyWith(sending: false, streamingText: '', clearError: true));
+  }
+
+  Future<bool> _demoWait(
+    math.Random random,
+    int minMs,
+    int maxMs,
+    int run,
+  ) async {
+    final ms = minMs + random.nextInt(maxMs - minMs + 1);
+    await Future<void>.delayed(Duration(milliseconds: ms));
+    return !_disposed && run == _demoRun;
+  }
+
+  Duration _demoCharDelay(math.Random random, String char) {
+    var ms = 8 + random.nextInt(18);
+    if ('，。！？；：、\n'.contains(char)) {
+      ms += 80 + random.nextInt(120);
+    } else if (char == ' ') {
+      ms += 10;
+    }
+    return Duration(milliseconds: ms);
+  }
+
+  Future<bool> _demoTypeThinking(
+    math.Random random,
+    int run,
+    String id,
+    int messageSeq,
+    String text,
+    DateTime at,
+  ) async {
+    var i = 0;
+    while (i < text.length) {
+      if (_disposed || run != _demoRun) {
+        return false;
+      }
+      i = math.min(i + 1 + random.nextInt(2), text.length);
+      _upsertDemoMessage(
+        OpenClawMessage(
+          id: id,
+          seq: messageSeq,
+          role: OpenClawMessageRole.assistant,
+          kind: 'thinking',
+          text: text.substring(0, i),
+          createdAt: at,
+        ),
+      );
+      await Future<void>.delayed(_demoCharDelay(random, text[i - 1]));
+    }
+    return true;
+  }
+
+  Future<bool> _demoTypeStreaming(
+    math.Random random,
+    int run,
+    String text,
+  ) async {
+    var i = 0;
+    while (i < text.length) {
+      if (_disposed || run != _demoRun) {
+        return false;
+      }
+      i = math.min(i + 1 + random.nextInt(3), text.length);
+      _set(
+        state.copyWith(
+          streamingText: text.substring(0, i),
+          clearError: true,
+        ),
+      );
+      await Future<void>.delayed(_demoCharDelay(random, text[i - 1]));
+    }
+    return true;
   }
 
   void _upsertDemoMessage(OpenClawMessage message) {

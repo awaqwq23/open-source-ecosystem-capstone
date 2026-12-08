@@ -29,8 +29,6 @@ typedef _ChatSnapshot = ({
   String? error,
 });
 
-const _hiddenToolNames = {'exec', 'code', 'shell', 'bash'};
-
 class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
@@ -296,9 +294,6 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
         }
         return _AssistantBubble(text: message.text, streaming: false);
       case OpenClawMessageRole.tool:
-        if (_hiddenToolNames.contains(message.toolName)) {
-          return const SizedBox.shrink();
-        }
         return _ToolCard(message: message);
       case OpenClawMessageRole.unknown:
         return const SizedBox.shrink();
@@ -509,14 +504,72 @@ class _ToolCard extends StatelessWidget {
     'whu_http': '访问武大系统',
   };
 
-  String _title() {
-    if (message.toolName == 'luotopia_app_call') {
-      final inner = _innerToolName();
-      if (inner != null) {
-        return _labels[inner] ?? '调用 App 工具';
+  static const _cloudTools = {'exec', 'code', 'shell', 'bash'};
+
+  String _cardTitle() {
+    if (_cloudTools.contains(message.toolName)) {
+      return '云电脑：${_execCommand()}';
+    }
+    final inner = message.toolName == 'luotopia_app_call'
+        ? _innerToolName()
+        : null;
+    final target = inner ?? message.toolName;
+    final plugin = _pluginFor(target);
+    final action = _labels[target] ?? '执行';
+    return '$plugin：$action';
+  }
+
+  String _pluginFor(String name) {
+    if (name.startsWith('luotopia_info_')) return '信息源';
+    if (name.startsWith('luotopia_timetable_')) return '课表';
+    if (name.startsWith('luotopia_school_timetable_')) return '全校课表';
+    if (name.startsWith('luotopia_scores_')) return '成绩';
+    if (name.startsWith('luotopia_classroom_')) return '空闲教室';
+    if (name.startsWith('luotopia_sports_')) return '运动场馆';
+    if (name.startsWith('luotopia_course_review_')) return '课程评价';
+    if (name.startsWith('luotopia_study_materials_')) return '学习资料';
+    if (name.startsWith('luotopia_agenda_')) return '清单';
+    if (name.startsWith('luotopia_weather_')) return '天气';
+    if (name.startsWith('luotopia_notifications_')) return '通知';
+    if (name.startsWith('luotopia_app_')) return 'App';
+    if (name.startsWith('memory_')) return '记忆';
+    if (name.startsWith('app_agenda_')) return '清单';
+    if (name.startsWith('app_plugins_')) return '插件';
+    if (name.startsWith('app_plugin_luotopia_audit_course_')) return '蹭课';
+    if (name.startsWith('app_plugin_luotopia_grading_')) return '给分';
+    if (name.startsWith('app_plugin_luotopia_library_')) return '图书';
+    if (name.startsWith('app_plugin_org_openwhu_meal_picker_')) return '今天吃什么';
+    if (name == 'whu_http') return '武大系统';
+    return name;
+  }
+
+  String _execCommand() {
+    final args = _arguments();
+    if (args != null) {
+      for (final key in const ['command', 'cmd', 'name']) {
+        final value = args[key];
+        if (value is String && value.trim().isNotEmpty) {
+          final first = value.trim().split(RegExp(r'\s+')).first;
+          return first.length > 24 ? '${first.substring(0, 24)}…' : first;
+        }
+      }
+      final code = args['code'];
+      if (code is String && code.trim().isNotEmpty) {
+        final match = RegExp(
+          r'await\s+([A-Za-z0-9_]+)\s*\(',
+        ).firstMatch(code);
+        if (match != null) {
+          return match.group(1)!;
+        }
+        final firstLine = code.trim().split('\n').first.trim();
+        if (firstLine.isNotEmpty) {
+          return firstLine.length > 24
+              ? '${firstLine.substring(0, 24)}…'
+              : firstLine;
+        }
       }
     }
-    return _labels[message.toolName] ?? message.toolName;
+    return '执行脚本';
   }
 
   String? _innerToolName() {
@@ -632,7 +685,7 @@ class _ToolCard extends StatelessWidget {
         : message.toolIsError
         ? theme.colorScheme.error
         : theme.colorScheme.primary;
-    final subtitle = _context();
+    final subtitle = _cloudTools.contains(message.toolName) ? null : _context();
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 3),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -658,7 +711,7 @@ class _ToolCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _title(),
+                  _cardTitle(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -760,17 +813,12 @@ class _Composer extends StatelessWidget {
 class _EmptyHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Center(
-      child: Text(
-        _text(
-          context,
-          zh: '向小珞.bot 询问课表、成绩、空闲教室等校园信息。',
-          en: 'Ask 小珞.bot about your timetable, scores, or empty classrooms.',
-        ),
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-        textAlign: TextAlign.center,
+      child: Icon(
+        AppIcons.aiOutlined,
+        size: 36,
+        color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.35),
       ),
     );
   }
