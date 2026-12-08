@@ -82,7 +82,7 @@ GROUP BY s.id
 func (r *GormRepository) ListFeedArticles(ctx context.Context, sourceID string, query string, before time.Time, beforeID int64, limit int) ([]domain.ArticleSummary, error) {
 	sql := `
 SELECT a.id, a.source_id, s.name AS source_name, a.title, a.link, a.author, a.summary,
-       a.cover_url, a.published_at
+       a.cover_url, a.images, a.published_at
 FROM info_articles a
 JOIN info_sources s ON s.id = a.source_id
 WHERE a.source_id = ? AND s.enabled = TRUE AND s.visibility = 'public'`
@@ -113,7 +113,7 @@ WHERE a.source_id = ? AND s.enabled = TRUE AND s.visibility = 'public'`
 func (r *GormRepository) ListTimeline(ctx context.Context, platform domain.Platform, sourceIDs []string, query string, before time.Time, beforeID int64, limit int) ([]domain.ArticleSummary, error) {
 	sql := `
 SELECT a.id, a.source_id, s.name AS source_name, a.title, a.link, a.author, a.summary,
-       a.cover_url, a.published_at
+       a.cover_url, a.images, a.published_at
 FROM info_articles a
 JOIN info_sources s ON s.id = a.source_id
 WHERE s.enabled = TRUE AND s.visibility = 'public'`
@@ -218,6 +218,7 @@ func (r articleRow) toSummary() domain.ArticleSummary {
 		Author:      r.Author,
 		Summary:     r.Summary,
 		CoverURL:    r.CoverURL,
+		Images:      decodeStrings(r.Images),
 		PublishedAt: r.PublishedAt,
 	}
 }

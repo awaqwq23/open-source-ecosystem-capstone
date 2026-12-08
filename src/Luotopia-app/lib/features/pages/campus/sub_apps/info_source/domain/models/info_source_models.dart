@@ -57,6 +57,7 @@ class InfoArticleSummary {
     required this.author,
     required this.summary,
     required this.coverUrl,
+    required this.images,
     required this.publishedAt,
   });
 
@@ -68,6 +69,7 @@ class InfoArticleSummary {
   final String author;
   final String summary;
   final String coverUrl;
+  final List<String> images;
   final DateTime? publishedAt;
 
   factory InfoArticleSummary.fromJson(Map<String, dynamic> json) {
@@ -80,6 +82,9 @@ class InfoArticleSummary {
       author: (json['author'] as String?) ?? '',
       summary: (json['summary'] as String?) ?? '',
       coverUrl: (json['cover_url'] as String?) ?? '',
+      images: (json['images'] as List? ?? const [])
+          .whereType<String>()
+          .toList(growable: false),
       publishedAt: parseInfoDate(json['published_at']),
     );
   }
@@ -94,6 +99,7 @@ class InfoArticleSummary {
       'author': author,
       'summary': summary,
       'cover_url': coverUrl,
+      'images': images,
       'published_at': publishedAt?.toUtc().toIso8601String(),
     };
   }
@@ -156,12 +162,85 @@ class InfoArticle {
   }
 
   List<String> get paragraphs {
-    return contentText
+    final source = contentHtml.trim().isNotEmpty
+        ? _htmlToText(contentHtml)
+        : contentText.replaceAll('\r\n', '\n');
+    return source
         .split(RegExp(r'\n+'))
         .map((paragraph) => paragraph.trim())
         .where((paragraph) => paragraph.isNotEmpty)
         .toList(growable: false);
   }
+}
+
+/// 归档正文的纯文本字段常被压平，改从 HTML 的块级标签还原段落。
+String _htmlToText(String html) {
+  var text = html
+      .replaceAll(
+        RegExp(
+          r'<(script|style)[^>]*>.*?</\1>',
+          caseSensitive: false,
+          dotAll: true,
+        ),
+        '',
+      )
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(
+        RegExp(
+          r'</(p|div|section|article|li|h[1-6]|blockquote|tr)>',
+          caseSensitive: false,
+        ),
+        '\n',
+      )
+      .replaceAll(RegExp(r'<[^>]*>'), '');
+  text = text.replaceAllMapped(
+    RegExp(r'&(#x?[0-9a-fA-F]+|[a-zA-Z]+);'),
+    (match) => _decodeHtmlEntity(match.group(1)!),
+  );
+  final lines = text.split('\n').map(
+    (line) => line.replaceAll(RegExp('[ \t\u00A0\u3000]+'), ' ').trim(),
+  );
+  return lines.join('\n');
+}
+
+String _decodeHtmlEntity(String entity) {
+  switch (entity) {
+    case 'nbsp':
+      return ' ';
+    case 'amp':
+      return '&';
+    case 'lt':
+      return '<';
+    case 'gt':
+      return '>';
+    case 'quot':
+      return '"';
+    case 'apos':
+      return "'";
+    case 'mdash':
+      return '—';
+    case 'ndash':
+      return '–';
+    case 'hellip':
+      return '…';
+    case 'ldquo':
+      return '“';
+    case 'rdquo':
+      return '”';
+    case 'lsquo':
+      return '‘';
+    case 'rsquo':
+      return '’';
+  }
+  if (entity.startsWith('#x') || entity.startsWith('#X')) {
+    final code = int.tryParse(entity.substring(2), radix: 16);
+    return code == null ? '&$entity;' : String.fromCharCode(code);
+  }
+  if (entity.startsWith('#')) {
+    final code = int.tryParse(entity.substring(1));
+    return code == null ? '&$entity;' : String.fromCharCode(code);
+  }
+  return '&$entity;';
 }
 
 class InfoArticlePageResult {

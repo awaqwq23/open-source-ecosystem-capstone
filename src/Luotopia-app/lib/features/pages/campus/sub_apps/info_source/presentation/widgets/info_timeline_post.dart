@@ -57,18 +57,14 @@ class InfoTimelinePost extends StatelessWidget {
   List<Widget> _imageFirstBody(BuildContext context) {
     final title = article.title.trim();
     final summary = _summaryText(title);
+    final images = article.images.isNotEmpty
+        ? article.images
+        : (article.coverUrl.isNotEmpty
+              ? [article.coverUrl]
+              : const <String>[]);
     return [
-      if (article.coverUrl.isNotEmpty) ...[
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: AspectRatio(
-            aspectRatio: 4 / 3,
-            child: InfoNetworkImage(
-              url: article.coverUrl,
-              memCacheWidth: 720,
-            ),
-          ),
-        ),
+      if (images.isNotEmpty) ...[
+        _ImageGrid(images: images),
         const SizedBox(height: 10),
       ],
       if (title.isNotEmpty) _TitleText(title, maxLines: 3),
@@ -265,6 +261,102 @@ class _PlatformAvatar extends StatelessWidget {
       platform: platform,
       size: 40,
       circle: true,
+    );
+  }
+}
+
+class _ImageGrid extends StatelessWidget {
+  const _ImageGrid({required this.images});
+
+  final List<String> images;
+
+  @override
+  Widget build(BuildContext context) {
+    if (images.length == 1) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: AspectRatio(
+          aspectRatio: 4 / 3,
+          child: InfoNetworkImage(url: images.first, memCacheWidth: 720),
+        ),
+      );
+    }
+    final visible = images.take(4).toList(growable: false);
+    if (visible.length <= 3) {
+      return Row(
+        children: [
+          for (var index = 0; index < visible.length; index++) ...[
+            if (index > 0) const SizedBox(width: 4),
+            Expanded(child: _GridTile(url: visible[index])),
+          ],
+        ],
+      );
+    }
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: _GridTile(url: visible[0])),
+            const SizedBox(width: 4),
+            Expanded(child: _GridTile(url: visible[1])),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(child: _GridTile(url: visible[2])),
+            const SizedBox(width: 4),
+            Expanded(
+              child: _GridTile(
+                url: visible[3],
+                badge: images.length > 4 ? '+${images.length - 4}' : null,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _GridTile extends StatelessWidget {
+  const _GridTile({required this.url, this.badge});
+
+  final String url;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: InfoNetworkImage(url: url, memCacheWidth: 420),
+      ),
+    );
+    if (badge == null) return tile;
+    return Stack(
+      children: [
+        tile,
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(
+              child: Text(
+                badge!,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

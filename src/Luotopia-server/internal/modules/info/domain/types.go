@@ -98,6 +98,7 @@ type ArticleSummary struct {
 	Author      string    `json:"author"`
 	Summary     string    `json:"summary"`
 	CoverURL    string    `json:"cover_url,omitempty"`
+	Images      []string  `json:"images,omitempty"`
 	PublishedAt time.Time `json:"published_at"`
 }
 

@@ -129,15 +129,8 @@ class _ArticleBody extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 18),
-              if (paragraphs.isEmpty)
-                Text(
-                  '正文暂不可用，可复制原文链接查看。',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                )
-              else
+              if (paragraphs.isNotEmpty) ...[
+                const SizedBox(height: 18),
                 AppMarkdown(
                   data: paragraphs.join('\n\n'),
                   styleSheet: appReadingMarkdownStyleSheet(context),
@@ -147,8 +140,9 @@ class _ArticleBody extends StatelessWidget {
                     }
                   },
                 ),
+              ],
               if (article.images.isNotEmpty) ...[
-                const SizedBox(height: 8),
+                SizedBox(height: paragraphs.isEmpty ? 18 : 8),
                 for (final imageUrl in article.images)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
@@ -163,7 +157,7 @@ class _ArticleBody extends StatelessWidget {
                     ),
                   ),
               ],
-              if (article.link.isNotEmpty) ...[
+              if (article.link.isNotEmpty && platform != 'xiaohongshu') ...[
                 const SizedBox(height: 24),
                 _ActionCard(
                   onCopy: () =>
