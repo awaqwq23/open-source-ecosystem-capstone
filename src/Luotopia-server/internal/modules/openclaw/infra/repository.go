@@ -286,11 +286,17 @@ func (r *Repository) UpsertToolMessage(ctx context.Context, conversationID, tool
 	if err == nil {
 		if err := r.db.WithContext(ctx).Model(&messageModel{}).
 			Where("id = ?", existing.ID).
-			Updates(map[string]any{"content": json.RawMessage(content), "run_id": runID}).Error; err != nil {
+			Updates(map[string]any{
+				"content": json.RawMessage(content),
+				"run_id":  runID,
+				// 推进 seq，让 SSE 的 seq > after_seq 增量查询能再次下发结果态。
+				"seq": gorm.Expr("nextval(pg_get_serial_sequence('openclaw_messages', 'seq'))"),
+			}).Error; err != nil {
 			return domain.Message{}, err
 		}
-		existing.Content = content
-		existing.RunID = runID
+		if err := r.db.WithContext(ctx).Where("id = ?", existing.ID).Take(&existing).Error; err != nil {
+			return domain.Message{}, err
+		}
 		return toMessage(existing), nil
 	}
 	if err != gorm.ErrRecordNotFound {
