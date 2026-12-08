@@ -7,6 +7,7 @@ import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/providers/info_source_providers.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/widgets/info_source_widgets.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
+import 'package:luotopia/shared/presentation/widgets/app_underline_tab_bar.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
 class InfoMarketPage extends ConsumerStatefulWidget {
@@ -31,20 +32,6 @@ class _InfoMarketPageState extends ConsumerState<InfoMarketPage> {
     ref.read(infoSourceApiProvider).clearCache();
     ref.invalidate(infoFeedsProvider);
     await ref.read(infoFeedsProvider.future);
-  }
-
-  List<String> _platforms(List<InfoFeed> feeds) {
-    final labels = <String>{for (final feed in feeds) feed.platform};
-    final ordered = labels.toList()
-      ..sort(
-        (a, b) => (_preferredOrder[a] ?? 99).compareTo(_preferredOrder[b] ?? 99),
-      );
-    return ordered;
-  }
-
-  String _label(List<InfoFeed> feeds, String platform) {
-    if (platform.isEmpty) return '全部';
-    return feeds.firstWhere((feed) => feed.platform == platform).platformLabel;
   }
 
   List<InfoFeed> _sorted(List<InfoFeed> feeds) {
@@ -142,9 +129,13 @@ class _InfoMarketPageState extends ConsumerState<InfoMarketPage> {
               ),
             );
           }
-          final platforms = _platforms(feeds);
+          final tabs = buildInfoPlatformTabs(
+            feeds.map((feed) => feed.platform),
+          );
+          final platforms = tabs
+              .map((tab) => tab.platform)
+              .toList(growable: false);
           final active = platforms.contains(_platform) ? _platform : '';
-          final tabs = ['', ...platforms];
           final visible = active.isEmpty
               ? feeds
               : feeds.where((feed) => feed.platform == active).toList();
@@ -157,20 +148,13 @@ class _InfoMarketPageState extends ConsumerState<InfoMarketPage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: ui.TabList(
-                  index: tabs.indexOf(active),
-                  onChanged: (index) => setState(() => _platform = tabs[index]),
-                  children: [
-                    for (final platform in tabs)
-                      ui.TabChildWidget(
-                        child: Text(
-                          _label(feeds, platform),
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                      ),
-                  ],
+              AppUnderlineTabBar(
+                labels: tabs
+                    .map((tab) => tab.label)
+                    .toList(growable: false),
+                index: tabs.indexWhere((tab) => tab.platform == active),
+                onChanged: (index) => setState(
+                  () => _platform = tabs[index].platform,
                 ),
               ),
               Expanded(

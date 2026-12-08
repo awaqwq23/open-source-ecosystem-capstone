@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:luotopia/core/motion/app_route_transitions.dart';
 import 'package:luotopia/core/theme/app_icons.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
+import 'package:luotopia/shared/presentation/widgets/app_underline_tab_bar.dart';
 import 'plugin_detail_page.dart';
 import 'plugin_icons.dart';
 import '../domain/plugin_manifest.dart';
@@ -310,18 +311,10 @@ class _PluginMarketPageState extends ConsumerState<PluginMarketPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ui.TabList(
+          AppUnderlineTabBar(
+            labels: _sections,
             index: _section,
             onChanged: (index) => setState(() => _section = index),
-            children: [
-              for (final section in _sections)
-                ui.TabChildWidget(
-                  child: Text(
-                    section,
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ),
-            ],
           ),
           Expanded(
             child: ListView(

@@ -2,17 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/domain/models/info_source_models.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/widgets/info_source_widgets.dart';
 
-String infoPlatformShortLabel(String platform) {
-  return switch (platform) {
-    'wechat_mp' => '公众号',
-    'whu_news' => 'web',
-    'xiaohongshu' => '小红书',
-    'rss' => 'RSS',
-    'weibo' => '微博',
-    _ => platform,
-  };
-}
-
 /// 时间线单条内容，按来源平台切换排版：
 /// - 小红书：大图在前，笔记样式；
 /// - 公众号：标题摘要在上，16:9 封面；

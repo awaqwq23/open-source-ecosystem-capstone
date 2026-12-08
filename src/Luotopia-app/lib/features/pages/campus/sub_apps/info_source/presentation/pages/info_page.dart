@@ -9,6 +9,7 @@ import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/widgets/info_source_widgets.dart';
 import 'package:luotopia/features/pages/campus/sub_apps/info_source/presentation/widgets/info_timeline_post.dart';
 import 'package:luotopia/shared/presentation/widgets/app_bar_builder.dart';
+import 'package:luotopia/shared/presentation/widgets/app_underline_tab_bar.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as ui;
 
 class InfoPage extends ConsumerStatefulWidget {
@@ -19,14 +20,6 @@ class InfoPage extends ConsumerStatefulWidget {
 }
 
 class _InfoPageState extends ConsumerState<InfoPage> {
-  static const _fixedTabs = <_InfoTab>[
-    _InfoTab(platform: '', label: '全部'),
-    _InfoTab(platform: 'whu_news', label: 'web'),
-    _InfoTab(platform: 'xiaohongshu', label: '小红书'),
-    _InfoTab(platform: 'wechat_mp', label: '公众号'),
-  ];
-  static const _extraPlatforms = ['rss', 'weibo'];
-
   final _scroll = ScrollController();
   String _platform = '';
 
@@ -67,23 +60,8 @@ class _InfoPageState extends ConsumerState<InfoPage> {
   List<InfoFeed> _selectedFeeds(List<InfoFeed> feeds, Set<String> disabled) =>
       feeds.where((feed) => !disabled.contains(feed.id)).toList(growable: false);
 
-  List<_InfoTab> _tabsFor(List<InfoFeed> feeds) {
-    final present = feeds.map((feed) => feed.platform).toSet();
-    final tabs = <_InfoTab>[
-      for (final tab in _fixedTabs)
-        if (tab.platform.isEmpty || present.contains(tab.platform)) tab,
-    ];
-    for (final platform in _extraPlatforms) {
-      if (!present.contains(platform)) continue;
-      if (tabs.any((tab) => tab.platform == platform)) continue;
-      tabs.add(
-        _InfoTab(
-          platform: platform,
-          label: infoPlatformShortLabel(platform),
-        ),
-      );
-    }
-    return tabs;
+  List<InfoPlatformTab> _tabsFor(List<InfoFeed> feeds) {
+    return buildInfoPlatformTabs(feeds.map((feed) => feed.platform));
   }
 
   void _selectPlatform(String platform) {
@@ -156,10 +134,15 @@ class _InfoPageState extends ConsumerState<InfoPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (tabs.length > 1)
-                _InfoTabBar(
-                  tabs: tabs,
-                  selected: activePlatform,
-                  onSelected: _selectPlatform,
+                AppUnderlineTabBar(
+                  labels: tabs
+                      .map((tab) => tab.label)
+                      .toList(growable: false),
+                  index: tabs.indexWhere(
+                    (tab) => tab.platform == activePlatform,
+                  ),
+                  onChanged: (index) =>
+                      _selectPlatform(tabs[index].platform),
                 ),
               Expanded(
                 child: _TimelineBody(
@@ -179,114 +162,6 @@ class _InfoPageState extends ConsumerState<InfoPage> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _InfoTab {
-  const _InfoTab({required this.platform, required this.label});
-
-  final String platform;
-  final String label;
-}
-
-class _InfoTabBar extends StatelessWidget {
-  const _InfoTabBar({
-    required this.tabs,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final List<_InfoTab> tabs;
-  final String selected;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: colors.outlineVariant.withValues(alpha: 0.45),
-          ),
-        ),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth / tabs.length;
-          final itemWidth = width.clamp(88.0, 168.0);
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final tab in tabs)
-                  SizedBox(
-                    width: itemWidth,
-                    child: _InfoTabItem(
-                      label: tab.label,
-                      selected: tab.platform == selected,
-                      onTap: () => onSelected(tab.platform),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _InfoTabItem extends StatelessWidget {
-  const _InfoTabItem({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      child: SizedBox(
-        height: 48,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected
-                    ? colors.onSurface
-                    : colors.onSurfaceVariant,
-              ),
-            ),
-            Positioned(
-              bottom: 0,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                curve: Curves.easeOut,
-                height: 2.5,
-                width: selected ? 44 : 0,
-                decoration: BoxDecoration(
-                  color: colors.onSurface,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
