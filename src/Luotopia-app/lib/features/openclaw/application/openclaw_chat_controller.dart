@@ -69,8 +69,11 @@ class OpenClawChatState {
 }
 
 class OpenClawChatController extends Notifier<OpenClawChatState> {
+  static const _sendTimeout = Duration(minutes: 3);
+
   StreamSubscription<OpenClawStreamEvent>? _subscription;
   Timer? _retryTimer;
+  Timer? _sendWatchdog;
   var _epoch = 0;
   var _disposed = false;
 
@@ -82,6 +85,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
       _epoch++;
       _subscription?.cancel();
       _retryTimer?.cancel();
+      _sendWatchdog?.cancel();
     });
     ref.listen<LuotopiaAuthState>(luotopiaAuthProvider, (previous, next) {
       if (!next.isAuthenticated) {
@@ -137,6 +141,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
           activeConversationId: selectedId,
           messages: const [],
           streamingText: '',
+          sending: false,
           clearError: true,
         ),
       );
@@ -230,19 +235,34 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
       messages.add(message);
       messages.sort((a, b) => a.seq.compareTo(b.seq));
     }
-    final streaming = message.role == OpenClawMessageRole.assistant
-        ? ''
-        : state.streamingText;
+    final completed = message.role == OpenClawMessageRole.assistant;
+    if (completed) {
+      _clearSendWatchdog();
+    }
+    final streaming = completed ? '' : state.streamingText;
     _set(
       state.copyWith(
         messages: messages,
         streamingText: streaming,
-        sending: message.role == OpenClawMessageRole.user
-            ? false
-            : state.sending,
+        sending: completed ? false : state.sending,
         clearError: true,
       ),
     );
+  }
+
+  void _startSendWatchdog() {
+    _sendWatchdog?.cancel();
+    _sendWatchdog = Timer(_sendTimeout, () {
+      if (_disposed || !state.sending) {
+        return;
+      }
+      _set(state.copyWith(sending: false, error: '小珞.bot 响应超时，请稍后重试。'));
+    });
+  }
+
+  void _clearSendWatchdog() {
+    _sendWatchdog?.cancel();
+    _sendWatchdog = null;
   }
 
   Future<void> send(String text) async {
@@ -253,11 +273,13 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
       return;
     }
     _set(state.copyWith(sending: true, clearError: true));
+    _startSendWatchdog();
     try {
       await ref
           .read(openClawApiProvider)
           .postMessage(token, conversationId, trimmed);
     } catch (error) {
+      _clearSendWatchdog();
       _set(state.copyWith(sending: false, error: error.toString()));
     }
   }
@@ -272,6 +294,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
         activeConversationId: conversationId,
         messages: const [],
         streamingText: '',
+        sending: false,
         clearError: true,
       ),
     );
@@ -294,6 +317,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
           activeConversationId: created.id,
           messages: const [],
           streamingText: '',
+          sending: false,
           clearError: true,
         ),
       );
@@ -322,6 +346,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
           clearActive: wasActive,
           messages: wasActive ? const [] : null,
           streamingText: wasActive ? '' : null,
+          sending: wasActive ? false : null,
         ),
       );
       if (wasActive) {
@@ -342,6 +367,7 @@ class OpenClawChatController extends Notifier<OpenClawChatState> {
     _subscription = null;
     _retryTimer?.cancel();
     _retryTimer = null;
+    _clearSendWatchdog();
   }
 
   void _set(OpenClawChatState next) {
