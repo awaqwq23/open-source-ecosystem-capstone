@@ -1,5 +1,17 @@
 import { defineChannelPluginEntry } from "openclaw/plugin-sdk/channel-core";
 
+function stringifyEventValue(value: unknown): string {
+  if (value === undefined || value === null) {
+    return "";
+  }
+  try {
+    const text = typeof value === "string" ? value : JSON.stringify(value);
+    return text.length > 4000 ? `${text.slice(0, 4000)}…` : text;
+  } catch {
+    return "";
+  }
+}
+
 import { bindingForSession, luotopiaChannelPlugin } from "./channel.js";
 import { registerLuotopiaTools } from "./tools.js";
 
@@ -56,6 +68,16 @@ export default defineChannelPluginEntry({
             previous.runId !== runId ||
             (itemId !== "" && previous.itemId !== "" && itemId !== previous.itemId);
           if (startedNew) {
+            if (previous) {
+              try {
+                await binding.client.sendCommentary({
+                  conversationId: binding.conversationId,
+                  runId: previous.runId || runId,
+                });
+              } catch {
+                // 旁白回传失败不影响流式正文。
+              }
+            }
             streamState.set(sessionKey, { runId, itemId });
           }
           // OpenClaw 的 replace 事件携带 text 全量快照；只清空会把正文丢掉。
@@ -91,6 +113,16 @@ export default defineChannelPluginEntry({
         if (!toolCallId) {
           return;
         }
+        if (phase === "start") {
+          try {
+            await binding.client.sendCommentary({
+              conversationId: binding.conversationId,
+              runId: event.runId ?? "",
+            });
+          } catch {
+            // 旁白回传失败不影响工具卡片。
+          }
+        }
         try {
           await binding.client.sendToolEvent({
             conversationId: binding.conversationId,
@@ -98,6 +130,8 @@ export default defineChannelPluginEntry({
             toolCallId,
             name: String(data.name ?? ""),
             phase: phase as "start" | "result",
+            args: stringifyEventValue(data.args),
+            result: stringifyEventValue(data.result),
             isError: Boolean(data.isError),
           });
         } catch {

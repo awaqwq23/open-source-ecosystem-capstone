@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luotopia/app/router/app_navigator.dart';
@@ -251,6 +253,9 @@ class _OpenClawChatPageState extends ConsumerState<OpenClawChatPage> {
         if (message.text.trim().isEmpty) {
           return const SizedBox.shrink();
         }
+        if (message.kind == 'thinking') {
+          return _ThinkingBlock(text: message.text);
+        }
         return _AssistantBubble(text: message.text, streaming: false);
       case OpenClawMessageRole.tool:
         return _ToolCard(message: message);
@@ -334,6 +339,55 @@ class _AssistantBubble extends StatelessWidget {
   }
 }
 
+class _ThinkingBlock extends StatelessWidget {
+  const _ThinkingBlock({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(top: 8, bottom: 4, right: 24),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                AppIcons.thinking,
+                size: 15,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '思考',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            text,
+            style: theme.textTheme.bodySmall?.copyWith(
+              height: 1.55,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ToolCard extends StatelessWidget {
   const _ToolCard({required this.message});
 
@@ -364,8 +418,62 @@ class _ToolCard extends StatelessWidget {
     'luotopia_sports_apply_refund': '申请场馆订单退款',
     'luotopia_sports_delete_order': '删除场馆订单记录',
     'luotopia_app_open': '打开应用页面',
+    'luotopia_app_tools': '获取 App 工具目录',
+    'luotopia_app_call': '调用 App 工具',
+    'luotopia_agenda_list_items': '查询我的清单',
+    'luotopia_timetable_list': '列出我的课表',
+    'luotopia_timetable_courses': '查询课表课程',
+    'luotopia_info_list_feeds': '列出信息源',
+    'luotopia_info_list_articles': '检索信息文章',
+    'luotopia_info_get_article': '读取文章正文',
+    'luotopia_study_materials_overview': '学习资料概览',
+    'luotopia_study_materials_courses': '检索学习资料课程',
+    'luotopia_study_materials_entries': '查看学习资料目录',
+    'luotopia_study_materials_entry': '查看学习资料条目',
+    'luotopia_study_materials_search': '搜索学习资料',
+    'app_agenda_list': '查询我的清单',
+    'app_agenda_create': '新建清单事项',
+    'app_plugins_list': '列出 App 插件',
+    'app_plugins_set_enabled': '启停 App 插件',
+    'app_plugin_luotopia_audit_course_search_courses': '蹭课检索',
+    'app_plugin_luotopia_grading_stats': '成绩样本统计',
+    'app_plugin_luotopia_library_list': '查看借阅台账',
+    'app_plugin_org_openwhu_meal_picker_pick': '中午吃什么',
     'whu_http': '访问武大系统',
   };
+
+  static String? _formatPayload(String raw, {int maxLines = 6, int maxValue = 120}) {
+    final text = raw.trim();
+    if (text.isEmpty) {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map) {
+        final lines = <String>[];
+        for (final entry in decoded.entries) {
+          final rawValue = entry.value;
+          final value = rawValue is String ? rawValue : jsonEncode(rawValue);
+          final clipped = value.length > maxValue
+              ? '${value.substring(0, maxValue)}…'
+              : value;
+          lines.add('${entry.key}：$clipped');
+          if (lines.length >= maxLines) {
+            break;
+          }
+        }
+        return lines.isEmpty ? null : lines.join('\n');
+      }
+      if (decoded is List) {
+        return decoded.isEmpty ? null : '共 ${decoded.length} 项';
+      }
+    } catch (_) {
+      // 非 JSON 文本直接截断展示。
+    }
+    return text.length > maxValue * 2
+        ? '${text.substring(0, maxValue * 2)}…'
+        : text;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -382,6 +490,10 @@ class _ToolCard extends StatelessWidget {
         : message.toolIsError
         ? theme.colorScheme.error
         : theme.colorScheme.primary;
+    final argsText = _formatPayload(message.toolArgs);
+    final resultText = done
+        ? _formatPayload(message.toolResult, maxLines: 4, maxValue: 90)
+        : null;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -389,22 +501,49 @@ class _ToolCard extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(AppIcons.quickActions, size: 18, color: statusColor),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              title,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+          Row(
+            children: [
+              Icon(AppIcons.toolCall, size: 18, color: statusColor),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                statusText,
+                style: theme.textTheme.bodySmall?.copyWith(color: statusColor),
+              ),
+            ],
+          ),
+          if (argsText != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, left: 28),
+              child: Text(
+                argsText,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  height: 1.45,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          Text(
-            statusText,
-            style: theme.textTheme.bodySmall?.copyWith(color: statusColor),
-          ),
+          if (resultText != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, left: 28),
+              child: Text(
+                '结果：$resultText',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  height: 1.45,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
         ],
       ),
     );

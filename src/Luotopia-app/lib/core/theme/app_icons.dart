@@ -15,6 +15,8 @@ abstract final class AppIcons {
 
   static const IconData aiOutlined = Icons.auto_awesome_outlined;
   static const IconData aiFilled = Icons.auto_awesome;
+  static const IconData thinking = Icons.psychology_outlined;
+  static const IconData toolCall = Icons.build_outlined;
 
   static const IconData settingsOutlined = Icons.settings_outlined;
   static const IconData settingsFilled = Icons.settings;

@@ -56,8 +56,11 @@ class OpenClawMessage {
     required this.seq,
     required this.role,
     this.text = '',
+    this.kind = '',
     this.toolName = '',
     this.toolPhase = '',
+    this.toolArgs = '',
+    this.toolResult = '',
     this.toolIsError = false,
     this.runId = '',
     this.createdAt,
@@ -67,8 +70,11 @@ class OpenClawMessage {
   final int seq;
   final OpenClawMessageRole role;
   final String text;
+  final String kind;
   final String toolName;
   final String toolPhase;
+  final String toolArgs;
+  final String toolResult;
   final bool toolIsError;
   final String runId;
   final DateTime? createdAt;
@@ -87,8 +93,11 @@ class OpenClawMessage {
         _ => OpenClawMessageRole.unknown,
       },
       text: contentMap['text'] as String? ?? '',
+      kind: contentMap['kind'] as String? ?? '',
       toolName: contentMap['name'] as String? ?? '',
       toolPhase: contentMap['phase'] as String? ?? '',
+      toolArgs: contentMap['args'] as String? ?? '',
+      toolResult: contentMap['result'] as String? ?? '',
       toolIsError: contentMap['is_error'] == true,
       runId: json['run_id'] as String? ?? '',
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
